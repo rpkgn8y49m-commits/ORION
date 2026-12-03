@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#060913">
+<title>ORION — Interactive Assistant Prototype</title>
+<style>
+:root{--bg:#060913;--gold:#f7d98c;--gold2:#d4a346;--core:#fff9e6;--cyan:#7ee8fa;--muted:#8e99b4;--panel:rgba(15,20,36,.88)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 50% 34%,#17203b 0%,#090e1d 48%,#050711 100%);color:#f3f5fa;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}
+#stars{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header,main,footer{position:relative;z-index:2}
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 19px;background:#080b16c9;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff12}
+.brand{font-weight:750;letter-spacing:.13em;font-size:.9rem;color:#f9e8bd}
+.badge{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);border:1px solid #f7d98c55;background:#f7d98c15;border-radius:30px;padding:6px 10px}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:16px}
+.view{display:none;width:100%;max-width:490px;flex-direction:column;align-items:center;justify-content:center}.view.active{display:flex}
+.stage{width:270px;height:270px;position:relative;display:grid;place-items:center;cursor:pointer;transition:transform .25s}
+.stage:active{transform:scale(.97)}
+.halo{position:absolute;width:256px;height:236px;border:1px dashed #f7d98c88;border-radius:44%;transform:rotate(-14deg);box-shadow:0 0 30px #f7d98c22,inset 0 0 24px #7ee8fa18;animation:orbit 22s linear infinite}
+.halo:after{content:"";position:absolute;inset:-7px;border:1px dotted #ffffff55;border-radius:46%;transform:rotate(22deg)}
+.ring{width:176px;height:166px;border:22px solid var(--gold);border-radius:42%;position:relative;box-shadow:0 0 34px #f7d98c88,inset 0 0 18px #fff9e6aa;animation:breathe 4.5s ease-in-out infinite;transition:.35s}
+.ring:before{content:"";position:absolute;inset:-14px;border:6px solid var(--core);border-radius:42%;filter:blur(1px);opacity:.9}
+.notch{position:absolute;left:-24px;top:50%;transform:translateY(-50%);width:28px;height:7px;background:var(--bg);border-radius:3px;z-index:3}
+.glint{position:absolute;top:-14px;right:16px;width:24px;height:7px;background:white;border-radius:9px;transform:rotate(34deg);filter:blur(.4px);box-shadow:0 0 12px white}
+.orbit{position:absolute;inset:-24px;border:3px solid transparent;border-top-color:white;border-right-color:var(--cyan);border-radius:42%;opacity:0}
+.harder{position:absolute;inset:8px;border:5px solid var(--core);border-radius:40%;opacity:0;box-shadow:0 0 18px var(--gold)}
+.harder:after{content:"";position:absolute;inset:11px;border:4px solid var(--gold);border-radius:38%}
+.speaking{position:absolute;inset:-2px;border:3px solid var(--cyan);border-radius:40%;box-shadow:0 0 20px #7ee8fa99,inset 0 0 14px #7ee8fa88;opacity:0}
+body[data-state="listening"] .ring{border-color:#ffe9a8;box-shadow:0 0 48px #ffecb3c7,inset 0 0 24px white;animation:listening 1.4s ease-in-out infinite}
+body[data-state="listening"] .halo{border-color:#ffffffbb;transform:rotate(-14deg) scale(1.04)}
+body[data-state="thinking"] .ring{border-color:#e6c675}
+body[data-state="thinking"] .orbit{opacity:1;animation:spin 1.35s linear infinite}
+body[data-state="working"] .ring{animation:working .95s ease-in-out infinite}
+body[data-state="working"] .halo{animation:orbit 6s linear infinite}
+body[data-state="working-harder"] .ring{border-width:14px;box-shadow:0 0 58px #f7d98cdd;animation:hardpulse .65s ease-in-out infinite alternate}
+body[data-state="working-harder"] .harder{opacity:1;animation:hardpulse .65s ease-in-out infinite alternate-reverse}
+body[data-state="working-harder"] .halo{animation:orbit 3s linear infinite;border-color:#ffe9a8dd}
+body[data-state="speaking"] .speaking{opacity:1}
+body[data-state="speaking"] .ring{box-shadow:0 0 45px #7ee8fa66,0 0 30px #f7d98c66}
+.wordmark{font-family:Georgia,"Times New Roman",serif;font-size:2.35rem;font-weight:bold;font-style:italic;letter-spacing:.16em;background:linear-gradient(180deg,#fffef7 0%,#f5dc9c 48%,#bd8730 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 13px #f7d98c77);margin-top:5px}
+.caption{margin-top:10px;min-height:22px;text-align:center;color:var(--muted);font-size:.84rem;letter-spacing:.02em}
+.buttons{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:17px}
+button,select,input{font:inherit}
+.btn,.pill{cursor:pointer;border-radius:999px;border:1px solid #f7d98c55;background:#f7d98c18;color:var(--gold);padding:9px 14px;font-size:.78rem;font-weight:650;transition:.2s}
+.btn:hover,.pill:hover{background:#f7d98c30;border-color:var(--gold)}
+.btn.secondary{border-color:#7ee8fa55;color:#a8effa;background:#7ee8fa12}
+.window{height:410px;width:100%;background:#0f1424dd;border:1px solid #ffffff18;border-radius:22px;padding:24px;position:relative;overflow:hidden;box-shadow:0 20px 50px #0008}
+.window h2{font-size:1.15rem;margin-bottom:10px}.window p{font-size:.88rem;line-height:1.55;color:var(--muted);margin-bottom:22px}
+.skeleton{height:10px;border-radius:9px;background:#ffffff12;margin-bottom:14px}
+.dock{position:absolute;bottom:17px;right:15px;display:flex;align-items:center;gap:10px}
+.statuspill{font-size:.78rem;padding:8px 13px;background:#0b0f1deF;border:1px solid #f7d98c55;border-radius:30px;white-space:nowrap}
+.mini{width:65px;height:65px;display:grid;place-items:center;cursor:pointer}.mini .stage{transform:scale(.27);transform-origin:center}
+.panel{width:100%;max-height: min(68dvh,560px);overflow:auto;background:var(--panel);border:1px solid #f7d98c44;border-radius:22px;padding:18px;backdrop-filter:blur(15px)}
+.section{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #ffffff12}.section:last-child{border:0;margin:0;padding:0}
+.section h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;font-size:.82rem}
+.row input[type=range]{width:42%;accent-color:var(--gold)}
+select{background:#141b33;color:white;border:1px solid #ffffff25;border-radius:8px;padding:7px;max-width:58%}
+.file{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;margin:7px 0;background:#080c18aa;border-radius:10px;font-size:.77rem}
+.file small{display:block;color:var(--muted);margin-top:4px}.file input{max-width:135px;font-size:.68rem;color:var(--muted)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#dce2f0;margin:8px 0}.toggle input{accent-color:var(--gold)}
+footer{padding:10px 12px 18px;background:linear-gradient(180deg,transparent,#060913f5 35%);display:flex;flex-direction:column;align-items:center;gap:9px}
+.pills{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;max-width:540px}
+.pill{padding:8px 12px;background:#0e1322e8;color:#e8eaf2;border-color:#f7d98c40;font-weight:500}
+.pill.active{background:var(--gold);color:#111522;border-color:var(--gold);box-shadow:0 0 17px #f7d98c66;font-weight:750}
+.toast{position:fixed;z-index:9;top:65px;left:50%;transform:translateX(-50%) translateY(-10px);opacity:0;pointer-events:none;background:#10182bdc;border:1px solid #f7d98c66;color:#f8e7b8;padding:10px 15px;border-radius:20px;font-size:.78rem;transition:.25s;backdrop-filter:blur(10px);white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.94}50%{transform:scale(1.03);opacity:1}}
+@keyframes listening{0%,100%{transform:scale(1.02)}50%{transform:scale(1.07)}}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes working{0%,100%{transform:scale(.99);opacity:.9}50%{transform:scale(1.05);opacity:1}}
+@keyframes hardpulse{to{transform:scale(1.05)}}@keyframes orbit{to{transform:rotate(346deg)}}
+@media(max-height:700px){.stage{transform:scale(.82);margin:-18px 0}.wordmark{font-size:1.9rem}footer{padding-bottom:10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body data-state="idle">
+<canvas id="stars"></canvas><div class="toast" id="toast">Orion</div>
+<header><div class="brand">ORION LAB</div><div class="badge" id="badge">STATE: IDLE</div></header>
+<main>
+<section class="view active" id="view-main">
+<div class="stage" id="mainTap" aria-label="Tap Orion to run a demo turn"><div class="halo"></div><div class="ring"><i class="notch"></i><i class="glint"></i><i class="orbit"></i><i class="harder"></i><i class="speaking" id="rim"></i></div></div>
+<div class="wordmark">ORION</div><div class="caption" id="caption">Standing by. Say hello, or tap Orion to begin.</div>
+<div class="buttons"><button class="btn" id="run">▶ Simulate full turn</button><button class="btn secondary" id="voiceTest">♫ Test voice</button><button class="btn" id="notify">✧ Test notification</button></div>
+</section>
+<section class="view" id="view-overlay"><div class="window"><h2>Planning notes</h2><p>Orion sits above your work as a small, responsive presence. It can listen, think, carry out actions and speak when connected to its assistant engine.</p><div class="skeleton" style="width:92%"></div><div class="skeleton" style="width:78%"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:64%"></div><div class="skeleton" style="width:88%"></div><div class="dock"><div class="statuspill" id="overlayStatus">Orion is idle...</div><div class="mini" id="miniTap"><div class="stage"><div class="halo"></div><div class="ring"><i class="notch"></i><i class="glint"></i><i class="orbit"></i><i class="harder"></i><i class="speaking"></i></div></div></div></div></div></section>
+<section class="view" id="view-control"><div class="panel">
+<div class="section"><h3>Audio & engine tuning</h3>
+<div class="row"><span>UI sound effects</span><input id="sfxVol" type="range" min="0" max="1" step=".05" value=".75"></div>
+<div class="row"><span>Voice output</span><input id="voiceVol" type="range" min="0" max="1" step=".05" value=".95"></div>
+<div class="row"><span>Alert volume</span><input id="alertVol" type="range" min="0" max="1" step=".05" value=".8"></div>
+<div class="row"><span>Brain mode</span><select id="brain"><option>Hybrid (local + cloud)</option><option>Offline local</option><option>Cloud fast route</option></select></div>
+<label class="toggle"><input type="checkbox" id="ambient" checked> Enable subtle idle ambience</label>
+<label class="toggle"><input type="checkbox" id="sfxOn" checked> Enable state sound effects</label>
+<label class="toggle"><input type="checkbox" id="alertsOn" checked> Enable alerts and notifications</label>
+<label class="toggle"><input type="checkbox" id="speechFallback" checked> Use device voice if no voice recording is loaded</label>
+</div>
+<div class="section"><h3>Your ElevenLabs voice & custom sounds</h3><p style="font-size:.74rem;color:var(--muted);line-height:1.5;margin-bottom:10px">Load your cloned voice recording in the voice slot. Orion will use it for the speaking demo. Sound slots accept MP3, WAV or other browser-supported audio.</p>
+<div class="file"><div><b>Cloned voice</b><small id="status-voice">Using device speech voice</small></div><input type="file" accept="audio/*" data-slot="voice"></div>
+<div class="file"><div><b>Wake / listening</b><small id="status-listening">Built-in rising double chime</small></div><input type="file" accept="audio/*" data-slot="listening"></div>
+<div class="file"><div><b>Thinking</b><small id="status-thinking">Built-in glassy tap</small></div><input type="file" accept="audio/*" data-slot="thinking"></div>
+<div class="file"><div><b>Working</b><small id="status-working">Built-in rhythmic pulse</small></div><input type="file" accept="audio/*" data-slot="working"></div>
+<div class="file"><div><b>Working harder</b><small id="status-working-harder">Built-in harmonic swell</small></div><input type="file" accept="audio/*" data-slot="working-harder"></div>
+<div class="file"><div><b>Task completed</b><small id="status-done">Built-in descending chime</small></div><input type="file" accept="audio/*" data-slot="done"></div>
+<div class="file"><div><b>Notification</b><small id="status-notification">Built-in sparkle chime</small></div><input type="file" accept="audio/*" data-slot="notification"></div>
+<div class="file"><div><b>Error / warning</b><small id="status-error">Built-in low double alert</small></div><input type="file" accept="audio/*" data-slot="error"></div>
+<div class="file"><div><b>Action successful</b><small id="status-success">Built-in confirmation chime</small></div><input type="file" accept="audio/*" data-slot="success"></div>
+</div>
+<div class="section"><h3>Try the alert sounds</h3><div class="buttons" style="justify-content:flex-start;margin-top:0"><button class="btn" data-sound="success">Success</button><button class="btn" data-sound="notification">Notification</button><button class="btn" data-sound="error">Warning</button><button class="btn" data-sound="done">Complete</button></div></div>
+</div></section>
+</main>
+<footer><div class="pills" id="views"><button class="pill active" data-view="main">Main screen</button><button class="pill" data-view="overlay">Over an app</button><button class="pill" data-view="control">Control panel</button></div><div class="pills" id="states"><button class="pill active" data-state="idle">Idle</button><button class="pill" data-state="listening">Listening</button><button class="pill" data-state="thinking">Thinking</button><button class="pill" data-state="working">Working</button><button class="pill" data-state="working-harder">Working harder</button><button class="pill" data-state="speaking">Speaking</button></div></footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),body=document.body;
+const meta={
+ idle:['Idle','Standing by. Say hello, or tap Orion to begin.','Orion is idle...'],
+ listening:['Listening','I’m listening. Go ahead.','Orion is listening...'],
+ thinking:['Thinking','Considering your request...','Orion is thinking...'],
+ working:['Working','Carrying out the task...','Orion is working...'],
+ 'working-harder':['Working harder','Working through the more demanding parts...','Orion is working harder...'],
+ speaking:['Speaking','Here’s what I’ve found.','Orion is speaking...']
+};
+let ctx=null,urls={},active=null,timers=[],raf=null,ambientTimer=null,ambientOsc=null;
+const audioFiles={};
+function audioContext(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(C)ctx=new C()}if(ctx?.state==='suspended'){const resumed=ctx.resume();if(resumed&&resumed.catch)resumed.catch(()=>{})}return ctx}
+// iPhone/iPad Safari only starts Web Audio after a direct touch. Unlock it on the first tap.
+function unlockAudio(){const c=audioContext();if(c&&c.state==='suspended')c.resume().catch(()=>{});if('speechSynthesis'in window)speechSynthesis.getVoices();}
+function stopAudio(){if(active){active.pause();active.currentTime=0;active=null}if(raf){cancelAnimationFrame(raf);raf=null}if(ambientOsc){try{ambientOsc.stop()}catch{}ambientOsc=null}$('rim').style.transform='scale(.98)'}
+function tone(freq,start,duration,volume,type='sine',endFreq=null){const c=audioContext();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,start);if(endFreq)o.frequency.exponentialRampToValueAtTime(endFreq,start+duration);g.gain.setValueAtTime(.0001,start);g.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.025);g.gain.exponentialRampToValueAtTime(.0001,start+duration);o.connect(g);g.connect(c.destination);o.start(start);o.stop(start+duration+.02)}
+function synth(kind){if(kind==='idle'||(kind!=='notification'&&kind!=='error'&&kind!=='success'&&kind!=='done'&&!$('sfxOn').checked))return;const c=audioContext();if(!c)return;const now=c.currentTime,vol=(kind==='notification'||kind==='error'||kind==='success')?+$('alertVol').value:+$('sfxVol').value;
+if(kind==='listening'){tone(523.25,now,.34,.22*vol);tone(783.99,now+.12,.42,.2*vol)}
+else if(kind==='thinking')tone(880,now,.2,.16*vol,'sine',660);
+else if(kind==='working'){tone(340,now,.18,.13*vol,'triangle');tone(340,now+.25,.18,.13*vol,'triangle')}
+else if(kind==='working-harder'){[164.81,246.94,329.63].forEach(f=>tone(f,now,1.35,.075*vol))}
+else if(kind==='done'){tone(659.25,now,.3,.18*vol);tone(493.88,now+.12,.32,.15*vol)}
+else if(kind==='success'){tone(659.25,now,.22,.19*vol);tone(880,now+.13,.34,.18*vol)}
+else if(kind==='notification'){tone(1046.5,now,.16,.16*vol);tone(1318.5,now+.13,.3,.13*vol)}
+else if(kind==='error'){tone(220,now,.28,.22*vol,'sine',165);tone(185,now+.28,.34,.19*vol,'sine',138)}
+}
+function play(kind){stopAudio();if(urls[kind]){const a=new Audio(urls[kind]);a.volume=+(kind==='voice'?$('voiceVol').value:(kind==='error'||kind==='success'||kind==='notification'?$('alertVol').value:$('sfxVol').value));active=a;a.onended=()=>{active=null};a.onerror=()=>toast('Could not play that audio file');const result=a.play();if(result&&result.catch)result.catch(()=>toast('Tap once more to enable audio in Safari'));return a}if(kind==='voice'){speakFallback();return null}synth(kind);return null}
+function speakFallback(){if(!$('speechFallback').checked||!('speechSynthesis'in window)){toast('Load your ElevenLabs voice recording in Control panel');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Hello. I’m Orion. All systems are nominal. What are we building next?');u.rate=.94;u.pitch=.92;u.volume=+$('voiceVol').value;const voices=speechSynthesis.getVoices();const preferred=voices.find(v=>/en-GB/i.test(v.lang))||voices.find(v=>/en/i.test(v.lang));if(preferred)u.voice=preferred;speechSynthesis.speak(u)}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),2100)}
+function setState(s,auto=false){if(!meta[s])return;const prev=body.dataset.state;stopAudio();body.dataset.state=s;document.querySelectorAll('#states [data-state]').forEach(b=>b.classList.toggle('active',b.dataset.state===s));$('badge').textContent='STATE: '+meta[s][0].toUpperCase();$('caption').textContent=meta[s][1];$('overlayStatus').textContent=meta[s][2];if(s==='speaking'){const a=play('voice');if(a){a.onended=()=>finishSpeech(auto)}else if('speechSynthesis'in window&&$('speechFallback').checked){const poll=setInterval(()=>{if(!speechSynthesis.speaking){clearInterval(poll);finishSpeech(auto)}},250);timers.push(poll)}else if(auto)timers.push(setTimeout(()=>setState('idle'),2800))}else if(s==='idle'&&prev!=='idle'){play('done')}else play(s)}
+function finishSpeech(auto){play('done');if(auto)setTimeout(()=>setState('idle'),450)}
+function clearTimers(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+function fullTurn(){clearTimers();setState('listening');timers.push(setTimeout(()=>setState('thinking'),1500),setTimeout(()=>setState('working'),2900),setTimeout(()=>setState('working-harder'),4200),setTimeout(()=>setState('speaking',true),5700))}
+function setView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('#views [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
+document.addEventListener('pointerdown',unlockAudio,{once:true,passive:true});
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)setView(b.dataset.view)});
+$('states').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b){clearTimers();setState(b.dataset.state);toast('Orion: '+meta[b.dataset.state][0])}});
+$('run').onclick=()=>{unlockAudio();fullTurn()};$('mainTap').onclick=()=>{unlockAudio();fullTurn()};$('miniTap').onclick=()=>{unlockAudio();fullTurn()};
+$('voiceTest').onclick=()=>{unlockAudio();clearTimers();setState('speaking',false)};
+$('notify').onclick=()=>{unlockAudio();play('notification');toast('You have a new notification')};
+document.querySelectorAll('[data-sound]').forEach(b=>b.onclick=()=>{unlockAudio();play(b.dataset.sound);toast(b.dataset.sound==='error'?'Warning sound':b.dataset.sound+' sound')});
+document.querySelectorAll('input[data-slot]').forEach(input=>input.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const k=e.target.dataset.slot;if(urls[k])URL.revokeObjectURL(urls[k]);urls[k]=URL.createObjectURL(f);$('status-'+k).textContent='Loaded: '+f.name;toast('Audio loaded: '+k)}));
+// Give the user an obvious sound check and confirm the audio engine is available.
+if(!(window.AudioContext||window.webkitAudioContext))toast('This browser does not support built-in audio. Open this file in Safari.');
+function stars(){const c=$('stars'),x=c.getContext('2d');let w,h,arr=[];function resize(){w=c.width=innerWidth;h=c.height=innerHeight;arr=Array.from({length:105},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.25+.25,a:Math.random(),d:(Math.random()-.5)*.009}))}function draw(){x.clearRect(0,0,w,h);for(const s of arr){s.a+=s.d;if(s.a<.12||s.a>.9)s.d*=-1;x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fillStyle=`rgba(235,242,255,${s.a})`;x.fill()}requestAnimationFrame(draw)}addEventListener('resize',resize);resize();draw()}stars();
+if('speechSynthesis'in window)speechSynthesis.getVoices();
+})();
+</script>
+</body></html>
