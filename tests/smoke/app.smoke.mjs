@@ -44,6 +44,8 @@ async function page(size) {
 }
 // the start screen (it appears when the launch sound will play) is checked on its own below
 const QUIET = { launch: { sound: "horizon", when: "never", last: "" } };
+/* Settings is in five groups: open one before using what is in it. */
+const group = async (p, k) => { await p.click(`#snav button[data-sg="${k}"]`); await p.waitForTimeout(300); };
 const open = async (p, view, settings, { start = false } = {}) => {
   await p.goto(srv.url + "?q=1#" + view);
   const value = start ? settings : { ...QUIET, ...settings };
@@ -70,6 +72,7 @@ try {
   }
   for (const th of ["nebular", "ivory"].filter((t) => themes.includes(t))) {
     await open(d, "controls", { theme: th, auto: AUTO_OFF });
+    await group(d, "look");
     await d.evaluate(() => document.getElementById("thopts").scrollIntoView());
     await d.waitForTimeout(800);
     await shot(d, `settings-${th}-desktop`);
@@ -79,6 +82,7 @@ try {
 
   // Automatic: inside the daytime window the daytime theme shows; picking a theme turns Automatic off
   await open(d, "controls", { theme: "aurora", auto: { on: true, day: "clearsky", night: "nebular", from: "00:00", to: "23:59" } });
+  await group(d, "look");
   const autoNow = await d.evaluate(() => ({ on: document.querySelector("button.op.on")?.dataset.th, cool: document.body.classList.contains("cool") }));
   const lateNight = new Date().getHours() === 23 && new Date().getMinutes() === 59;
   check(lateNight || (autoNow.on === "clearsky" && autoNow.cool), `Automatic shows the daytime theme (showing ${autoNow.on})`);
@@ -324,8 +328,25 @@ try {
   check(await k.evaluate(() => window.__starts === 2), "and it stays closed");
   await k.close();
 
+  // Settings: five groups; Look has a live preview and the choice of what shows inside the O
+  await open(d, "controls");
+  check((await d.$$("#snav button")).length === 5, "Settings has five groups");
+  check(await d.isVisible("#brain") && !(await d.isVisible("#thopts")), "General is open first; the others wait");
+  await group(d, "look");
+  check(await d.isVisible("#lpbg") && await d.isVisible("#thopts"), "Look shows the live preview and the themes");
+  await d.click('#inside button[data-in="glow"]');
+  check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).inside === "glow", DEFAULTS.storage.settingsKey), "choosing what shows inside the O is saved");
+  await shot(d, "settings-look");
+  await open(m, "controls");
+  check(await m.isVisible('#snav button[data-sg="voice"]') && !(await m.isVisible("#brain")), "on a phone, Settings opens on the list of groups");
+  await group(m, "voice");
+  check(await m.isVisible("#sback") && !(await m.isVisible("#snav")), "a group opens full screen with a way back");
+  await m.click("#sback"); await m.waitForTimeout(300);
+  check(await m.isVisible("#snav"), "back returns to the list");
+
   // launch sound settings: three versions; picking one is saved
   await open(d, "controls");
+  await group(d, "sounds");
   check((await d.$$("[data-ls]")).length === 3, "three launch sounds to choose from");
   await d.click('[data-ls="horizon"]');
   check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).launch.sound === "horizon", DEFAULTS.storage.settingsKey), "choosing a launch sound is saved");
@@ -360,6 +381,7 @@ try {
       await v.goto(vs.url + "?q=1#controls");
       await v.evaluate((k) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ launch: { sound: "horizon", when: "never", last: "" } })); }, DEFAULTS.storage.settingsKey);
       await v.reload(); await v.waitForTimeout(1500);
+      await v.click('#snav button[data-sg="voice"]');
       check(await v.isVisible("#ownrow"), "Settings shows the Your voice switch when it is set up");
       await v.click("#tabs button[data-v=assistant]");
       await v.mouse.click(5, 300); // a click first, so the browser lets the page play sound

@@ -110,6 +110,10 @@
     <div class="set">
       <h1>Settings</h1>
       <p>How Orion thinks, answers, sounds and shows up on your screen.</p>
+      <nav class="snav" id="snav" aria-label="Settings sections"></nav>
+      <div class="spanes">
+        <button type="button" class="sback" id="sback"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+      <div class="spane" id="g-general" data-g="general" role="region" aria-label="General">
       <div class="grp"><h2>Brain</h2><div class="card">
         <div class="seg" id="brain"><button data-b="local">Local</button><button data-b="hybrid">Hybrid</button><button data-b="cloud">Cloud</button></div>
         <p class="bd" id="bdesc"></p></div></div>
@@ -119,6 +123,8 @@
         <div class="row"><div class="tx"><div>Tone</div><small id="tdesc"></small></div><select class="txt" id="tone" aria-label="Tone"><option value="calm">Calm</option><option value="bright">Bright</option><option value="precise">Precise</option></select></div>
         <div class="row"><div class="tx"><div>What Orion calls you</div><small>Used in greetings. Leave blank for none</small></div><input class="txt" id="callme" placeholder="Your name" aria-label="What Orion calls you"></div>
       </div></div>
+      </div>
+      <div class="spane" id="g-voice" data-g="voice" role="region" aria-label="Voice">
       <div class="grp"><h2>Voice</h2><div class="card">
         <div class="row"><div class="tx"><div>Voice typing</div><small>Tap the mic and speak. Your browser's speech service (Apple in Safari, Google in Chrome) turns it into text, so your voice is sent there. Never used on Local</small></div><button class="sw" role="switch" data-p="voiceOK" aria-label="Voice typing"></button></div>
         <div class="row" id="ownrow" hidden><div class="tx"><div>Your voice</div><small>Orion speaks in your voice, made with ElevenLabs. Each answer's text goes to ElevenLabs to be spoken. Never used on Local; off, the computer's voice speaks</small></div><button class="sw" role="switch" data-p="ownVoice" aria-label="Your voice"></button></div>
@@ -133,10 +139,9 @@
         <div class="row"><div class="tx"><div>Test the voice</div><small id="vnote">Plays a short greeting with the tone you picked</small></div><button class="btn" id="vtest">Play</button></div>
         <div class="row"><div class="tx"><div>Your own voice</div><small>Planned. Apple Personal Voice stays on your Mac and only native apps can ask to use it, so it arrives with the Orion desktop app. A voice cloned from your recordings is the other route.</small></div></div>
       </div></div>
-      <div class="grp"><h2>Layout</h2><div class="card">
-        <div class="seg" id="layout"><button data-lay="minimal">Minimal</button><button data-lay="split">Conversation pane</button></div>
-        <p class="bd" id="laydesc"></p>
-      </div></div>
+      </div>
+      <div class="spane" id="g-look" data-g="look" role="region" aria-label="Look">
+      <div class="lprev" aria-hidden="true"><canvas id="lpbg"></canvas><canvas id="lpo"></canvas><span>Live preview</span></div>
       <div class="grp"><h2>Theme</h2><div class="card"><div class="opts" id="thopts"></div>
         <div class="row"><div class="tx"><div>Automatic</div><small id="autodesc"></small></div><button class="sw" role="switch" id="autoon" aria-label="Automatic theme"></button></div>
         <div class="row auto-row"><div class="tx"><div>Daytime hours</div></div><input class="txt tm" type="time" id="autofrom" aria-label="Daytime starts"><span class="to">to</span><input class="txt tm" type="time" id="autoto" aria-label="Daytime ends"></div>
@@ -146,7 +151,22 @@
         <div class="row"><div class="tx"><div>Backdrop strength</div></div><input type="range" id="bgs" min="0" max="1" step=".05" aria-label="Backdrop strength"><span class="val" id="bgsv"></span></div>
         <div class="row"><div class="tx"><div>Living motion</div><small>Let the backdrop move. Turn off to save battery</small></div><button class="sw" role="switch" data-p="drift" aria-label="Living motion"></button></div>
       </div></div>
+      <div class="grp"><h2>Inside the O</h2><div class="card">
+        <div class="seg" id="inside"><button data-in="glow">Glow</button><button data-in="clear">Clear</button><button data-in="lens">Glass</button><button data-in="shadow">Shadow</button><button data-in="react">Thinking</button></div>
+        <p class="bd" id="indesc"></p>
+      </div></div>
+      <div class="grp"><h2>Layout</h2><div class="card">
+        <div class="seg" id="layout"><button data-lay="minimal">Minimal</button><button data-lay="split">Conversation pane</button></div>
+        <p class="bd" id="laydesc"></p>
+      </div></div>
       <div class="grp"><h2>Waveform</h2><div class="card"><div class="opts" id="wvopts"></div></div></div>
+      <div class="grp"><h2>Floating O</h2><div class="card">
+        <div class="row"><div class="tx"><div>Size</div></div><input type="range" id="wsize" min="28" max="72" step="1" aria-label="Size"><span class="val" id="wsizev"></span></div>
+        <div class="row"><div class="tx"><div>Idle opacity</div></div><input type="range" id="wop" min=".3" max="1" step=".05" aria-label="Idle opacity"><span class="val" id="wopv"></span></div>
+        <div class="row"><div class="tx"><div>Corner</div></div><select class="txt" id="corner" aria-label="Corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></div>
+      </div></div>
+      </div>
+      <div class="spane" id="g-sounds" data-g="sounds" role="region" aria-label="Sounds">
       <div class="grp"><h2>Launch</h2><div class="card">
         <div class="opts" id="lsopts"></div>
         <div class="row"><div class="tx"><div>Play the launch sound</div><small>The letters animate every time; this sets when the chord plays</small></div><select class="txt" id="lwhen" aria-label="Play the launch sound"></select></div>
@@ -156,16 +176,15 @@
         <div class="evs" id="evs"></div>
         <div class="row"><div class="tx"><div>Volume</div></div><input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume"><span class="val" id="volv"></span></div>
       </div></div>
-      <div class="grp"><h2>Floating O</h2><div class="card">
-        <div class="row"><div class="tx"><div>Size</div></div><input type="range" id="wsize" min="28" max="72" step="1" aria-label="Size"><span class="val" id="wsizev"></span></div>
-        <div class="row"><div class="tx"><div>Idle opacity</div></div><input type="range" id="wop" min=".3" max="1" step=".05" aria-label="Idle opacity"><span class="val" id="wopv"></span></div>
-        <div class="row"><div class="tx"><div>Corner</div></div><select class="txt" id="corner" aria-label="Corner"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></div>
-      </div></div>
+      </div>
+      <div class="spane" id="g-privacy" data-g="privacy" role="region" aria-label="Privacy">
       <div class="grp"><h2>Abilities</h2><div class="card" id="abil"></div></div>
       <div class="grp"><h2>Privacy</h2><div class="card">
         <div class="row"><div class="tx"><div>Keep conversation history</div><small>Stored only in this browser</small></div><button class="sw" role="switch" data-p="hist" aria-label="Keep conversation history"></button></div>
         <div class="row"><div class="tx"><div>Clear conversation</div><small>Removes every message</small></div><button class="btn warn" id="clear">Clear</button></div>
       </div></div>
+      </div>
+      </div>
       <button class="devlink" id="devopen">Developer tools</button>
     </div>
   </section>

@@ -7,7 +7,9 @@ import SHADER_SOFT from "./shaders/soft.js";
 import SHADER_SHARP from "./shaders/sharp.js";
 import { THEMES } from "./themes.js";
 
-const UNIFORMS = ["R", "OFF", "M", "T", "E", "TK", "BR", "SL", "KS", "DP", "TH", "ORB", "SC", "G", "FR", "FS"];
+const UNIFORMS = ["R", "OFF", "M", "T", "E", "TK", "BR", "SL", "KS", "DP", "TH", "ORB", "SC", "G", "FR", "FS", "IN"];
+/* Inside the O: how the backdrop looks within the ring. */
+export const INSIDE = { shadow: 0, clear: 1, glow: 2, lens: 3, react: 4 };
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 
 /* Returns { draw(frame) }, or null when WebGL is not available. */
@@ -51,13 +53,13 @@ export function createBackdropRenderer(canvas) {
   const use = (Q, o) => {
     gl.useProgram(Q.p); gl.enableVertexAttribArray(Q.a); gl.vertexAttribPointer(Q.a, 2, gl.FLOAT, false, 0, 0);
     const u = Q.u;
-    gl.uniform1f(u.T, o.t); gl.uniform1f(u.E, o.e); gl.uniform1f(u.TK, o.tk); gl.uniform1f(u.BR, o.br || 0); gl.uniform1f(u.SL, o.sl);
+    gl.uniform1f(u.T, o.t); gl.uniform1f(u.E, o.e); gl.uniform1f(u.TK, o.tk); gl.uniform1f(u.BR, o.br || 0); gl.uniform1f(u.SL, o.sl); gl.uniform1f(u.IN, INSIDE[o.inside] ?? INSIDE.shadow);
     gl.uniform3f(u.SC, o.c[0] / 255, o.c[1] / 255, o.c[2] / 255); gl.uniform2f(u.M, o.mx, o.my);
     return u;
   };
 
   /* o: { W, H (CSS px), dq (screen scale), sq (soft scale), th (theme key), cx, cy, R (orb, CSS px),
-   *      t (time), e (energy), tk (talk level), br (talk level, followed slowly: the scene brightens gently), sl (sleep), c (state colour), mx, my (pointer) } */
+   *      inside (a key of INSIDE), t (time), e (energy), tk (talk level), br (talk level, followed slowly: the scene brightens gently), sl (sleep), c (state colour), mx, my (pointer) } */
   function draw(o) {
     const T = THEMES[o.th], bw = Math.round(o.W * o.dq), bh = Math.round(o.H * o.dq);
     if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }

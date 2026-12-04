@@ -2,7 +2,7 @@
  * into its own module, then delete this file. Done so far: shaders, state machine, themes, backdrop renderer,
  * and the conversation logic (now src/core/assistant.js; this file only draws it). */
 import { THEMES, LIGHT_TONES, DEFAULT_AUTO, activeTheme, migrateThemeSettings } from "./ui/backdrop/themes.js";
-import { createBackdropRenderer } from "./ui/backdrop/renderer.js";
+import { createBackdropRenderer, INSIDE } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
@@ -25,7 +25,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,ownVoice:true,layout:"minimal",speakRing:"blend",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",ownVoice:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -327,7 +327,7 @@ function drawBg(now,dt){
   bgDirty=false;bgS.lastT=now;
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
-  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+sr.height*.38,R:Math.min(sr.width*.26,sr.height*.22)*P.size,
+  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:orbSm.r||Math.min(sr.width*.26,sr.height*.22)*P.size,inside:P.inside,
     t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,br:breath,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
   if(q||still)return;
   bgS.acc+=dt;bgS.n++;if(bgS.n>=40){const avg=bgS.acc/bgS.n;
@@ -336,9 +336,37 @@ let thGL=null;const thCv=document.createElement("canvas");
 function paintThumbs(){
   if(!thGL)thGL=createBackdropRenderer(thCv);
   document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=THEMES[k].light,tn=LIGHT_TONES[lt],R=H*.2;
-    if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,t:26,e:0,tk:0,sl:0,c:[232,207,150],mx:0,my:0});x.drawImage(thCv,0,0)}
+    if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,inside:P.inside,t:26,e:0,tk:0,sl:0,c:[232,207,150],mx:0,my:0});x.drawImage(thCv,0,0)}
     x.setTransform(2,0,0,2,0,0);x.strokeStyle=lt?tn.thumb:"rgba(240,215,160,.95)";x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:"rgba(240,215,160,.8)";x.shadowBlur=8;
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
+
+/* ---------- settings menu: five groups (side menu; ?menu=tabs or tiles shows the other styles) ---------- */
+const SGROUPS=[["general","General","Brain, answers and tone",'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'],
+  ["voice","Voice","Your voice, listening and speaking",'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
+  ["look","Look","Theme, inside the O, layout",'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>'],
+  ["sounds","Sounds","Launch sound and chimes",'<path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'],
+  ["privacy","Privacy","What Orion can do and keep",'<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>']];
+const MENU=["side","tabs","tiles"].includes(new URLSearchParams(location.search).get("menu"))?new URLSearchParams(location.search).get("menu"):"side";
+const narrowSet=matchMedia("(max-width:760px)");
+let sg="general",sgInside=false;
+$("snav").innerHTML=SGROUPS.map(([k,n,d,ic])=>`<button type="button" data-sg="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg><span>${n}<small>${d}</small></span></button>`).join("");
+function setGroup(k,inside=true){sg=k;sgInside=inside;const set=$("v-ctrl").querySelector(".set");set.className="set menu-"+MENU+(inside?" inside":"");
+  document.querySelectorAll("#snav button").forEach(b=>{const on=b.dataset.sg===k&&(inside||(MENU!=="tiles"&&!narrowSet.matches));b.classList.toggle("on",on);b.setAttribute("aria-current",on?"true":"false")});
+  document.querySelectorAll(".spane").forEach(p=>p.classList.toggle("on",p.dataset.g===k));
+  if(k==="look")requestAnimationFrame(paintThumbs)}
+document.querySelectorAll("#snav button").forEach(b=>b.onclick=()=>{setGroup(b.dataset.sg,true);$("v-ctrl").scrollTop=0});
+$("sback").onclick=()=>{setGroup(sg,false);$("v-ctrl").scrollTop=0};
+const homeFirst=()=>MENU==="tiles"||(MENU==="side"&&narrowSet.matches);
+narrowSet.addEventListener("change",()=>setGroup(sg,!homeFirst()||sgInside));
+setGroup("general",!homeFirst());
+/* live preview in Look: the backdrop and the O as they are now, drawn small */
+let pvGL=null,pvO=null;
+function drawPreview(t){const bg=$("lpbg"),W=bg.clientWidth,H=bg.clientHeight;if(!W)return;
+  if(!pvGL)pvGL=createBackdropRenderer(bg);if(!pvO)pvO=mk($("lpo"));
+  const R=H*.3;
+  if(pvGL)pvGL.draw({W,H,dq:1,sq:1,th:curTheme,cx:W/2,cy:H/2,R,inside:P.inside,t:20+bgS.tf,e:bgS.e,tk:0,br:0,sl:0,c:cur.c,mx:0,my:0});
+  pvO.ctx.clearRect(0,0,pvO.W,pvO.H);orb(pvO,R,t,false,.5)}
+const INSIDE_DESC={glow:"A soft light in the O, in the colour of what Orion is doing",clear:"The backdrop shows straight through the O",lens:"The O is a glass lens: the backdrop a little magnified behind it",shadow:"The backdrop is shaded inside the O",react:"Faint shading that deepens while Orion thinks and works"};
 
 /* ---------- views ---------- */
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
@@ -544,6 +572,7 @@ $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["con
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
+  document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));$("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
   $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
@@ -566,6 +595,7 @@ function sync(){
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
+document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
 document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});
 $("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
@@ -623,6 +653,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.08+.92*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
+  if(V==="controls"&&sg==="look"&&sgInside)drawPreview(t);
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}

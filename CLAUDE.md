@@ -57,6 +57,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   screen: the O shows the state (colour and movement; a small mic in its centre while listening);
   #status keeps the words for screen readers. Briefing cards on wide screens: two back, two front
   and lower; the one under the pointer comes forward. Weather symbols in ui/weather-icons.js.
+  The waveform sits small in the lower third of the O (listening and speaking).
+  Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
+  (renderer INSIDE: shadow, clear, glow, lens, react).
   While Orion speaks
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
@@ -69,6 +72,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Under the latest answer: Again (core/assistant.js replay; nothing is sent) and a speed button.
 - Voice: voice/speak.js plays your voice (pieces of the answer from scripts/voice-proxy.mjs, which
   holds the ElevenLabs key), keeping the caption in time; if it fails, the device voice finishes.
+- Settings: five groups (General, Voice, Look, Sounds, Privacy) in a side menu; on a phone the list
+  first, then a group with a way back. ?menu=tabs or ?menu=tiles shows the other styles. Look starts
+  with a live preview of the backdrop and the O.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 

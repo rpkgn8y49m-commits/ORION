@@ -137,6 +137,10 @@ void main(){
   vec2 fc=gl_FragCoord.xy-OFF;
   vec2 u=(fc-.5*R)/R.y;
   vec2 oc=(ORB.xy-.5*R)/R.y;float orR=ORB.z/R.y;
+  // inside the O. IN: 0 shadow, 1 clear, 2 glow, 3 lens (the backdrop a little magnified), 4 shadow that deepens while Orion works
+  float ins=1.-smoothstep(orR*.9,orR*1.01,length(u-oc));
+  float lens=IN>2.5&&IN<3.5?1.:0.;
+  vec2 u0=u;u=mix(u,oc+(u-oc)*.72,ins*lens);
   vec3 col;
   if(TH==0)col=nebC(u);
   else if(TH==1)col=aurC(u);
@@ -151,12 +155,17 @@ void main(){
   vec2 vv=fc/R-.5;
   if(TH==3||TH>=6){
     bool warm=TH==3;
-    col*=mix(.95,1.,smoothstep(orR*.9,orR*1.02,od));
+    float dkL=IN<.5?.95:IN>3.5?mix(.98,.93,clamp(E*1.4,0.,1.)):1.;
+    col*=mix(dkL,1.,smoothstep(orR*.9,orR*1.02,od));
+    col=mix(col,SC,(IN>1.5&&IN<2.5?.1:0.)*(1.-smoothstep(orR*.1,orR,od)));
     col=mix(col,SC*.95,.1*(.35+E)*gl);
     float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*(warm?vec3(.78,.7,.58):vec3(.86,.9,.96)),clamp(vg*(warm?.75:TH==8?.3:.45),0.,.6));
     col=mix(col,vec3(dot(col,vec3(.33)))*.8,SL*.45);
   }else{
-    col*=mix(.5,1.,smoothstep(orR*.9,orR*1.02,od));
+    float dk=IN<.5?.5:IN<2.5?1.:IN<3.5?.9:mix(.88,.5,clamp(E*1.4,0.,1.));
+    col*=mix(dk,1.,smoothstep(orR*.9,orR*1.02,od));
+    col+=SC*(IN>1.5&&IN<2.5?.3+.12*E:0.)*pow(1.-smoothstep(0.,orR*1.02,od),.7);
+    col+=vec3(.12)*lens*smoothstep(-.2,.9,(u0.y-oc.y)/orR)*smoothstep(orR*.6,orR*.97,od)*ins; // light on the glass
     col+=SC*.1*(.35+E)*gl;
     float lum=dot(col,vec3(.3,.59,.11));
     col=mix(col,vec3(lum)*vec3(.7,.8,1.),SL*.6);col*=1.-SL*.5;

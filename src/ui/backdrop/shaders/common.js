@@ -2,7 +2,7 @@
 export default String.raw`
 precision highp float;
 uniform vec2 R,OFF,M;
-uniform float T,E,TK,SL,KS,DP,BR;
+uniform float T,E,TK,SL,KS,DP,BR,IN;
 uniform int TH;
 uniform vec3 ORB,SC;
 #define PI 3.14159265

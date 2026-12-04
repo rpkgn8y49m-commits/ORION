@@ -13,7 +13,8 @@ body.lay.launching .wmb{opacity:1}
 body.lay .note{display:none}
 body.lay.preview .note{display:block;font-size:12px;margin:0 0 8px}
 body.lay.has-convo .sugg{display:none}
-body.lay .wave{bottom:40px;width:min(560px,80%);height:36px;opacity:0;transition:opacity .5s}
+/* the waveform sits small in the lower third of the O, so it fits every screen and leaves the space below free */
+body.lay .wave{bottom:auto;top:calc(var(--orb-cy,50%) + var(--orb-r,140px)*.42);width:calc(var(--orb-r,140px)*1.1);height:clamp(18px,calc(var(--orb-r,140px)*.15),32px);opacity:0;transition:opacity .5s}
 body.lay:is([data-st=listening],[data-st=speaking]) .wave{opacity:1}
 body.lay .status{bottom:10px;font-size:15px;letter-spacing:.01em;transition:color .4s,opacity .4s}
 body.lay.has-convo[data-st=idle] .status{opacity:0}
