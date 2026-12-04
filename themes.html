@@ -183,17 +183,18 @@ vec4 ivoryS(vec2 u){
   vec2 w=vec2(fbm4(vec3(v*.5,t*.3)),fbm4(vec3(v*.5+5.,t*.3)));
   float e=.004;
   float h0=silkH(v,w,t),hx=silkH(v+vec2(e,0.),w,t),hy=silkH(v+vec2(0.,e),w,t);
-  vec3 n=normalize(vec3(-(hx-h0)/e*.2,-(hy-h0)/e*.2,1.));
+  vec3 n=normalize(vec3(-(hx-h0)/e*.26,-(hy-h0)/e*.26,1.));
   vec3 L=normalize(vec3(-.45,.55,.7));
   float d=max(dot(n,L),0.);
-  vec3 base=mix(vec3(.92,.9,.86),vec3(.99,.985,.97),clamp(u.y+.6,0.,1.));
-  vec3 col=base*(.7+.32*d);
-  float sp=pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),28.);
-  col+=vec3(1.,.84,.5)*sp*.28;
-  col=mix(col,col*vec3(1.,.93,.82),(1.-smoothstep(.4,.85,d))*.5);
+  float y=clamp(u.y*.9+.55,0.,1.);
+  vec3 base=mix(vec3(.7,.62,.5),vec3(.97,.95,.91),smoothstep(.0,.95,y));
+  vec3 col=base*(.55+.5*d);
+  col=mix(col,vec3(.5,.41,.29),(1.-smoothstep(.25,.75,d))*.38);
+  float sp=pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),26.);
+  col+=vec3(1.,.8,.42)*sp*.32;
   float s=fract(T*.025)*4.-2.;
-  float sweep=exp(-pow((u.x*.85+u.y*.5-s)/.16,2.));
-  col=mix(col,col*vec3(1.,.9,.72)+vec3(.05,.035,0.),sweep*.5*(.3+.7*d));
+  float sweep=exp(-pow((u.x*.85+u.y*.5-s)/.14,2.));
+  col=mix(col,col*vec3(1.02,.88,.6)+vec3(.04,.025,0.),sweep*.55*(.3+.7*d));
   return vec4(clamp(col,0.,1.),1.);
 }
 vec4 dawnS(vec2 u,vec2 oc){
@@ -421,7 +422,7 @@ void main(){
   if(TH==3){
     col*=mix(.95,1.,smoothstep(orR*.9,orR*1.02,od));
     col=mix(col,SC*.95,.1*(.35+E)*gl);
-    col*=1.-.12*pow(length(vv)*1.3,2.5);
+    float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*vec3(.78,.7,.58),clamp(vg*.75,0.,.6));
     col=mix(col,vec3(dot(col,vec3(.33)))*.8,SL*.45);
   }else{
     col*=mix(.5,1.,smoothstep(orR*.9,orR*1.02,od));
@@ -446,10 +447,9 @@ const wmInner=k=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return `<g 
 const TH=[
   {id:0,k:"nebular",n:"Nebular",d:"The flagship: a living nebula of rose, violet and teal, with glowing dust and newborn stars",wm:"G",ss:.6,ks:4,sw:"linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)"},
   {id:1,k:"aurora",n:"Aurora",d:"Folding curtains of violet, blue and green over a still mountain lake",wm:"G",ss:1,ks:4,sw:"linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)"},
-  {id:3,k:"ivory",n:"Ivory Gold",d:"Warm white satin with a slow sweep of polished gold",wm:"L",ss:.5,ks:1,light:1,sw:"linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)"},
+  {id:3,k:"ivory",n:"Ivory Gold",d:"Ivory and champagne satin with a sweep of polished gold",wm:"L",ss:.6,ks:1,light:1,sw:"linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)"},
   {id:4,k:"midnight",n:"Midnight Glass",d:"Muted slate, teal and champagne light behind fluted glass",wm:"F",ss:0,ks:1,sw:"linear-gradient(135deg,#3a4270,#2a5058 50%,#6a5040)"},
-  {id:5,k:"graphite",n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1,sw:"linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)"},
-  {id:6,k:"dawn",n:"Dawn",d:"A sunrise over a calm sea, with light dancing on the water",wm:"A",shade:1,ss:.55,ks:2,sw:"linear-gradient(180deg,#2a3070,#e07a80 55%,#ffc070)"}];
+  {id:5,k:"graphite",n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1,sw:"linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)"}];
 const NT=TH.length;
 const ST={idle:{n:"Idle",c:[232,207,150],e:0,s:"Say “Orion” to wake me"},listening:{n:"Listening",c:[255,246,226],e:.3,s:"Listening…"},thinking:{n:"Thinking",c:[170,146,255],e:.8,s:"Thinking…"},working:{n:"Working",c:[96,214,214],e:1,s:"Working on it"},harder:{n:"Working harder",c:[255,150,80],e:1.5,s:"Working hard on this one"},talking:{n:"Talking",c:[120,182,255],e:.5,tk:1,s:"Talking"},sleeping:{n:"Sleeping",c:[130,140,170],e:0,sl:1,s:"Sleeping · mic off"}};
 const qs=new URLSearchParams(location.search),fixedQ=qs.get("q");
