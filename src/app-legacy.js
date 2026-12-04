@@ -235,6 +235,9 @@ function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
     const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
     const al=Math.sin(Math.PI*life)*(.34+.6*f)*a;if(al<.01)continue;
     x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
+/* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
+ * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
+const O_OUTER=1.6;
 function orb(o,R,t,small,cf){
   const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
@@ -251,12 +254,12 @@ function orb(o,R,t,small,cf){
   const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B*sg.glow));glow.addColorStop(1,rgba(c,0));
   x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);x.restore();
   x.globalCompositeOperation=LC;
-  if(!small&&P.hud){x.save();x.translate(pl.ticks[0],pl.ticks[1]);const ha=.32*B*cur.gm*sg.tickAlpha,tr=R*1.42*sg.tickScale,rot=(P.clockTicks?-1.5708:t*.03)+sg.tickTurn;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
+  if(!small&&P.hud){x.save();x.translate(pl.ticks[0],pl.ticks[1]);const ha=.32*B*cur.gm*sg.tickAlpha,tr=R*1.3*sg.tickScale,rot=(P.clockTicks?-1.5708:t*.03)+sg.tickTurn;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
     for(let i=0;i<120;i++){const an=rot+i/120*6.283,l=i%30===0?R*.09:i%10===0?R*.05:R*.025;x.moveTo(Math.cos(an)*tr,Math.sin(an)*tr);x.lineTo(Math.cos(an)*(tr+l),Math.sin(an)*(tr+l))}x.stroke();
     /* clock: the hour and the minute picked out on the ticks, quietly */
-    if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+1.5708+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
+    if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
       x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
-    const ar=R*1.62,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
+    const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
     [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
   const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
   /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
@@ -678,7 +681,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
   if(V==="controls"&&sg==="look"&&sgInside)drawPreview(t);
-  if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size,tY=big.H*L.y;
+  if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1],Math.min(big.H*L.y,big.H*(1-L.y),big.W/2)/O_OUTER)*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}

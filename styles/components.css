@@ -80,7 +80,7 @@ body.asleep .wmb{opacity:.35}
 body.dropping .stage::after{content:"Drop to add";position:absolute;inset:16px;display:grid;place-items:center;border:2px dashed rgba(var(--st),.6);border-radius:24px;
   color:var(--ink);font-size:18px;background:color-mix(in srgb,var(--bg) 40%,transparent);pointer-events:none;z-index:5}
 /* picture cards beside the O while Orion speaks */
-.pcards{position:absolute;z-index:2;left:calc(50% + var(--orb-r,140px)*1.42);top:var(--orb-cy,50%);transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;pointer-events:none;transition:opacity .5s ease}
+.pcards{position:absolute;z-index:2;left:calc(50% + var(--orb-r,140px)*1.62);top:var(--orb-cy,50%);transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;pointer-events:none;transition:opacity .5s ease}
 .pcard{display:flex;align-items:center;gap:12px;min-width:132px;padding:10px 16px 10px 12px;border-radius:16px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--line);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.22);animation:pcIn .6s cubic-bezier(.2,.8,.2,1) both}
 .pcard .i{width:28px;height:28px;color:rgb(var(--st));flex:none}
