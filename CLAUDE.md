@@ -5,10 +5,11 @@ Targets: browser, then desktop apps for Windows (GMKtec mini PC, the always-on h
 and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral.
 
 ## Status
-The restructure is in progress on branch `restructure`. Today the app still lives in
-index.html (one file) and dev/ does not exist yet: themes.html is the gallery.
-The layout below is the target. Move code there step by step, and keep the app
-looking and behaving the same until the restructure is reviewed.
+The restructure is in progress on branch `restructure`.
+Done: styles in styles/, shaders in src/ui/backdrop/shaders/ (shared with dev/theme-gallery.html).
+Still to move: src/app-legacy.js holds the rest of the original script, unchanged.
+Each step moves one part into its target module below; when it is empty, delete it.
+Keep the app looking and behaving the same until the restructure is reviewed.
 
 ## Architecture (target)
 - index.html: markup only. Styles in styles/, code in src/ as native ES modules (no bundler).

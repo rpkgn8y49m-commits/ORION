@@ -1,0 +1,11 @@
+/* Orion styles: light mode (Ivory Gold); body.light is set by the theme. Load order: base.css, components.css, light.css. */
+body.light{color-scheme:light;--bg:#f4f0e8;--s1:rgba(255,255,255,.8);--s2:#fffdf8;--s3:#ebe3d3;--line:rgba(90,65,25,.26);--ink:#1c160d;--mute:#5a5244;--acc:#9a7230;--glow:rgba(154,114,48,.28)}
+body.light .shade{background:linear-gradient(180deg,transparent 0,transparent 52%,rgba(236,228,214,.35) 68%,rgba(236,228,214,.72) 100%)}
+body.light .tb{background:rgba(255,255,255,.75)}
+body.light .tb:hover,body.light .tb.on,body.light .sugg button:hover{border-color:rgba(90,70,30,.35)}
+body.light .pn{background:rgba(255,255,255,.9)}
+body.light .ib.go{background:#a87a2c;color:#fff}
+body.light .chip{background:rgba(255,255,255,.94)}
+body.light .ask b{color:#8a6010}
+body.light .steps i{border-color:rgba(90,70,30,.3)}
+body.light .wmb{filter:drop-shadow(0 2px 5px rgba(110,78,25,.25))}

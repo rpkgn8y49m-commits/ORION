@@ -1,0 +1,26 @@
+/* Orion styles: design tokens, resets, top bar, views. Load order: base.css, components.css, light.css. */
+/* VOICE  calm, premium product: a personal assistant that feels shipped
+   IDEA   Orion the constellation: a ring of light inside a star chart, the belt's three stars as its signature
+   PICTURE the orb with star-chart rings, constellation behind, waveform and readouts around it, briefing cards linked to it like stars
+   COLOUR near-black ground, warm ink, one hue per state (gold idle, white listening, violet thinking, teal working, orange harder, blue talking, amber needs OK, red error, slate sleeping)
+   TYPE   wordmark in Audiowide or Russo One (four chosen styles) + Inter for everything else
+   LAYOUT top bar with tabs; stage (orb, wordmark, waveform, readouts) over transcript and composer; wide screens float briefing cards either side */
+:root{color-scheme:dark;--bg:#06070a;--s1:#0d0f14;--s2:#161922;--s3:#1e2230;--line:#252a37;--ink:#eeebe4;--mute:#9b9eaa;--acc:#e8cf96;--st:232,207,150;--glow:rgba(232,207,150,.55);--sh:300px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) 0 env(safe-area-inset-left,0)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,3vw);border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:5}
+.mark{display:flex;align-items:center;gap:10px}
+.mark i{width:12px;height:12px;border-radius:50%;border:2px solid rgb(var(--st));box-shadow:0 0 10px rgb(var(--st));transition:all .6s}
+.wms{height:26px;width:109px;filter:drop-shadow(0 0 6px var(--glow))}
+.tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button{white-space:nowrap;border:0;background:none;padding:8px 14px;border-radius:9px;font-size:14px;color:var(--mute);min-height:36px}
+.tabs button.on{background:var(--s3);color:var(--ink)}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:flex}

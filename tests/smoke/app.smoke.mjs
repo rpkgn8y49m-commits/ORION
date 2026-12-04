@@ -102,6 +102,12 @@ try {
   await m.click("#brief");
   await m.waitForTimeout(800);
   await shot(m, "briefing-phone");
+
+  // development theme gallery uses the same shaders, so it must render too
+  await d.goto(srv.url + "dev/theme-gallery.html?q=1#gallery");
+  await d.waitForTimeout(SETTLE * 3);
+  check((await d.$$("canvas")).length > 0, "theme gallery renders");
+  await shot(d, "dev-gallery-desktop");
 } catch (e) {
   errors.push(`test crashed: ${e.message}`);
 } finally {
