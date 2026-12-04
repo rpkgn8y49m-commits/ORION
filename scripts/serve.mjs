@@ -1,7 +1,10 @@
-/* Orion dev server. Node built-ins only.
+/* Orion dev server. Node built-ins only (the Claude connection, scripts/ai-proxy.mjs, is loaded
+ * on first use).
  *
- * Serves the project folder, and /runtime-config.json with the PUBLIC config values from .env.
- * Server-only and secret values are read here and never sent to the browser.
+ * Serves the project folder, /runtime-config.json with the PUBLIC config values from .env, and the
+ * cloud brain route (config ai.endpoints.cloud). Server-only and secret values are read here and
+ * never sent to the browser. With ANTHROPIC_API_KEY set and no ORION_PUBLIC_AI_BACKEND, the page
+ * is told to use the cloud brain.
  *
  *   node scripts/serve.mjs          start on the configured host and port
  *   import { start } from it        used by the smoke tests (port 0 = any free port)
@@ -45,6 +48,17 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   const warn = (p, v) => console.warn(`Orion config: ignored invalid ${p} = ${v}`);
   const server = buildConfig(overridesFromEnv(env, { scope: "server" }), { scope: "server", onInvalid: warn });
   const publicOverrides = overridesFromEnv(env, { scope: "public" }); // never includes server-only or secret entries
+  if (server.secrets.anthropicApiKey && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "cloud";
+  let ai = null; // the cloud brain handler, loaded on first use
+  const loadAI = async () => {
+    try {
+      const { createAIHandler } = await import("./ai-proxy.mjs");
+      return createAIHandler({ config: server });
+    } catch (err) {
+      if (process.env.ORION_DEBUG) console.error(err);
+      return (_req, res) => { res.writeHead(503, { "content-type": TYPES[".json"] }); res.end(JSON.stringify({ reason: "setup" })); };
+    }
+  };
   const srv = http.createServer(async (req, res) => {
     let rel;
     try { rel = decodeURIComponent(new URL(req.url.replace(/^\/+/, "/"), "http://x").pathname); }
@@ -54,6 +68,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
         res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
         return res.end(JSON.stringify(publicOverrides));
       }
+      if (rel === server.ai.endpoints.cloud) return (ai ??= await loadAI())(req, res);
       if (rel.endsWith("/")) rel += "index.html";
       const file = normalize(join(root, rel));
       const blocked = !file.startsWith(root + sep) || /(^|[\\/])\.(env|git)/.test(file.slice(root.length));

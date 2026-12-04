@@ -8,6 +8,7 @@ import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
+import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
@@ -258,7 +259,9 @@ $("brief").onclick=()=>panels(!panelsOpen);
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
 msgs=SAMPLE;
 try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps")}catch(e){}
-function render(){$("convo").innerHTML=`<p class="note">Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples.</p>`+msgs.map(m=>{
+const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
+  :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
+function render(){$("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map(m=>{
   if(m.w==="me")return `<div class="msg me">${esc(m.t)}</div>`;
   if(m.w==="steps")return `<div class="steps">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
@@ -290,7 +293,7 @@ const ui={
   setBusy(b){busy=b;renderState()},
   wake(){wakeUp(true)},
 };
-const ai=createAIClient({config,backends:{preview:createPreviewBackend()},isOnline:()=>navigator.onLine&&!offline});
+const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
 const send=t=>{core.send(t)},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value=""};
@@ -393,7 +396,7 @@ $("pitch").oninput=e=>{P.pitch=+e.target.value;sync();save()};
 if(!SY){$("vtest").disabled=true;$("vnote").textContent="This browser has no built-in voices"}
 $("vtest").onclick=()=>{ac();if(S==="sleeping")wakeUp(true);say(greet()+". I'm Orion. How can I help?",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("corner").onchange=e=>{P.corner=e.target.value;sync();save()};
-$("clear").onclick=()=>{msgs=[];render();save()};
+$("clear").onclick=()=>{core.reset();msgs=[];render();save()};
 
 /* ---------- developer drawer ---------- */
 $("dst").innerHTML=Object.keys(ST).map(s=>`<button class="btn" data-s="${s}">${ST[s].label}</button>`).join("");

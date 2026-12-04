@@ -14,22 +14,22 @@
 
 export const SCHEMA = [
   // ---- AI ----
-  { path: "ai.backend", env: "ORION_PUBLIC_AI_BACKEND", type: "enum", values: ["preview", "claude", "local", "cloud"], default: "preview",
-    doc: "Which brain answers. preview = built-in samples; claude = Claude via the Orion page; local = a model on this machine; cloud = model API via the Orion server" },
-  { path: "ai.models.cloud", env: "ORION_PUBLIC_MODEL_CLOUD", type: "string", default: "claude-sonnet-5-5", doc: "Model id for the cloud backend" },
+  { path: "ai.backend", env: "ORION_PUBLIC_AI_BACKEND", type: "enum", values: ["preview", "local", "cloud"], default: "preview",
+    doc: "Which brain answers. preview = built-in samples; cloud = Claude through the Orion server (set automatically when ANTHROPIC_API_KEY is set); local = a model on this machine" },
+  { path: "ai.models.cloud", env: "ORION_PUBLIC_MODEL_CLOUD", type: "string", default: "claude-haiku-5-5", doc: "Claude model for the cloud backend" },
   { path: "ai.models.local", env: "ORION_PUBLIC_MODEL_LOCAL", type: "string", default: "llama3.1:8b", doc: "Model name for the local backend (Ollama or LM Studio)" },
   { path: "ai.endpoints.cloud", env: "ORION_PUBLIC_ENDPOINT_CLOUD", type: "string", default: "/api/ai", doc: "Orion server route that holds the key and forwards to the model API" },
   { path: "ai.endpoints.local", env: "ORION_PUBLIC_ENDPOINT_LOCAL", type: "string", default: "http://localhost:11434", doc: "Local model server" },
-  { path: "ai.maxTokens", env: "ORION_PUBLIC_AI_MAX_TOKENS", type: "int", min: 1, default: 1024, doc: "Longest reply, in tokens" },
-  { path: "ai.requestTimeoutMs", env: "ORION_PUBLIC_AI_TIMEOUT_MS", type: "int", min: 1000, default: 30000, doc: "Give up on a model request after this long" },
+  { path: "ai.maxTokens", env: "ORION_PUBLIC_AI_MAX_TOKENS", type: "int", min: 256, default: 16000, doc: "Longest reply in tokens, thinking included" },
+  { path: "ai.requestTimeoutMs", env: "ORION_PUBLIC_AI_TIMEOUT_MS", type: "int", min: 1000, default: 120000, doc: "Give up on a model request after this long" },
   { path: "ai.maxToolRounds", env: "ORION_PUBLIC_AI_MAX_TOOL_ROUNDS", type: "int", min: 1, max: 20, default: 5, doc: "Most times one answer may use tools before it must finish" },
   { path: "ai.previewPace", env: "ORION_PUBLIC_AI_PREVIEW_PACE", type: "int", min: 0, max: 400, default: 100, doc: "Preview brain speed, in percent of a realistic pace (0 = instant)" },
 
   // ---- state time limits: any state that overruns falls back to idle ----
   { path: "timeouts.listeningMs", env: "ORION_PUBLIC_TIMEOUT_LISTENING_MS", type: "int", min: 1000, default: 10000, doc: "Listening with no speech" },
   { path: "timeouts.thinkingMs", env: "ORION_PUBLIC_TIMEOUT_THINKING_MS", type: "int", min: 1000, default: 30000, doc: "Thinking with no reply" },
-  { path: "timeouts.workingMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_MS", type: "int", min: 1000, default: 60000, doc: "Working on a task" },
-  { path: "timeouts.workingHarderMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_HARDER_MS", type: "int", min: 1000, default: 120000, doc: "Working harder on a long task" },
+  { path: "timeouts.workingMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_MS", type: "int", min: 1000, default: 120000, doc: "Working on a task" },
+  { path: "timeouts.workingHarderMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_HARDER_MS", type: "int", min: 1000, default: 180000, doc: "Working harder on a long task" },
   { path: "timeouts.speakingMs", env: "ORION_PUBLIC_TIMEOUT_SPEAKING_MS", type: "int", min: 1000, default: 120000, doc: "Speaking one reply" },
   { path: "timeouts.confirmMs", env: "ORION_PUBLIC_TIMEOUT_CONFIRM_MS", type: "int", min: 1000, default: 120000, doc: "Waiting for your OK before treating it as Not now" },
   { path: "timeouts.afterSpeakingMs", env: "ORION_PUBLIC_TIMEOUT_AFTER_SPEAKING_MS", type: "int", min: 0, default: 600, doc: "Stay in Speaking this long after a reply ends" },
@@ -46,7 +46,9 @@ export const SCHEMA = [
   // ---- server-side only ----
   { path: "server.host", env: "ORION_HOST", type: "string", default: "127.0.0.1", server: true, doc: "Dev server address. 127.0.0.1 keeps it on this machine" },
   { path: "server.port", env: "ORION_PORT", type: "int", min: 1, max: 65535, default: 5173, server: true, doc: "Dev server port" },
-  { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Only for the cloud backend. Leave empty otherwise" },
+  { path: "server.maxBodyBytes", env: "ORION_MAX_BODY_BYTES", type: "int", min: 1024, default: 2000000, server: true, doc: "Largest conversation the server accepts from the page, in bytes" },
+  { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },
+  { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Your Claude Console API key. Setting it switches Orion to Claude. Leave empty to stay on the free preview" },
 ];
 
 const isPublic = (e) => !e.server && !e.secret;
@@ -90,7 +92,7 @@ function deepFreeze(o) {
 }
 
 /* Build a config object.
- *   overrides: flat { "ai.backend": "claude", ... } keyed by path
+ *   overrides: flat { "ai.backend": "cloud", ... } keyed by path
  *   scope: "public" (browser) or "server" (includes server-only and secret entries)
  * Invalid overrides are ignored and reported through onInvalid. */
 export function buildConfig(overrides = {}, { scope = "public", onInvalid = () => {} } = {}) {

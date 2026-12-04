@@ -8,7 +8,8 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
-with dev/theme-gallery.html), AI client and prompts in src/ai/ (preview backend only so far),
+with dev/theme-gallery.html), AI client and prompts in src/ai/ (backends: preview, and cloud =
+Claude Haiku 5.5 through the server proxy scripts/ai-proxy.mjs; local comes with the mini PC),
 tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
 src/ui/wordmark.js and the launch sound in src/audio/launch.js.
 Still to move: src/app-legacy.js holds the rest of the original script (drawing, sounds, voice,
@@ -22,10 +23,15 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Flow: ui → core/assistant → state/machine + ai/client + tools/registry → ui (via events).
 - ui/ renders only. It never calls ai/, tools/, platform/ or storage directly.
 - ai/client.js is the only way to reach a model. Backends in ai/backends/
-  (preview, claude, local, cloud) share one interface:
-  ask({messages, system, depth, signal}) → async stream of
-  {type: "progress"|"text"|"tool_call"|"done"|"error"}. The client adds the system prompt
-  (ai/prompts.js), enforces config.ai.requestTimeoutMs and always ends with one done or error.
+  (preview, local, cloud) share one interface:
+  ask({messages, system, tools, depth, signal}) → async stream of
+  {type: "progress"|"text"|"tool_call"|"done"|"error"}. The client enforces
+  config.ai.requestTimeoutMs and always ends with one done or error.
+- cloud: the page posts to config.ai.endpoints.cloud; scripts/ai-proxy.mjs holds the key and calls
+  Claude with the official SDK, streaming the same events back as NDJSON.
+- History is append-only (Claude checks that earlier turns, thinking included, are unchanged):
+  the system prompt is fixed for a conversation; a settings change rides on the next user message
+  as a note (prompts.settingsNote); Claude's replies are kept as `raw` and sent back exactly.
 - core/assistant.js runs a turn: it moves the state machine, loops tool results back to the model
   (up to config.ai.maxToolRounds) and drives the screen through a small ui adapter.
 - tools/: one file per capability: {name, description, input schema, needsApproval,
@@ -72,7 +78,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 
 ## Rules
 - One responsibility per module; keep modules small.
-- No new dependencies without asking. Node built-ins only in scripts/.
+- No new dependencies without asking. Node built-ins only in scripts/, except ai-proxy.mjs, which
+  uses @anthropic-ai/sdk (pinned; agreed when Haiku was chosen).
 - Nothing that sends, buys, deletes or posts happens without the user's OK.
 - Memory and privacy rules (what Orion remembers and where) must be agreed and written
   here before any connector is wired up.

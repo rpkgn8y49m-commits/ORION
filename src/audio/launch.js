@@ -38,7 +38,7 @@ export const LAUNCH_SOUNDS = {
     sub: 0.55, riser: 0.35, hold: 2, release: 3.2, reverb: { len: 4.5, wet: 0.55 }, spread: 0.9,
   },
 };
-export const DEFAULT_LAUNCH_SOUND = "choir";
+export const DEFAULT_LAUNCH_SOUND = "horizon";
 
 /* When the launch sound plays. */
 export const LAUNCH_WHEN = {

@@ -150,6 +150,8 @@ test("the conversation history is what the model sees, tool results included", a
   await until(() => ui.approvals.length === 1);
   a.answerApproval(true);
   await p;
-  assert.deepEqual(a.history.map((m) => m.role), ["user", "tool", "assistant"]);
-  assert.deepEqual(a.history[1].content, { ok: true, data: { sent: false, preview: true } });
+  assert.deepEqual(a.history.map((m) => m.role), ["user", "assistant", "tool", "assistant"]);
+  assert.deepEqual(a.history[1].calls.map((c) => c.name), ["send_message"], "the tool call is kept with the turn that made it");
+  assert.equal(a.history[2].id, a.history[1].calls[0].id);
+  assert.deepEqual(a.history[2].content, { ok: true, data: { sent: false, preview: true } });
 });

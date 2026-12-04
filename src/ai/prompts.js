@@ -4,13 +4,16 @@
 export const DEPTHS = {
   quick: { label: "Quick", full: "Quick response",
     desc: "Short, direct answers straight away. Best for facts, timers and quick questions.",
-    instruction: "Answer in one to three short sentences. No preamble, no lists unless asked." },
+    instruction: "Answer in one to three short sentences. No preamble, no lists unless asked.",
+    effort: "low", steps: ["Thinking it through", "Writing the answer"] },
   delve: { label: "Delve", full: "Delve deeper",
     desc: "Checks a few sources and explains the reasoning. A good everyday default.",
-    instruction: "Give a clear answer first, then the reasoning in a few sentences. Check what you need before answering." },
+    instruction: "Give a clear answer first, then the reasoning in a few sentences. Check what you need before answering.",
+    effort: "medium", steps: ["Thinking it through", "Writing the answer"] },
   deep: { label: "Deep", full: "Deep exploration",
     desc: "Breaks the question down, researches widely, compares options and returns a structured answer. Takes longer.",
-    instruction: "Break the question into parts, research each, compare the options and end with a clear recommendation and its trade-offs." },
+    instruction: "Break the question into parts, research each, compare the options and end with a clear recommendation and its trade-offs.",
+    effort: "high", steps: ["Reading the question", "Breaking it down", "Thinking it through", "Writing the answer"] },
 };
 
 export const TONES = {
@@ -33,6 +36,18 @@ const CORE = [
   "Never send, buy, post, book or delete anything without asking first; use the tools for actions and let the app ask for approval.",
   "Your replies are often read aloud, so prefer short sentences and plain words over tables and markup.",
 ];
+
+/* When a setting changes mid-conversation, this note rides along with the next message, so the
+ * system prompt itself never changes within a conversation (models check that earlier turns are
+ * untouched). Returns "" when nothing relevant changed. */
+export function settingsNote(before = {}, after = {}) {
+  const parts = [];
+  if (before.tone !== after.tone && TONES[after.tone]) parts.push(`Tone from now on: ${TONES[after.tone].instruction}`);
+  if (before.depth !== after.depth && DEPTHS[after.depth]) parts.push(`Answer depth from now on: ${DEPTHS[after.depth].instruction}`);
+  const name = String(after.name || "").trim();
+  if (String(before.name || "").trim() !== name) parts.push(name ? `They now like to be called ${name}.` : "They would rather not be called by name.");
+  return parts.length ? `(Settings changed. ${parts.join(" ")})` : "";
+}
 
 export function buildSystemPrompt({ depth = DEFAULT_DEPTH, tone = DEFAULT_TONE, name = "", now = new Date() } = {}) {
   const d = DEPTHS[depth] || DEPTHS[DEFAULT_DEPTH], t = TONES[tone] || TONES[DEFAULT_TONE];

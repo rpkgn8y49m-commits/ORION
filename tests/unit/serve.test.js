@@ -5,7 +5,7 @@ import { start } from "../../scripts/serve.mjs";
 const SECRET = "sk-secret-unit-test";
 
 test("dev server serves the app and only public config, and blocks private files", async () => {
-  const env = { ANTHROPIC_API_KEY: SECRET, ORION_PORT: "1234", ORION_PUBLIC_AI_BACKEND: "claude", ORION_PUBLIC_AI_MAX_TOKENS: "512" };
+  const env = { ANTHROPIC_API_KEY: SECRET, ORION_PORT: "1234", ORION_PUBLIC_AI_BACKEND: "cloud", ORION_PUBLIC_AI_MAX_TOKENS: "512" };
   const s = await start({ port: 0, env, quiet: true });
   const get = async (p) => { const r = await fetch(s.url + p); return { status: r.status, body: await r.text() }; };
   try {
@@ -16,7 +16,7 @@ test("dev server serves the app and only public config, and blocks private files
 
     const cfg = await get("runtime-config.json");
     assert.equal(cfg.status, 200);
-    assert.deepEqual(JSON.parse(cfg.body), { "ai.backend": "claude", "ai.maxTokens": "512" });
+    assert.deepEqual(JSON.parse(cfg.body), { "ai.backend": "cloud", "ai.maxTokens": "512" });
     assert.ok(!cfg.body.includes(SECRET));
 
     assert.equal((await get("src/config.js")).status, 200);

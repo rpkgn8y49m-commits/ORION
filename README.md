@@ -1,11 +1,16 @@
 # Orion
 
 A personal AI assistant with its own look: a living backdrop, the Orion O, and a calm, direct voice.
-It is in preview: replies, briefing cards and actions are samples until a real AI model is connected.
+Answers can come from Claude (Haiku 5.5 for now). Without a key it runs as a preview with sample replies.
+Briefing cards and actions are still samples.
 
 ## Run it
 
 You need Node.js 20 or newer.
+
+```bash
+npm install
+```
 
 ```bash
 npm run dev
@@ -14,6 +19,27 @@ npm run dev
 Then open http://127.0.0.1:5173.
 
 To change settings, copy `.env.example` to `.env` and edit it. `.env` stays on your machine and is never committed.
+
+## Connect Claude
+
+Claude is paid per use from prepaid credit. Haiku 5.5 costs well under a penny per question.
+
+1. Make an account at console.anthropic.com. It is separate from a claude.ai subscription.
+2. In Billing, add a small amount of credit, leave auto-reload off, and set a monthly spend limit.
+3. Sign in on the machine that runs Orion, either way:
+   - create an API key in the Console and put it in `.env` as `ANTHROPIC_API_KEY=...`; Orion
+     switches to Claude by itself when a key is there, or
+   - run `ant auth login` (opens the browser; no key to copy), then put
+     `ORION_PUBLIC_AI_BACKEND=cloud` in `.env`
+4. Restart `npm run dev`. The note above the conversation names the model in use.
+
+The key stays on that machine. The browser never sees it, and the server never logs it or what
+you say.
+
+To stop using Claude, do any of these:
+- delete the key from `.env` and restart
+- set `ORION_PUBLIC_AI_BACKEND=preview` in `.env`
+- set the brain to Local in Settings; on Local nothing leaves the machine
 
 ## Check it
 

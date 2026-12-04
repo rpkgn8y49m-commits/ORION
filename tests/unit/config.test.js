@@ -11,7 +11,7 @@ test("every schema entry has a unique path and env name, a doc and a valid defau
     assert.ok(!paths.has(e.path), `duplicate path ${e.path}`); paths.add(e.path);
     assert.ok(!envs.has(e.env), `duplicate env ${e.env}`); envs.add(e.env);
     assert.ok(e.doc, `${e.path} needs a doc`);
-    if (!e.secret) assert.equal(coerce(e, e.default), e.default, `${e.path} default does not match its type`);
+    if (!e.secret && e.default !== "") assert.equal(coerce(e, e.default), e.default, `${e.path} default does not match its type`); // "" = not set
   }
 });
 
@@ -46,9 +46,9 @@ test("server scope reads private values", () => {
 test("valid overrides apply; invalid ones fall back to the default and are reported", () => {
   const bad = [];
   const cfg = buildConfig(
-    { "ai.backend": "claude", "timeouts.thinkingMs": "45000", "ai.maxTokens": "lots", "timeouts.errorRecoveryMs": "-5", "ai.requestTimeoutMs": "2.5" },
+    { "ai.backend": "cloud", "timeouts.thinkingMs": "45000", "ai.maxTokens": "lots", "timeouts.errorRecoveryMs": "-5", "ai.requestTimeoutMs": "2.5" },
     { onInvalid: (p) => bad.push(p) });
-  assert.equal(cfg.ai.backend, "claude");
+  assert.equal(cfg.ai.backend, "cloud");
   assert.equal(cfg.timeouts.thinkingMs, 45000);
   assert.equal(cfg.ai.maxTokens, DEFAULTS.ai.maxTokens);
   assert.equal(cfg.timeouts.errorRecoveryMs, DEFAULTS.timeouts.errorRecoveryMs);

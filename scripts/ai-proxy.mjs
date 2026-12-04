@@ -1,0 +1,157 @@
+/* Orion's cloud brain, server side. The page posts the conversation here; this asks Claude and
+ * streams Orion's event protocol back as one JSON object per line (see src/ai/client.js).
+ * The API key is read here and never leaves this process. Loaded only when the page asks Claude,
+ * so the rest of the dev server keeps to Node built-ins.
+ *
+ * Conversations are kept append-only: the system prompt is fixed per conversation, setting changes
+ * ride along as a note on the next message, and each Claude reply goes back exactly as it came
+ * (thinking blocks included), so earlier turns are byte-identical on every request. */
+import Anthropic from "@anthropic-ai/sdk";
+import { DEPTHS, DEFAULT_DEPTH } from "../src/ai/prompts.js";
+
+/* Orion's conversation history → Claude messages. Pure and deterministic, so the same history
+ * always produces the same request prefix. */
+export function toClaudeMessages(history = []) {
+  const out = [];
+  for (const m of history) {
+    if (m.role === "user") {
+      const text = String(m.content ?? "");
+      out.push({ role: "user", content: m.note ? [{ type: "text", text }, { type: "text", text: String(m.note) }] : text });
+    } else if (m.role === "assistant") {
+      let content = Array.isArray(m.raw) && m.raw.length ? m.raw : null;
+      if (!content) {
+        content = [];
+        if (m.content) content.push({ type: "text", text: String(m.content) });
+        for (const c of m.calls || []) content.push({ type: "tool_use", id: String(c.id), name: String(c.name), input: c.input ?? {} });
+      }
+      if (content.length) out.push({ role: "assistant", content });
+    } else if (m.role === "tool") {
+      const r = m.content ?? null;
+      const block = { type: "tool_result", tool_use_id: String(m.id), content: JSON.stringify(r) };
+      if (r && r.ok === false) block.is_error = true;
+      const last = out.at(-1);
+      if (last?.role === "user" && Array.isArray(last.content) && last.content.every((b) => b.type === "tool_result")) last.content.push(block);
+      else out.push({ role: "user", content: [block] });
+    }
+  }
+  // a tool call that never got a result (the answer was stopped mid-way): say so in the next message
+  for (let i = 0; i < out.length; i++) {
+    const m = out[i];
+    if (m.role !== "assistant") continue;
+    const ids = m.content.filter((b) => b.type === "tool_use").map((b) => b.id);
+    if (!ids.length) continue;
+    let next = out[i + 1];
+    if (!next) continue;
+    if (next.role !== "user") { next = { role: "user", content: [] }; out.splice(i + 1, 0, next); }
+    if (typeof next.content === "string") next.content = [{ type: "text", text: next.content }];
+    const have = new Set(next.content.filter((b) => b.type === "tool_result").map((b) => b.tool_use_id));
+    const missing = ids.filter((id) => !have.has(id)).map((id) => ({ type: "tool_result", tool_use_id: id, content: "Not run: the user moved on before this finished.", is_error: true }));
+    if (missing.length) next.content = [...missing, ...next.content];
+  }
+  return out;
+}
+
+/* Orion's tool list → Claude tool definitions. */
+export const toClaudeTools = (tools = []) => tools.map((t) => ({
+  name: String(t.name),
+  description: String(t.description || ""),
+  input_schema: t.input || { type: "object", properties: {} },
+  eager_input_streaming: true,
+}));
+
+/* Why a request failed, as one of the reasons the page knows how to explain. */
+export function reasonFor(e) {
+  if (e instanceof Anthropic.CredentialsError) return "no-key"; // no key in .env and no `ant auth login` profile
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "auth";
+  if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) return "busy";
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return "timeout";
+  if (e instanceof Anthropic.APIConnectionError) return "offline";
+  if (e instanceof Anthropic.BadRequestError) return "bad-request";
+  return "default";
+}
+
+/* Ask Claude for one turn and send Orion events through send(). */
+export async function askClaude({ client, config, system, messages, depth, tools, signal, send }) {
+  const d = DEPTHS[depth] || DEPTHS[DEFAULT_DEPTH], steps = d.steps, last = steps.length - 1;
+  const thinkAt = Math.max(0, steps.indexOf("Thinking it through"));
+  const params = {
+    model: config.ai.models.cloud,
+    max_tokens: config.ai.maxTokens,
+    system: String(system || ""),
+    messages: toClaudeMessages(messages),
+    output_config: { effort: d.effort },
+    cache_control: { type: "ephemeral" }, // reuse the unchanged start of the conversation: cheaper and faster
+  };
+  if (tools?.length) params.tools = toClaudeTools(tools);
+
+  const stream = client.messages.stream(params, { signal });
+  let at = -1;
+  const step = (n) => { if (n > at) { at = n; send({ type: "progress", steps, at: n }); } };
+  for await (const ev of stream) {
+    if (ev.type === "message_start") step(Math.min(1, thinkAt));
+    else if (ev.type === "content_block_start") step(ev.content_block.type === "thinking" ? thinkAt : last);
+    else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") send({ type: "text", text: ev.delta.text });
+  }
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "refusal") return send({ type: "error", reason: "refusal" });
+  const calls = msg.content.filter((b) => b.type === "tool_use");
+  if (msg.stop_reason === "max_tokens" && calls.length) return send({ type: "error", reason: "default", message: "The reply was cut off before a tool call finished" });
+  for (const c of calls) send({ type: "tool_call", id: c.id, name: c.name, input: c.input });
+  send({ type: "done", raw: msg.content });
+}
+
+/* The HTTP handler for the page's /api/ai route. makeClient is replaceable for tests. */
+export function createAIHandler({ config, makeClient = defaultClient(config), log = (m) => console.error(m) }) {
+  let client = null;
+  const json = (res, code, body) => { res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(body)); };
+
+  return async function handle(req, res) {
+    if (req.method !== "POST") return json(res, 405, { reason: "default", message: "POST only" });
+    // only this page may use the brain: a plain form from another site cannot send JSON, and a
+    // script from another site is refused here (it would also be stopped by the browser)
+    if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) return json(res, 415, { reason: "default", message: "JSON only" });
+    const origin = req.headers.origin;
+    if (origin) {
+      let host = null;
+      try { host = new URL(origin).host; } catch { /* malformed origin */ }
+      if (host !== req.headers.host) return json(res, 403, { reason: "default", message: "Not from this page" });
+    }
+    let body = "", size = 0;
+    try {
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > config.server.maxBodyBytes) return json(res, 413, { reason: "default", message: "Conversation too long" });
+        body += chunk;
+      }
+      body = JSON.parse(body);
+    } catch { return json(res, 400, { reason: "default", message: "Bad request" }); }
+    if (!body || !Array.isArray(body.messages) || typeof body.system !== "string") return json(res, 400, { reason: "default", message: "Bad request" });
+
+    try { client ??= makeClient(); }
+    catch { return json(res, 503, { reason: "no-key" }); }
+
+    res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
+    const ctl = new AbortController();
+    res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
+    const send = (ev) => { if (!res.writableEnded) res.write(JSON.stringify(ev) + "\n"); };
+    try {
+      await askClaude({ client, config, system: body.system, messages: body.messages, depth: body.depth, tools: body.tools, signal: ctl.signal, send });
+    } catch (e) {
+      if (!ctl.signal.aborted) {
+        const reason = reasonFor(e);
+        log(`Orion AI: ${e?.constructor?.name || "Error"}${e?.status ? ` ${e.status}` : ""}${reason === "bad-request" || reason === "auth" ? `: ${e.message}` : ""}`); // never the conversation
+        send({ type: "error", reason });
+      }
+    }
+    res.end();
+  };
+}
+
+/* The real client: the key from .env if set, otherwise whatever `ant auth login` stored. */
+function defaultClient(config) {
+  return () => new Anthropic({
+    ...(config.secrets.anthropicApiKey ? { apiKey: config.secrets.anthropicApiKey } : {}),
+    ...(config.ai.anthropicBaseUrl ? { baseURL: config.ai.anthropicBaseUrl } : {}),
+    timeout: config.ai.requestTimeoutMs,
+  });
+}

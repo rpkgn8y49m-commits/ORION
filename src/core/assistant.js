@@ -7,21 +7,35 @@
  *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake()
  * }
  */
+import { buildSystemPrompt, settingsNote } from "../ai/prompts.js";
 
 const ERROR_MESSAGES = {
   offline: "I can't reach the model right now. Check your connection, or switch the brain to Local in Settings.",
   timeout: "That took too long, so I stopped. Try again, or ask for a quicker answer.",
-  "no-backend": "No brain is set up yet. Check the AI backend in the settings.",
+  "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in Settings to use Claude.",
+  "no-server": "I can't reach the Orion server. Start it with npm run dev, then try again.",
+  "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart the server.",
+  auth: "Claude didn't accept the API key. Check ANTHROPIC_API_KEY in the .env file.",
+  busy: "Claude is busy right now. Give it a moment and try again.",
+  refusal: "I can't help with that one.",
+  "bad-request": "Claude turned that request down. If it keeps happening, check the account has credit; the server window has the details.",
+  setup: "The Claude connection isn't installed. Run npm install, then restart the server.",
   default: "Something went wrong on my side. Try again.",
 };
 export const errorMessage = (reason) => ERROR_MESSAGES[reason] || ERROR_MESSAGES.default;
 
 const ENDS_RUN = /^(timeout|default|.*-timeout)$/; // machine reasons that end the work in progress
+const sameSettings = (a, b) => a.depth === b.depth && a.tone === b.tone && String(a.name || "").trim() === String(b.name || "").trim();
 
-export function createAssistant({ config, machine, ai, tools, ui, getSettings, timers = globalThis, report = (m) => console.error(m) }) {
+export function createAssistant({ config, machine, ai, tools, ui, getSettings, timers = globalThis, report = (m) => console.error(m), now = () => new Date() }) {
   let run = null;        // { ctl } while an answer is in progress
   let approval = null;   // { resolve } while waiting for the user's OK
-  const history = [];    // the conversation as the model sees it
+  let history = [];      // the conversation as the model sees it. Append-only: never edit earlier turns
+  let system = null;     // fixed for the whole conversation; setting changes go in a note instead
+  let seen = null;       // the settings the model last heard about
+
+  /* Which brain answers. Local never falls back to the cloud. */
+  const backendFor = (s) => (config.ai.backend === "preview" ? "preview" : s.brain === "local" ? "local" : config.ai.backend);
 
   machine.on(({ reason }) => { if (run && ENDS_RUN.test(reason || "")) abort(reason === "confirm-timeout" ? "Not now" : null); });
 
@@ -53,7 +67,11 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     const me = { ctl: new AbortController() };
     run = me;
     ui.setBusy(true);
-    history.push({ role: "user", content: text });
+    const s = getSettings(), mine = { depth: s.depth, tone: s.tone, name: s.callme };
+    const entry = { role: "user", content: text };
+    if (!system) { system = buildSystemPrompt({ ...mine, now: now() }); seen = mine; }
+    else if (!sameSettings(seen, mine)) { const note = settingsNote(seen, mine); if (note) entry.note = note; seen = mine; }
+    history.push(entry);
     ui.addUser(text);
     machine.go("thinking");
     try {
@@ -71,7 +89,9 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     for (let round = 0; round < config.ai.maxToolRounds; round++) {
       let text = "";
       const calls = [];
-      for await (const ev of ai.ask({ messages: history, depth: s.depth, tone: s.tone, name: s.callme, offlineOK: s.brain === "local", signal })) {
+      let raw = null;
+      const backend = backendFor(s);
+      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
         if (signal.aborted) return;
         if (ev.type === "progress") {
           ui.showSteps(ev.steps, ev.at);
@@ -80,6 +100,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
           else if (machine.state === "thinking") machine.go("working");
         } else if (ev.type === "text") text += ev.text;
         else if (ev.type === "tool_call") calls.push(ev);
+        else if (ev.type === "done") raw = ev.raw || null;
         else if (ev.type === "error") {
           if (ev.reason === "aborted") return;
           ui.clearSteps(); ui.addOrion(errorMessage(ev.reason)); machine.fail(ev.reason);
@@ -88,8 +109,13 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
       }
       if (signal.aborted) return;
       ui.clearSteps();
+      if (text || calls.length) {
+        const turn = { role: "assistant", content: text };
+        if (calls.length) turn.calls = calls.map(({ id, name, input }) => ({ id, name, input }));
+        if (raw) turn.raw = raw;
+        history.push(turn);
+      }
       if (text) {
-        history.push({ role: "assistant", content: text });
         machine.go("speaking");
         spoke = true;
         await ui.speak(text, { mode: s.depth, signal });
@@ -134,5 +160,8 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     return true;
   }
 
-  return { send, stop, answerApproval, busy, abort, get history() { return history.slice(); } };
+  /* Start a new conversation (the screen was cleared). */
+  function reset() { abort(); history = []; system = null; seen = null; }
+
+  return { send, stop, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }
