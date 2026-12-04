@@ -10,7 +10,7 @@
 /* VOICE  calm, premium product: a personal assistant that feels shipped
    IDEA   a single instrument light: Orion is a ring of light that changes colour with its mood
    PICTURE the orb, large and alive, above a live conversation
-   COLOUR near-black ground, warm ink, state hues: gold idle, white listening, violet thinking, blue speaking
+   COLOUR near-black ground, warm ink, state hues: gold idle, white listening, violet thinking, teal working, orange working harder, blue talking
    TYPE   Audiowide wordmark, slanted with retro stripe cuts and a chrome glow, + Inter for everything else
    LAYOUT top bar with tabs; orb stage over transcript and composer; phone keeps the same order */
 :root{color-scheme:dark;--bg:#06070a;--s1:#0d0f14;--s2:#161922;--s3:#1e2230;--line:#252a37;--ink:#eeebe4;--mute:#9b9eaa;--acc:#e8cf96;--blue:#7fb8ff;--glow:rgba(232,207,150,.55)}
@@ -234,14 +234,16 @@ const save=()=>{try{localStorage.setItem("orion.v2",JSON.stringify(P));if(P.hist
 
 /* states */
 const ST={
-  idle:{c:[232,207,150],spin:.15,lab:()=>`Listening for “${P.wake||"Orion"}”`},
-  listening:{c:[255,246,226],spin:.4,lab:()=>"Listening…"},
-  thinking:{c:[170,146,255],spin:2.2,lab:()=>"Thinking…"},
-  speaking:{c:[120,182,255],spin:.5,lab:()=>"Speaking"}
+  idle:{n:"Idle",c:[232,207,150],spin:.15,lab:()=>`Say “${P.wake||"Orion"}” to wake me`},
+  listening:{n:"Listening",c:[255,246,226],spin:.4,lab:()=>"Listening…"},
+  thinking:{n:"Thinking",c:[170,146,255],spin:1.4,lab:()=>"Thinking…"},
+  working:{n:"Working",c:[96,214,214],spin:1.8,lab:()=>"Working…"},
+  harder:{n:"Working harder",c:[255,150,80],spin:3.2,lab:()=>"Working harder…"},
+  talking:{n:"Talking",c:[120,182,255],spin:.5,lab:()=>"Talking"}
 };
 let S="idle",ext=null;
-const cur={c:[...ST.idle.c],spin:.15,amp:0,think:0,listen:0};
-function setState(s){if(s==="working"||s==="harder")s="thinking";if(!ST[s])return;S=s;$("status").textContent=ST[s].lab();
+const cur={c:[...ST.idle.c],spin:.15,amp:0,think:0,listen:0,work:0};
+function setState(s){s={speaking:"talking","working harder":"harder",working_harder:"harder"}[s]||s;if(!ST[s])return;S=s;$("status").textContent=ST[s].lab();
   const k=ST[s].c;$("status").style.color=s==="idle"?"":`rgb(${k})`;document.documentElement.style.setProperty("--glow",`rgba(${k},.55)`);
   document.querySelectorAll("#dst button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
   const ch=$("chip");ch.textContent=ST[s].lab();ch.classList.toggle("show",s!=="idle")}
@@ -261,8 +263,8 @@ function orb(o,R,t,small,cf){
   const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g));glow.addColorStop(1,rgba(c,0));
   x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);
   x.globalCompositeOperation="lighter";
-  const n=small?70:Math.floor(P.halo),rot=t*.25*cur.spin*P.spin;
-  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,r=R*(1.3+p.o*(.07+a*.08)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
+  const n=small?70:Math.floor(P.halo),rot=t*.25*cur.spin*P.spin,wk=cur.work;
+  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,r=R*(1.3+p.o*(.07+a*.08+wk*.05)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
     x.fillStyle=rgba(c,.55*tw);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
   if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
   const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
@@ -277,6 +279,9 @@ function orb(o,R,t,small,cf){
   if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
   x.beginPath();x.arc(0,0,R*.8,0,6.283);x.stroke();x.setLineDash([]);
   if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68,0,6.283);x.stroke();x.setLineDash([])}
+  if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
+    x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
+    for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
   const ha=t*.9*Math.max(cur.spin,.3);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=R*.03;x.lineCap="round";x.beginPath();x.arc(0,0,R,ha,ha+.4);x.stroke();x.lineCap="butt";
   x.restore();
 }
@@ -303,14 +308,16 @@ const REPLIES=[[/summar|notes/i,"Short version of your Q1 notes: ship the onboar
   [/can you|what do you|help/i,"Once I'm connected I'll answer questions, take notes, set reminders and look things up, by voice or by text. Right now this is a design preview."]];
 let busy=false;
 function send(text){text=text.trim();if(!text||busy)return;busy=true;
-  msgs=[...msgs,{w:"me",t:text}];render();save();setState("thinking");
+  msgs=[...msgs,{w:"me",t:text}];render();save();
+  const deep=/research|analy|deep|compare|plan|summar/i.test(text),steps=deep?[["thinking",800],["working",900],["harder",1200]]:[["thinking",700],["working",600]];
+  let d=0;steps.forEach(([st,ms])=>{setTimeout(()=>setState(st),d);d+=ms});
   const r=(REPLIES.find(([re])=>re.test(text))||[0,"I'm not connected to a model yet, so this is a preview of how answers will look. Connecting a real model is the next step."])[1];
-  setTimeout(()=>{setState("speaking");const words=r.split(" ");let i=0;msgs=[...msgs,{w:"or",t:""}];
+  setTimeout(()=>{setState("talking");const words=r.split(" ");let i=0;msgs=[...msgs,{w:"or",t:""}];
     const tick=()=>{i++;msgs[msgs.length-1]={w:"or",t:words.slice(0,i).join(" ")};
       const el=$("convo").querySelector(".msg.or:last-child p");if(el){el.textContent=msgs[msgs.length-1].t}else render();
       $("bubtx").textContent=msgs[msgs.length-1].t;$("convo").scrollTop=1e6;
-      if(i<words.length)setTimeout(tick,85);else{busy=false;save();setTimeout(()=>{if(S==="speaking")setState("idle")},500)}};
-    render();tick()},1200)}
+      if(i<words.length)setTimeout(tick,85);else{busy=false;save();setTimeout(()=>{if(S==="talking")setState("idle")},500)}};
+    render();tick()},d)}
 $("form").onsubmit=e=>{e.preventDefault();send($("q").value);$("q").value=""};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -351,7 +358,7 @@ $("corner").onchange=e=>{P.corner=e.target.value;sync();save()};
 $("clear").onclick=()=>{msgs=[];render();save()};
 
 /* developer drawer */
-$("dst").innerHTML=Object.keys(ST).map(s=>`<button class="btn" data-s="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join("");
+$("dst").innerHTML=Object.keys(ST).map(s=>`<button class="btn" data-s="${s}">${ST[s].n}</button>`).join("");
 document.querySelectorAll("#dst button").forEach(b=>b.onclick=()=>setState(b.dataset.s));
 const DS=[["glow","Glow",0,2,.05],["halo","Particles",0,900,10],["spin","Spin speed",0,3,.05],["size","Orb size",.6,1.3,.01]];
 $("dsl").innerHTML=DS.map(([k,l,a,b,s])=>`<label class="sl">${l}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}"><span class="val"></span></label>`).join("");
@@ -367,9 +374,10 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 let last=performance.now();
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const tg=ST[S];for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tg.c[i],k);
-  cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
-  let aT=0;if(S==="speaking")aT=ext!=null?ext:Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
+  cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);cur.work=lerp(cur.work,S==="working"?1:S==="harder"?2:0,k);
+  let aT=0;if(S==="talking")aT=ext!=null?ext:Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
   else if(S==="listening")aT=.12+.1*Math.sin(now/300);
+  else if(S==="harder")aT=.15+.1*Math.sin(now/90);
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
   if(V==="assistant")orb(big,Math.min(big.W*.28,big.H*.25)*P.size,t,false,.4);
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:1;orb(mini,P.wsize*.5,t,true)}
