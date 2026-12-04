@@ -306,6 +306,11 @@ input[type=range]{width:150px;accent-color:var(--acc)}
         <div class="row"><div class="tx"><div>Wake word</div><small>Say it to wake Orion from idle</small></div><input class="txt" id="wake" aria-label="Wake word"></div>
         <div class="row"><div class="tx"><div>Listen when idle</div><small>Keep listening for the wake word in the background</small></div><button class="sw" role="switch" data-p="listen" aria-label="Listen when idle"></button></div>
         <div class="row"><div class="tx"><div>Speak replies</div><small>Read answers aloud as well as showing them</small></div><button class="sw" role="switch" data-p="speak" aria-label="Speak replies"></button></div>
+        <div class="row"><div class="tx"><div>Voice</div><small>Voices installed on this device. Names with Enhanced, Premium or Natural sound best</small></div><select class="txt" id="voice" aria-label="Voice" style="max-width:240px"></select></div>
+        <div class="row"><div class="tx"><div>Speed</div></div><input type="range" id="rate" min=".7" max="1.4" step=".05" aria-label="Speed"><span class="val" id="ratev"></span></div>
+        <div class="row"><div class="tx"><div>Pitch</div></div><input type="range" id="pitch" min=".7" max="1.3" step=".05" aria-label="Pitch"><span class="val" id="pitchv"></span></div>
+        <div class="row"><div class="tx"><div>Test the voice</div><small id="vnote">Plays a short greeting with the tone you picked</small></div><button class="btn" id="vtest">Play</button></div>
+        <div class="row"><div class="tx"><div>Your own voice</div><small>Planned. Apple Personal Voice stays on your Mac and only native apps can ask to use it, so it arrives with the Orion desktop app. A voice cloned from your recordings is the other route.</small></div></div>
       </div></div>
       <div class="grp"><h2>Wordmark</h2><div class="card"><div class="opts" id="wmopts"></div></div></div>
       <div class="grp"><h2>Waveform</h2><div class="card"><div class="opts" id="wvopts"></div></div></div>
@@ -341,7 +346,7 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,wm:"A",wave:"bars",sound:"chimes",vol:.6,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,wm:"A",wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -353,24 +358,59 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 let offline=false;
 
 /* ---------- sounds (synthesised, no files) ---------- */
-let AC=null,FX=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const d=AC.createDelay(),fb=AC.createGain(),lp=AC.createBiquadFilter(),wet=AC.createGain();d.delayTime.value=.19;fb.gain.value=.38;lp.type="lowpass";lp.frequency.value=3200;wet.gain.value=.32;d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(AC.destination);FX=d}catch(e){AC=null}}
+let AC=null,OUT=null,REV=null,NOISE=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(AC.destination);OUT=AC.createGain();OUT.connect(comp);
+  const len=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,len,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+  const cv=AC.createConvolver();cv.buffer=ir;const pre=AC.createBiquadFilter();pre.type="highpass";pre.frequency.value=300;pre.connect(cv);cv.connect(OUT);REV=pre;
+  NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const nd=NOISE.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}catch(e){AC=null}}
   if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
-addEventListener("pointerdown",()=>ac(),{once:true});
-function voice(f,t0,dur,o){const a=AC,g=a.createGain(),v=(o.v||.2)*P.vol;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(o.att||.005));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-  let src;if(o.fm){src=a.createOscillator();const m=a.createOscillator(),mg=a.createGain();m.frequency.value=f*o.fm;mg.gain.setValueAtTime(f*2.2,t0);mg.gain.exponentialRampToValueAtTime(1,t0+dur);m.connect(mg);mg.connect(src.frequency);m.start(t0);m.stop(t0+dur)}else src=a.createOscillator();
-  src.type=o.type||"sine";src.frequency.value=f;let n=src;if(o.lp){const l=a.createBiquadFilter();l.type="lowpass";l.frequency.value=o.lp;src.connect(l);n=l}
-  n.connect(g);g.connect(a.destination);if(o.fx&&FX)g.connect(FX);src.start(t0);src.stop(t0+dur+.05)}
-const EV={wake:[0,7,12],listen:[12],done:[7,12],confirm:[5,9,5],error:[3,0],sleep:[12,7,0]};
-const SOUNDS={
-  chimes:{n:"Soft chimes",d:"Gentle bell tones with a soft tail",base:784,play(ev,f,t){EV[ev].forEach((s,i)=>{const fr=f(s),tt=t+i*.13;voice(fr,tt,1.3,{v:.16});voice(fr*2.76,tt,.5,{v:.03})})}},
-  spangly:{n:"Spangly chords",d:"A quick sparkling arpeggio with shimmer",base:659,play(ev,f,t){const ex=ev==="error"||ev==="sleep"?[]:[4,11,14];[...EV[ev],...ex].forEach((s,i)=>{const tt=t+i*.055;voice(f(s),tt,.9,{type:"triangle",v:.09,fx:1});voice(f(s+24),tt+.02,.25,{v:.03,fx:1})})}},
-  glass:{n:"Glass",d:"Clear, bright and a little crystalline",base:1046,play(ev,f,t){EV[ev].forEach((s,i)=>voice(f(s),t+i*.1,.8,{fm:3.5,v:.08,fx:1}))}},
-  pad:{n:"Warm pad",d:"Soft swells, the calmest option",base:262,play(ev,f,t){EV[ev].forEach(s=>voice(f(s),t,1.6,{type:"sawtooth",lp:900,att:.25,v:.05}))}},
-  minimal:{n:"Minimal",d:"Tiny blips, barely there",base:1318,play(ev,f,t){EV[ev].slice(0,2).forEach((s,i)=>voice(f(s),t+i*.07,.06,{type:"square",lp:2400,v:.04}))}},
-  off:{n:"Off",d:"No sounds",play(){}}
+function bus(t0,dur,v,att,pan,rev){const a=AC,g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(.0002,v*P.vol),t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan||0;g.connect(p);n=p}n.connect(OUT);if(rev){const s=a.createGain();s.gain.value=rev;n.connect(s);s.connect(REV)}return g}
+function osc(type,f,t0,dur,dest,det){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(dest);o.start(t0);o.stop(t0+dur+.1);return o}
+const VO={
+  bell(f,t,o){[[1,1,1],[2,.45,.7],[2.76,.32,.5],[4.07,.14,.35],[5.4,.08,.25]].forEach(([m,a,d])=>osc("sine",f*m,t,o.dur*d,bus(t,o.dur*d,o.v*a,.004,o.pan,o.rev)))},
+  pluck(f,t,o){osc(o.wave||"triangle",f,t,o.dur,bus(t,o.dur,o.v,.003,o.pan,o.rev));osc("sine",f*2,t,o.dur*.3,bus(t,o.dur*.3,o.v*.25,.003,-(o.pan||0),o.rev))},
+  fm(f,t,o){const g=bus(t,o.dur,o.v,.003,o.pan,o.rev),c=osc("sine",f,t,o.dur,g),m=AC.createOscillator(),mg=AC.createGain();m.frequency.value=f*3.5;mg.gain.setValueAtTime(f*2.4,t);mg.gain.exponentialRampToValueAtTime(1,t+o.dur);m.connect(mg);mg.connect(c.frequency);m.start(t);m.stop(t+o.dur)},
+  pad(f,t,o){const g=bus(t,o.dur,o.v,.35,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.frequency.setValueAtTime(500,t);l.frequency.linearRampToValueAtTime(1600,t+o.dur*.5);l.Q.value=.7;l.connect(g);[-9,0,8].forEach(d=>osc("sawtooth",f,t,o.dur,l,d))},
+  kalimba(f,t,o){osc("sine",f,t,o.dur,bus(t,o.dur,o.v,.002,o.pan,o.rev));osc("sine",f*5.4,t,.12,bus(t,.12,o.v*.2,.001,o.pan,o.rev));const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;bp.type="bandpass";bp.frequency.value=f*2;bp.Q.value=4;n.connect(bp);bp.connect(bus(t,.05,o.v*.5,.001,o.pan,0));n.start(t);n.stop(t+.06)},
+  marimba(f,t,o){osc("sine",f,t,o.dur,bus(t,o.dur,o.v,.002,o.pan,o.rev));osc("sine",f*4,t,o.dur*.18,bus(t,o.dur*.18,o.v*.35,.001,o.pan,o.rev));osc("sine",f*10,t,.03,bus(t,.03,o.v*.1,.001,o.pan,0))},
+  air(f,t,o){const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;n.loop=true;bp.type="bandpass";bp.frequency.value=f;bp.Q.value=18;n.connect(bp);bp.connect(bus(t,o.dur,o.v*3,o.dur*.35,o.pan,o.rev));n.start(t);n.stop(t+o.dur+.1);osc("sine",f,t,o.dur,bus(t,o.dur,o.v*.35,o.dur*.3,-(o.pan||0),o.rev))},
+  analog(f,t,o){const g=bus(t,o.dur,o.v,.004,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=6;l.frequency.setValueAtTime(5000,t);l.frequency.exponentialRampToValueAtTime(400,t+o.dur*.6);l.connect(g);osc("sawtooth",f,t,o.dur,l,-6);osc("sawtooth",f,t,o.dur,l,7)},
+  blip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),s=osc("sine",f,t,o.dur,g);s.frequency.setValueAtTime(f*1.02,t);s.frequency.exponentialRampToValueAtTime(f,t+.04)}
 };
-function sfx(ev,set){const k=set||P.sound,S=SOUNDS[k];if(!S||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;S.play(ev,s=>S.base*2**(s/12),a.currentTime+.02)}
+const EV={wake:[0,4,7,11,14],listen:[12,19],done:[7,12,16],confirm:[0,5,9],error:[6,1],sleep:[14,11,7,4,0]};
+const SOUNDS={
+  chimes:{n:"Soft chimes",d:"Bell tones with a long soft tail",v:"bell",base:784,gap:.12,dur:1.8,vol:.11,rev:.35},
+  spangly:{n:"Spangly chords",d:"Fast sparkling arpeggio, wide and bright",v:"pluck",base:659,gap:.045,dur:1.1,vol:.08,rev:.5,spread:.7,sparkle:1},
+  glass:{n:"Glass",d:"Crystal bell, clear and high",v:"fm",base:1046,gap:.1,dur:1.1,vol:.07,rev:.45},
+  starlight:{n:"Starlight",d:"Airy shimmer that rises like a breath",v:"air",base:1318,gap:.09,dur:1.6,vol:.06,rev:.7,spread:.5},
+  musicbox:{n:"Music box",d:"Tiny high plucks, delicate and sweet",v:"pluck",wave:"sine",base:1568,gap:.09,dur:.9,vol:.08,rev:.3},
+  kalimba:{n:"Kalimba",d:"Warm thumb-piano plucks",v:"kalimba",base:523,gap:.1,dur:.9,vol:.12,rev:.25},
+  marimba:{n:"Marimba",d:"Soft wooden mallets",v:"marimba",base:392,gap:.08,dur:.7,vol:.14,rev:.2},
+  pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
+  retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
+  minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
+  off:{n:"Off",d:"No sounds"}
+};
+function sfx(ev,set){const k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;
+  const t=a.currentTime+.03,notes=EV[ev].slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
+  notes.forEach((s,i)=>{const f=Z.base*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:Z.dur,v:Z.vol*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
+    VO[Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
+
+/* ---------- voice (built-in device voices) ---------- */
+const SY=window.speechSynthesis||null;let voices=[],vAmp=0;
+function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v=>/^en/i.test(v.lang));if(!voices.length)voices=all;
+  voices.sort((a,b)=>(b.localService-a.localService)||a.name.localeCompare(b.name));const sel=$("voice");
+  sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):`<option value="">No voices found</option>`;
+  if(P.voice&&voices.some(v=>v.name===P.voice))sel.value=P.voice;else{const pref=voices.find(v=>/premium|enhanced|natural|neural|siri|samantha|daniel|google uk|aria|jenny|sonia/i.test(v.name));if(pref)sel.value=pref.name}}
+if(SY){loadVoices();SY.onvoiceschanged=loadVoices}
+addEventListener("pointerdown",()=>{ac();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
+const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96]};
+function say(text,onWord,onEnd,force){if(!SY||(!P.speak&&!force))return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
+  const v=voices.find(x=>x.name===$("voice").value),tv=TV[P.tone]||TV.calm;
+  parts.forEach(pt=>{const u=new SpeechSynthesisUtterance(pt.trim()),base=off;let fin=false;if(v)u.voice=v;u.rate=tv[0]*P.rate;u.pitch=tv[1]*P.pitch;u.volume=Math.min(1,.4+P.vol);
+    u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
 
 /* ---------- states ---------- */
 const ST={
@@ -519,10 +559,15 @@ const DEFAULT={quick:"I'm not connected to a model yet, so this is a sample quic
 const STEPS={quick:[],delve:["Understanding the question","Checking your notes and calendar","Writing the answer"],deep:["Breaking the question into parts","Searching the web","Reading 4 sources","Comparing what they say","Writing it up"]};
 const later=(id,ms,f)=>setTimeout(()=>{if(id===run)f()},ms);
 function finishIdle(id){busy=false;setState(S);later(id,600,()=>{if(S==="talking")setState("idle")})}
-function speak(id,text,mode,after){setState("talking");const words=text.split(" ");let i=0;msgs=[...msgs,{w:"or",t:""}];render();
-  const tick=()=>{if(id!==run)return;i++;msgs[msgs.length-1]={w:"or",t:words.slice(0,i).join(" "),done:i>=words.length};
-    const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=msgs[msgs.length-1].t;$("bubtx").textContent=msgs[msgs.length-1].t;$("convo").scrollTop=1e6;
-    if(i<words.length)setTimeout(tick,mode==="quick"?60:80);else{sfx("done");save();if(after)after();finishIdle(id)}};tick()}
+function speak(id,text,mode,after){setState("talking");msgs=[...msgs,{w:"or",t:"",done:false}];render();
+  const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
+  const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
+    const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6};
+  const end=()=>{if(ended||id!==run)return;ended=true;showTo(words.length);msgs[msgs.length-1].done=true;sfx("done");save();if(after)after();finishIdle(id)};
+  const voiced=say(text,ch=>{if(id!==run)return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
+  if(!voiced){const tick=()=>{if(id!==run)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
+  let last=0,stall=0;const guard=()=>{if(id!==run||ended)return;if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
+  later(id,words.length*700+4000,end)}
 function runSteps(id,list,done){if(!list.length)return done();const m={w:"steps",items:list,at:0};msgs=[...msgs,m];render();setState("working");
   const step=()=>{m.at++;if(m.at>=Math.ceil(list.length/2)&&list.length>3&&S!=="harder")setState("harder");render();if(m.at<list.length)later(id,850,step);else later(id,300,()=>{msgs=msgs.filter(x=>x!==m);done()})};later(id,850,step)}
 function send(text){text=text.trim();if(!text)return;if(busy||S==="talking")stop();if(S==="sleeping")wakeUp(true);
@@ -533,7 +578,7 @@ function send(text){text=text.trim();if(!text)return;if(busy||S==="talking")stop
   later(id,mode==="quick"?600:900,()=>runSteps(id,STEPS[mode],()=>speak(id,r,mode,()=>{if(hit&&hit[2])panels(true)})))}
 function answerAsk(yes){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(!a)return;a.res=yes?"Approved":"Declined";const id=++run;busy=true;render();
   if(yes)runSteps(id,["Doing it"],()=>speak(id,"Done. This is a preview, so nothing was actually sent.","quick"));else later(id,300,()=>speak(id,"Okay, I won't.","quick"))}
-function stop(){if(!busy&&S!=="talking")return;run++;busy=false;const last=msgs[msgs.length-1];msgs=msgs.filter(m=>m.w!=="steps");if(last&&last.w==="or"&&last.done===false)last.stopped=1;render();save();setState("idle")}
+function stop(){if(!busy&&S!=="talking")return;run++;busy=false;if(SY)SY.cancel();const last=msgs[msgs.length-1];msgs=msgs.filter(m=>m.w!=="steps");if(last&&last.w==="or"&&last.done===false)last.stopped=1;render();save();setState("idle")}
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="talking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value=""};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -589,6 +634,7 @@ function sync(){
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
   $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
+  $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
   $("vol").value=P.vol;$("volv").textContent=Math.round(P.vol*100)+"%";
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
   applyWM();place();syncMode();clock();setState(S)}
@@ -606,6 +652,11 @@ $("wake").oninput=e=>{P.wake=e.target.value;save();setState(S)};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
 $("vol").oninput=e=>{P.vol=+e.target.value;sync();save()};
+$("voice").onchange=e=>{P.voice=e.target.value;save()};
+$("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};
+$("pitch").oninput=e=>{P.pitch=+e.target.value;sync();save()};
+if(!SY){$("vtest").disabled=true;$("vnote").textContent="This browser has no built-in voices"}
+$("vtest").onclick=()=>{ac();say(greet()+". I'm Orion. How can I help?",()=>{},()=>{if(S==="talking")setState("idle")},true);setState("talking")};
 $("corner").onchange=e=>{P.corner=e.target.value;sync();save()};
 $("clear").onclick=()=>{msgs=[];render();save()};
 
@@ -632,7 +683,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   const tg=ST[S];for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tg.c[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   cur.work=lerp(cur.work,S==="working"?1:S==="harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
-  let aT=0;if(S==="talking")aT=ext!=null?ext:Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
+  vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="talking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
   if(V==="assistant"){orb(big,Math.min(big.W*.26,big.H*.22)*P.size,t,false,.38);drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,cur.c)}
