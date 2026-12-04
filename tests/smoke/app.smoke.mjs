@@ -303,6 +303,27 @@ try {
   check(await h.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "What can you do?")), "letting go sends what was heard");
   await h.close();
 
+  // keep listening: after the answer the mic opens again by itself, and closes when you say nothing
+  const k = await page("desktop");
+  await k.addInitScript(() => {
+    window.__starts = 0;
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { const n = ++window.__starts; setTimeout(() => {
+        if (n === 1) this.onresult({ results: [Object.assign([{ transcript: "What can you do?" }], { isFinal: true })] });
+        else this.onerror({ error: "no-speech" });
+        this.onend(); }, 300); }
+      stop() {} abort() { this.onend(); } };
+  });
+  await open(k, "assistant", { voiceOK: true, speak: false });
+  await k.click("#mic");
+  await k.waitForFunction(() => window.__starts === 2, null, { timeout: 30000 });
+  check(true, "after answering, Orion listens again without the mic being tapped");
+  await k.waitForFunction(() => window.orion.state === "idle", null, { timeout: 10000 });
+  check(/Mic closed/.test(await k.textContent("#hint")), "when you say nothing, the mic closes quietly");
+  await k.waitForTimeout(1500);
+  check(await k.evaluate(() => window.__starts === 2), "and it stays closed");
+  await k.close();
+
   // launch sound settings: three versions; picking one is saved
   await open(d, "controls");
   check((await d.$$("[data-ls]")).length === 3, "three launch sounds to choose from");

@@ -56,6 +56,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Conversation pane (the O left, the conversation right; wide screens only). While Orion speaks
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
+  Keep listening: after answering something you said, the mic opens again until you go quiet.
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,
   platform/files.js reads them); dropping or pasting a file does the same.
   While Orion speaks: start talking (voice/barge-in.js) or tap the O and it stops; the spoken word
@@ -129,6 +130,10 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   have allowed the microphone, its loudness is measured on this device to notice you starting to
   talk. No sound is recorded, kept or sent; the microphone closes when Orion stops speaking.
   What you then say goes through voice typing under its own rule above.
+- Keep listening (Settings → Voice, on by default): after Orion answers something you said, the
+  microphone opens again for your reply, through voice typing under its rule above. It closes when
+  you go quiet for a few seconds, type, tap the O, press Escape, or switch away from the page.
+  It never starts by itself: only a conversation you began with the mic continues.
 - Photos and files you add to a message (the paperclip, drag and drop, or paste) are sent to the
   model with that message, and stay part of that conversation for as long as it lasts, because
   Claude needs the whole conversation each turn. Nothing else reads them. Photos are made smaller

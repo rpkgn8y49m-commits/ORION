@@ -39,6 +39,9 @@ typing. Settings → Layout switches to a conversation pane on the right; `\` sw
 The first time you tap the mic, Orion explains that the browser's speech
 service turns your voice into text, and asks before using it.
 
+Once you've spoken to Orion, the mic opens again after each answer, so you can keep talking; it
+closes when you go quiet, type or tap the O (Settings → Voice → Keep listening).
+
 While Orion speaks, start talking to interrupt it (Settings → Voice → Interrupt by talking), or tap the
 O to stop it. Under each answer, Again plays it again and the speed button makes it faster or slower.
 

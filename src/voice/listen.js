@@ -62,5 +62,6 @@ export const LISTEN_MESSAGES = {
   "no-mic": "No microphone found. Check one is connected and allowed in System Settings → Privacy & Security → Microphone.",
   network: "Voice typing needs the internet, and the speech service couldn't be reached.",
   nothing: "I didn't catch anything. Tap the mic and try again.",
+  closed: "Mic closed. Tap the mic to talk again.",
   failed: "Voice typing stopped unexpectedly. Try again.",
 };

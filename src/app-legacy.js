@@ -24,7 +24,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,ownVoice:true,layout:"minimal",speakRing:"blend",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,ownVoice:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -117,7 +117,7 @@ function sayDevice(text,onWord,onEnd){if(!SY)return false;SY.cancel();const part
     u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
 
 /* ---------- states ---------- */
-let listener=null,noticeT=0,prog=null;
+let listener=null,noticeT=0,prog=null,convo=false,autoHeard=false;
 const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
@@ -139,7 +139,11 @@ M.on(({from,to,reason})=>{S=to;
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
   if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
-  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start()});
+  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start();
+  if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs)});
+/* Keep listening: once you have spoken to Orion, the mic opens again after each answer, until you go quiet, type, or stop. */
+function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||P.brain==="local"||!REC||!P.voiceOK||document.hidden){convo=false;return}
+  autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap the O to finish.";else autoHeard=false}
 /* Interrupt by talking: Orion stops, then listens (voice typing; on Local it only stops). */
 const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
   if(P.brain!=="local"&&REC&&P.voiceOK)listenStart();else notice("Stopped. Go ahead and type.")}});
@@ -431,23 +435,24 @@ addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
 addEventListener("dragleave",e=>{if(!hasFiles(e))return;if(--dragN<=0){dragN=0;document.body.classList.remove("dropping")}});
 addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;document.body.classList.remove("dropping");if(V!=="assistant")show("assistant");addFiles(e.dataTransfer.files)});
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
-const send=t=>{const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
+const send=t=>{convo=false;const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
-$("cv").onclick=()=>{if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop()};
+$("cv").onclick=()=>{if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
 /* ---------- voice typing (voice/listen.js; asks first, never on Local) ---------- */
 const REC=findRecognition(window);
 /* A short line under the message box; with actions it stays until answered. */
 function notice(text,actions=""){clearTimeout(noticeT);$("hint").innerHTML=esc(text)+actions;
   if(text&&!actions)noticeT=setTimeout(()=>{$("hint").textContent=""},config.timeouts.noticeMs)}
-const heardNothing=r=>{$("q").value="";if(S==="listening")setState("idle");notice(LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
+const heardNothing=r=>{$("q").value="";const quiet=autoHeard&&r==="nothing";autoHeard=false;convo=false;if(S==="listening")setState("idle");
+  notice(quiet?LISTEN_MESSAGES.closed:LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
 function listenStart(){
   if(busy||S==="speaking")stop();
   listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",
     onInterim:t=>{$("q").value=t;M.extend()},
-    onFinal:t=>{$("q").value="";send(t)},
+    onFinal:t=>{$("q").value="";autoHeard=false;send(t);convo=true},
     onEnd:heardNothing,onError:heardNothing});
   setState("listening");if(S!=="listening")return;
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
@@ -596,7 +601,7 @@ $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
 $("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
-  if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening")setState("idle");else if(document.body.classList.contains("show-all"))drawer(false);
+  if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
     else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};

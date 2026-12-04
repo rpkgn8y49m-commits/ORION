@@ -50,6 +50,7 @@ export const SCHEMA = [
   { path: "voice.timeoutMs", env: "ORION_PUBLIC_VOICE_TIMEOUT_MS", type: "int", min: 1000, default: 15000, doc: "Give up on one piece of speech after this long, and use the device voice instead" },
 
   // ---- interrupt by talking: while Orion speaks, notice you starting to talk ----
+  { path: "voice.keepListeningDelayMs", env: "ORION_PUBLIC_KEEP_LISTENING_DELAY_MS", type: "int", min: 0, default: 350, doc: "Keep listening: pause after Orion finishes speaking before the mic opens again" },
   { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 600, doc: "First this long of each reply: learn how loud Orion itself sounds at the microphone" },
   { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 8, doc: "How much louder than Orion's own voice your voice must be, in dB" },
   { path: "voice.bargeInMinDb", env: "ORION_PUBLIC_BARGE_IN_MIN_DB", type: "int", min: -90, max: 0, default: -50, doc: "Quietest sound that can count as you talking, in dB" },
