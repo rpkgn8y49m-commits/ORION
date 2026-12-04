@@ -383,7 +383,7 @@ try {
       await v.reload(); await v.waitForTimeout(1500);
       await v.click('#snav button[data-sg="voice"]');
       check(await v.isVisible("#ownrow"), "Settings shows the Your voice switch when it is set up");
-      await v.click("#tabs button[data-v=assistant]");
+      await v.click("#setx");
       await v.mouse.click(5, 300); // a click first, so the browser lets the page play sound
       await v.click("#sugg button:nth-child(4)");
       await v.waitForFunction(() => window.orion.state === "speaking", null, { timeout: 15000 });

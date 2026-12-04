@@ -23,25 +23,18 @@
   <mask id="mS" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><rect y="56" width="420" height="1.8" fill="#000"/><rect y="62.5" width="420" height="2.6" fill="#000"/><rect y="70" width="420" height="3.4" fill="#000"/></mask>
   <mask id="mL" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><polygon points="0,70 420,52 420,56 0,74" fill="#000"/></mask>
 </defs></svg>
-<header class="top">
-  <div class="mark"><i></i><svg class="wms" id="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg></div>
-  <nav class="tabs" id="tabs">
-    <button data-v="assistant" class="on">Assistant</button>
-    <button data-v="desktop">Desktop</button>
-    <button data-v="controls">Settings</button>
-  </nav>
-</header>
 <main>
   <section class="view on" id="v-chat">
     <canvas id="bg" aria-hidden="true"></canvas><div class="shade"></div>
     <div class="stage" id="stage">
       <canvas id="cv" aria-label="Orion. Tap to stop or wake"></canvas>
       <div class="pcards" id="pcards" aria-hidden="true"></div>
-      <div class="ro l"><b id="rTime"></b><span id="rDate"></span></div>
+      <div class="ro l"><div class="logo" id="logo"><svg class="lring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/></svg><svg class="wms" id="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg><svg class="lring front" viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50A44 44 0 0 0 94 50"/></svg></div><b id="rTime"></b><span id="rDate"></span></div>
       <div class="ro r">
         <div class="tools">
           <button class="tb" id="brief" aria-label="Briefing" title="Briefing"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
           <button class="tb" id="sleep" aria-label="Sleep" title="Sleep, microphone off"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+          <button class="tb" id="setb" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           <button class="tb" id="fs" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
         <span id="rBrain"></span><br><span id="rNet"></span>
@@ -108,6 +101,7 @@
 
   <section class="view" id="v-ctrl">
     <div class="set">
+      <button type="button" class="btn setx" id="setx">Done</button>
       <h1>Settings</h1>
       <p>How Orion thinks, answers, sounds and shows up on your screen.</p>
       <nav class="snav" id="snav" aria-label="Settings sections"></nav>
@@ -190,6 +184,7 @@
       </div>
       </div>
       <button class="devlink" id="devopen">Developer tools</button>
+      <button class="devlink" id="deskprev">Desktop app preview</button>
     </div>
   </section>
 </main>

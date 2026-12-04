@@ -398,9 +398,10 @@ const INSIDE_DESC={glow:"A soft light in the O, in the colour of what Orion is d
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
 function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
 function show(v){if(!VIEWS[v])v="assistant";V=v;for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
-  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls")requestAnimationFrame(paintThumbs)}
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+/* no top bar: the gear opens Settings and Done (or Escape) comes back. The desktop app view shows by itself
+ * in the desktop app; in a browser it is a preview, from the foot of Settings. */
+$("setb").onclick=()=>show("controls");$("setx").onclick=()=>show("assistant");$("deskprev").onclick=()=>show("desktop");
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 
@@ -661,6 +662,7 @@ $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
 $("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
+  if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
     else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};

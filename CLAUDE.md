@@ -50,6 +50,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   The sound plays on the first launch of the day by default. Browsers hold sound back until a
   click or key press, so when the launch will play a start screen ("Click anywhere to begin")
   takes that click first; the desktop app will not need it.
+- No top bar. Top left: the logo (the ORION wordmark with a ring through it, in the state colour) above
+  the time and date. Top right: briefing, sleep, Settings (gear) and full screen; Done or Escape leaves
+  Settings. The desktop app view (#desktop) is not in the navigation: the desktop app shows it by
+  itself; in a browser it is a preview, from the foot of Settings.
 - Assistant page (styles/layouts.css, chosen in Settings → Layout; \ switches): Minimal by
   default (the O and a mic; the current exchange as a caption that fades when Orion is done;
   start typing anywhere; the conversation button or a swipe up opens every message), or

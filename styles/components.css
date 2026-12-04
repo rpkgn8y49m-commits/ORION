@@ -220,8 +220,7 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .sl input{width:100%}
 @media(max-width:600px){
   .wms{height:20px;width:84px}
-  .mark i{display:none}
-  .tabs button{padding:8px 10px;font-size:13px}
+
   .stage{flex-basis:clamp(260px,46%,380px)}
   .ro.l b{font-size:14px}
   .row{flex-wrap:wrap}
@@ -287,3 +286,14 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .panels.open .col .pn:hover,.panels.open .col .pn:focus-visible{border-color:rgba(var(--st),.55);box-shadow:0 24px 56px rgba(0,0,0,.55),0 0 28px rgba(var(--st),.16)}
 .pcard{border-color:rgba(var(--st),.35)}
 .sw[aria-checked="true"]{box-shadow:0 0 14px rgba(var(--st),.25)}
+
+/* the logo: the ORION wordmark with a ring running through it, in the state colour. The ring's top half
+   passes behind the letters and its lower half in front. Top left of the assistant page, above the time; no top bar. */
+.logo{position:relative;display:grid;place-items:center;width:132px;height:52px;margin:0 0 6px -7px;pointer-events:auto}
+.logo .wms{position:relative;height:28px;width:118px;z-index:1}
+.lring{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);fill:none;stroke:rgb(var(--st));stroke-width:5;
+  filter:drop-shadow(0 0 5px rgba(var(--st),.8));transition:stroke .6s,filter .6s;z-index:0;pointer-events:none}
+.lring.front{z-index:2}
+.setx{position:absolute;top:18px;right:max(16px,3vw);z-index:3}
+#v-ctrl .set{position:relative}
+@media(max-width:600px){.logo{width:104px;height:42px}.logo .wms{height:22px;width:94px}.lring{width:42px;height:42px}}
