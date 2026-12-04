@@ -14,6 +14,7 @@ import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { start } from "../../scripts/serve.mjs";
+import { DEFAULTS } from "../../src/config.js";
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -26,7 +27,10 @@ mkdirSync(OUT, { recursive: true });
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
 const SETTLE = 3000; // the software WebGL renderer needs a moment for the first frames
 
-const srv = await start({ port: 0, quiet: true });
+// short time limits, so the fallback to idle can be seen within the test
+const LIMITS = { thinkingMs: 2500, errorRecoveryMs: 1500 };
+const srv = await start({ port: 0, quiet: true, env: {
+  ORION_PUBLIC_TIMEOUT_THINKING_MS: String(LIMITS.thinkingMs), ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS: String(LIMITS.errorRecoveryMs) } });
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
 const errors = [], checks = [];
 const check = (ok, what) => { checks.push({ ok, what }); if (!ok) errors.push(`check failed: ${what}`); };
@@ -39,7 +43,7 @@ async function page(size) {
 }
 const open = async (p, view, settings) => {
   await p.goto(srv.url + "?q=1#" + view);
-  await p.evaluate((s) => { localStorage.clear(); if (s) localStorage.setItem("orion.v3", JSON.stringify(s)); }, settings || null);
+  await p.evaluate((s) => { localStorage.clear(); if (s) localStorage.setItem(s.key, JSON.stringify(s.value)); }, settings ? { key: DEFAULTS.storage.settingsKey, value: settings } : null);
   await p.reload();
   await p.waitForTimeout(SETTLE);
 };
@@ -79,6 +83,14 @@ try {
     await d.screenshot({ path: `${OUT}state-${s}.jpg`, type: "jpeg", quality: 85, clip: { x: 340, y: 66, width: 600, height: 420 } });
   }
   await d.evaluate(() => window.orion.setState("idle"));
+
+  // the agreed state names, and the guaranteed fallback: a stuck thinking state ends in error, then idle
+  check(["idle", "listening", "thinking", "working", "working_harder", "speaking"].every((s) => states.includes(s)), "primary states use the agreed names");
+  await d.evaluate(() => window.orion.setState("thinking"));
+  await d.waitForTimeout(LIMITS.thinkingMs + 300);
+  check((await d.evaluate(() => window.orion.state)) === "error", "a stuck thinking state times out to error");
+  await d.waitForTimeout(LIMITS.errorRecoveryMs + 300);
+  check((await d.evaluate(() => window.orion.state)) === "idle" && (await d.textContent("#status")) === idleLabel, "error returns to idle by itself");
 
   // an action that needs approval shows the confirm card; approving completes it
   await d.click("text=Email Sam the Q1 notes");

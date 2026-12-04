@@ -115,10 +115,10 @@ export function overridesFromEnv(env, { scope = "public" } = {}) {
 }
 
 /* Browser: defaults, plus overrides from the dev server's /runtime-config.json when present.
- * The hosted Orion page has no server, so it quietly runs on the defaults. */
+ * Pass url: null where there is no server (the hosted Orion page): it then runs on the defaults. */
 export async function loadConfig({ url = "./runtime-config.json", fetchImpl = globalThis.fetch, waitMs = 1500 } = {}) {
   let overrides = {};
-  if (fetchImpl) {
+  if (fetchImpl && url) {
     try {
       const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
       const t = ctl && setTimeout(() => ctl.abort(), waitMs);

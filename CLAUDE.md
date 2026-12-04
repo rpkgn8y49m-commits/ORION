@@ -6,8 +6,9 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 
 ## Status
 The restructure is in progress on branch `restructure`.
-Done: styles in styles/, shaders in src/ui/backdrop/shaders/ (shared with dev/theme-gallery.html).
-Still to move: src/app-legacy.js holds the rest of the original script, unchanged.
+Done: styles in styles/, shaders in src/ui/backdrop/shaders/ (shared with dev/theme-gallery.html),
+state machine in src/state/.
+Still to move: src/app-legacy.js holds the rest of the original script.
 Each step moves one part into its target module below; when it is empty, delete it.
 Keep the app looking and behaving the same until the restructure is reviewed.
 
