@@ -25,7 +25,7 @@ body.light .btn.on{background:rgba(176,132,52,.14);border-color:rgba(154,114,48,
 #hero{position:fixed;left:0;right:0;z-index:2;text-align:center;pointer-events:none}
 #hero svg{height:clamp(40px,6.4vw,62px);width:auto;aspect-ratio:4.2;filter:drop-shadow(0 0 16px rgba(232,207,150,.3))}
 body.shade #status,body.shade #desc{color:rgba(36,20,44,.82);text-shadow:0 0 10px rgba(255,220,200,.35)!important}
-body.shade #hero svg{filter:drop-shadow(0 2px 12px rgba(30,15,50,.55))}
+body.shade #hero svg{filter:drop-shadow(0 2px 4px rgba(40,20,50,.5)) drop-shadow(0 4px 18px rgba(30,15,50,.6))}
 body.light #hero svg{filter:drop-shadow(0 2px 6px rgba(120,85,30,.25))}
 #status{font-size:14px;color:var(--dim);margin-top:4px;min-height:20px}
 .glass{position:fixed;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 28px));z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15)}
@@ -40,22 +40,19 @@ body.light #hero svg{filter:drop-shadow(0 2px 6px rgba(120,85,30,.25))}
 .sd{width:7px;height:7px;border-radius:50%;flex:none}
 #desc{font-size:13px;color:var(--dim);text-align:center;padding:0 10px}
 body:not(.light) #desc{text-shadow:0 1px 8px #000}
-#grid{position:fixed;inset:64px 16px 118px;z-index:2;display:none;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px}
+#grid{position:fixed;inset:64px 16px 118px;z-index:2;display:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px}
 body.gal #grid{display:grid}
 body.gal #hero,body.gal .glass,body.gal #desc{display:none}
 .tile{position:relative;border-radius:16px;border:1px solid rgba(255,255,255,.11);cursor:pointer;overflow:hidden;background:transparent;color:#eeebe4;font:inherit;text-align:left;padding:0;min-height:0}
-.tile:first-child{grid-column:span 2}
 .tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));pointer-events:none}
 .tile:hover{border-color:rgba(232,207,150,.6)}
 .tile .cap{position:absolute;left:14px;bottom:10px;right:14px;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .tile .cap b{display:block;font-weight:600}
 .tile .cap small{color:#d8d4cb;font-size:12px}
 .tile svg{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:12%;width:auto;aspect-ratio:4.2;z-index:1}
-@media(max-width:1000px){#grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tile:first-child{grid-column:span 3}}
 @media(max-width:760px){
   .top{padding:12px 12px}.top .lbl{display:none}
   #grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:210px;inset:58px 10px 124px;overflow-y:auto}
-  .tile:first-child{grid-column:span 2}
   .tile .cap small{display:none}
 }
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
@@ -200,7 +197,7 @@ vec4 ivoryS(vec2 u){
   return vec4(clamp(col,0.,1.),1.);
 }
 vec4 dawnS(vec2 u,vec2 oc){
-  float hz=-.26,y=u.y-hz;
+  float hz=-.1,y=u.y-hz;
   vec3 sky=mix(vec3(1.,.74,.42),vec3(.93,.5,.5),smoothstep(0.,.16,y));
   sky=mix(sky,vec3(.38,.3,.56),smoothstep(.1,.42,y));
   sky=mix(sky,vec3(.05,.07,.2),smoothstep(.38,.85,y));
@@ -347,20 +344,22 @@ vec3 ivoC(vec2 u){
 /* midnight glass */
 vec3 glowF(vec2 p,float t){
   vec3 c=vec3(0.);
-  vec2 a=p-vec2(-.45+.25*sin(t*.13),.15+.12*cos(t*.11));c+=vec3(.3,.22,.95)*exp(-dot(a,a)/.09);
-  vec2 b=p-vec2(.42+.2*cos(t*.09),.05+.15*sin(t*.12));c+=vec3(.06,.62,.74)*exp(-dot(b,b)/.07);
-  vec2 e=p-vec2(.05+.3*sin(t*.07+2.),-.3+.1*cos(t*.1));c+=vec3(.75,.2,.6)*exp(-dot(e,e)/.06);
-  vec2 f=p-vec2(.1*sin(t*.05),.2+.05*sin(t*.09));c+=vec3(.95,.68,.32)*exp(-dot(f,f)/.025)*.55;
+  vec2 a=p-vec2(-.5+.18*sin(t*.06),.12+.1*cos(t*.05));c+=vec3(.2,.23,.42)*exp(-dot(a,a)/.16);
+  vec2 b=p-vec2(.48+.14*cos(t*.045),.02+.1*sin(t*.055));c+=vec3(.12,.27,.3)*exp(-dot(b,b)/.14);
+  vec2 e=p-vec2(.08+.2*sin(t*.035+2.),-.34+.06*cos(t*.05));c+=vec3(.3,.18,.27)*exp(-dot(e,e)/.12);
+  vec2 f=p-vec2(.06*sin(t*.03),.18+.04*sin(t*.04));c+=vec3(.46,.39,.28)*exp(-dot(f,f)/.05)*.6;
   return c;
 }
 vec3 midC(vec2 u){
-  float t=T*(1.+E*1.6);
+  float t=T*(.6+E*.8);
   float fw=.05,fx=fract(u.x/fw)-.5;
-  vec3 g=glowF(vec2(u.x-fx*fw*.8,u.y),t)*(1.+TK*.25*sin(T*8.));
-  vec3 col=vec3(.006,.008,.022)+g*.95*(.86+.14*cos(fx*PI));
+  vec3 g=glowF(vec2(u.x-fx*fw*.7,u.y),t)*(1.+TK*.12*sin(T*6.));
+  vec3 col=vec3(.012,.014,.024)+mix(vec3(.04,.045,.06),vec3(.008,.01,.02),clamp(u.y+.5,0.,1.))*.6;
+  col+=g*.8*(.9+.1*cos(fx*PI));
   float ed=(.5-abs(fx))*fw*R.y/DP;
-  col+=vec3(.65,.75,1.)*exp(-ed/1.1)*.06*(.35+length(g));
-  col+=(h2(floor(u*R.y)+fract(T))-.5)*.008;
+  col+=vec3(.8,.82,.9)*exp(-ed/1.)*.035*(.4+length(g));
+  float l=dot(col,vec3(.3,.59,.11));col=mix(vec3(l),col,.8);
+  col+=(h2(floor(u*R.y)+fract(T))-.5)*.006;
   return col;
 }
 /* graphite */
@@ -381,19 +380,27 @@ vec3 graC(vec2 u,vec2 oc,float orR){
 }
 /* dawn */
 vec3 dawnC(vec2 u,vec2 oc){
-  float hz=-.26,px=1./R.y;
+  float hz=-.1,px=1./R.y;
   float a=smoothstep(hz-px,hz+px,u.y);
   vec4 g=G2(u);
   vec3 sky=g.rgb+stars(u,.7)*g.a*.8;
-  float dy=max(hz-u.y,0.);
-  vec2 m=vec2(u.x+.002*sin(u.y*400.+T*1.5),hz+dy*.7);
-  vec3 sea=G2(m).rgb*vec3(.55,.5,.62)*exp(-dy*1.5);
-  float path=exp(-pow((u.x-oc.x)/(.025+dy*.55),2.));
-  float cp=R.y/DP;
-  vec2 cell=floor(vec2(u.x*cp/3.,u.y*cp/1.5));
-  float gl=step(.93,h2(cell+floor(T*6.)*vec2(1.7,3.1)));
-  sea+=vec3(1.,.85,.6)*gl*path*max(1.2-dy*2.,0.)*(1.+E*.3);
-  sea+=vec3(1.,.8,.55)*path*.12*exp(-dy*4.);
+  float dy=max(hz-u.y,.0006),z=1./dy;
+  vec2 P=vec2(u.x*z,z);
+  float near=smoothstep(.0,.12,dy);
+  float rw=(n3(vec3(P.x*.9,P.y*.55,T*.35))-.5)+.5*(n3(vec3(P.x*2.2,P.y*1.3,T*.6))-.5);
+  vec2 m=vec2(u.x+rw*.012*near,hz+dy*(1.+rw*.55*near));
+  vec3 refl=G2(m).rgb;
+  float fres=.3+.7*pow(1.-clamp(dy*2.6,0.,1.),2.5);
+  vec3 sea=mix(vec3(.05,.045,.1),refl*vec3(.9,.86,.95),fres);
+  sea*=.92+.08*rw;
+  float path=exp(-pow((u.x-oc.x)/(.012+dy*.42),2.));
+  float vis=smoothstep(.012,.05,dy);
+  float f1=smoothstep(.66,.86,n3(vec3(P.x*1.6,P.y*.9,T*.9)));
+  float f2=smoothstep(.7,.9,n3(vec3(P.x*3.4,P.y*2.,T*1.4+4.)));
+  float glint=(f1+f2*.7)*vis*path;
+  sea+=vec3(1.,.86,.62)*glint*(1.1+E*.3)*(1.-dy*1.2);
+  sea+=vec3(1.,.78,.52)*path*.1*exp(-dy*5.);
+  sea+=vec3(1.,.85,.65)*exp(-dy*R.y/DP*.35)*.18*exp(-pow((u.x-oc.x)/.35,2.));
   return mix(sea,sky,a);
 }
 void main(){
@@ -437,13 +444,12 @@ const WM={A:{f:"Audiowide",g:"G",m:"S",sk:-10},D:{f:"Russo One",g:"I",m:"L",sk:-
 const wmInner=k=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return `<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
 /* ss: soft-layer scale (0 = none), ks: soft-layer brightness range */
 const TH=[
-  {k:"nebular",n:"Nebular",d:"The flagship: a living nebula of rose, violet and teal, with glowing dust and newborn stars",wm:"G",ss:.6,ks:4,sw:"linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)"},
-  {k:"aurora",n:"Aurora",d:"Folding curtains of violet, blue and green over a still mountain lake",wm:"G",ss:1,ks:4,sw:"linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)"},
-  {k:"singularity",n:"Singularity",d:"The Orion O as the edge of a black hole, bending the light around it",wm:"A",ss:.6,ks:4,sw:"radial-gradient(circle,#000 42%,#fff2d6 52%,#c99a48 64%,#05050a 78%)"},
-  {k:"ivory",n:"Ivory Gold",d:"Warm white satin with a slow sweep of polished gold",wm:"L",ss:.5,ks:1,light:1,sw:"linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)"},
-  {k:"midnight",n:"Midnight Glass",d:"Soft colour glowing through fluted glass",wm:"F",ss:0,ks:1,sw:"linear-gradient(135deg,#4a38f0,#12a0b8 50%,#b03090)"},
-  {k:"graphite",n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1,sw:"linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)"},
-  {k:"dawn",n:"Dawn",d:"A sunrise over a calm sea, with light dancing on the water",wm:"A",shade:1,ss:.55,ks:2,sw:"linear-gradient(180deg,#2a3070,#e07a80 55%,#ffc070)"}];
+  {id:0,k:"nebular",n:"Nebular",d:"The flagship: a living nebula of rose, violet and teal, with glowing dust and newborn stars",wm:"G",ss:.6,ks:4,sw:"linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)"},
+  {id:1,k:"aurora",n:"Aurora",d:"Folding curtains of violet, blue and green over a still mountain lake",wm:"G",ss:1,ks:4,sw:"linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)"},
+  {id:3,k:"ivory",n:"Ivory Gold",d:"Warm white satin with a slow sweep of polished gold",wm:"L",ss:.5,ks:1,light:1,sw:"linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)"},
+  {id:4,k:"midnight",n:"Midnight Glass",d:"Muted slate, teal and champagne light behind fluted glass",wm:"F",ss:0,ks:1,sw:"linear-gradient(135deg,#3a4270,#2a5058 50%,#6a5040)"},
+  {id:5,k:"graphite",n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1,sw:"linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)"},
+  {id:6,k:"dawn",n:"Dawn",d:"A sunrise over a calm sea, with light dancing on the water",wm:"A",shade:1,ss:.55,ks:2,sw:"linear-gradient(180deg,#2a3070,#e07a80 55%,#ffc070)"}];
 const NT=TH.length;
 const ST={idle:{n:"Idle",c:[232,207,150],e:0,s:"Say “Orion” to wake me"},listening:{n:"Listening",c:[255,246,226],e:.3,s:"Listening…"},thinking:{n:"Thinking",c:[170,146,255],e:.8,s:"Thinking…"},working:{n:"Working",c:[96,214,214],e:1,s:"Working on it"},harder:{n:"Working harder",c:[255,150,80],e:1.5,s:"Working hard on this one"},talking:{n:"Talking",c:[120,182,255],e:.5,tk:1,s:"Talking"},sleeping:{n:"Sleeping",c:[130,140,170],e:0,sl:1,s:"Sleeping · mic off"}};
 const qs=new URLSearchParams(location.search),fixedQ=qs.get("q");
@@ -552,14 +558,14 @@ function frame(now){
       v.fr=[Math.round(v.x*sc),Math.round((H-v.y-v.h)*sc),Math.max(1,Math.round(v.w*sc)),Math.max(1,Math.round(v.h*sc))];
       if(!T.ss)return;
       gl.viewport(v.fr[0],v.fr[1],v.fr[2],v.fr[3]);gl.uniform2f(u.R,v.fr[2],v.fr[3]);gl.uniform2f(u.OFF,v.fr[0],v.fr[1]);gl.uniform3f(u.ORB,v.cx*sc,(v.h-v.cy)*sc,v.R*sc);
-      gl.uniform1i(u.TH,v.i);gl.uniform1f(u.KS,T.ks);gl.uniform1f(u.DP,sc);gl.drawArrays(gl.TRIANGLES,0,3)});
+      gl.uniform1i(u.TH,T.id);gl.uniform1f(u.KS,T.ks);gl.uniform1f(u.DP,sc);gl.drawArrays(gl.TRIANGLES,0,3)});
     /* sharp pass */
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,bw,bh);gl.clearColor(.008,.01,.02,1);gl.clear(gl.COLOR_BUFFER_BIT);
     u=use(P2,t);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u.G,0);gl.uniform2f(u.FS,fw,fh);gl.uniform1f(u.DP,dq);
     gl.enable(gl.SCISSOR_TEST);
     views.forEach(v=>{const X=Math.round(v.x*dq),Y=Math.round((H-v.y-v.h)*dq),Wp=Math.round(v.w*dq),Hp=Math.round(v.h*dq);
       gl.viewport(X,Y,Wp,Hp);gl.scissor(X,Y,Wp,Hp);gl.uniform2f(u.R,Wp,Hp);gl.uniform2f(u.OFF,X,Y);gl.uniform3f(u.ORB,v.cx*dq,(v.h-v.cy)*dq,v.R*dq);
-      gl.uniform1i(u.TH,v.i);gl.uniform1f(u.KS,TH[v.i].ks);gl.uniform4f(u.FR,v.fr[0],v.fr[1],v.fr[2],v.fr[3]);gl.drawArrays(gl.TRIANGLES,0,3)});
+      gl.uniform1i(u.TH,TH[v.i].id);gl.uniform1f(u.KS,TH[v.i].ks);gl.uniform4f(u.FR,v.fr[0],v.fr[1],v.fr[2],v.fr[3]);gl.drawArrays(gl.TRIANGLES,0,3)});
   }
   views.forEach(v=>{ox.save();ox.beginPath();ox.rect(v.x,v.y,v.w,v.h);ox.clip();drawOrb(ox,v.x+v.cx,v.y+v.cy,v.R,t,gal,!!TH[v.i].light);ox.restore()});
   if(!fixedQ){acc+=dt;n++;if(n>=40){const avg=acc/n;
