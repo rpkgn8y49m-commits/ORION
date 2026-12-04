@@ -1,0 +1,12 @@
+# secrets and local settings
+.env
+.env.*
+!.env.example
+
+# dependencies and output
+node_modules/
+test-output/
+
+# system files
+.DS_Store
+Thumbs.db

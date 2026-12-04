@@ -1,0 +1,134 @@
+/* Orion central configuration.
+ *
+ * Every endpoint, model name, timeout and limit is defined here, once, in SCHEMA.
+ * Nothing else in the codebase may hardcode these values.
+ *
+ * Visibility of each entry:
+ *   public (default) : may be sent to the browser; env name starts with ORION_PUBLIC_
+ *   server: true     : read only by server-side code (scripts/serve.mjs, later the desktop app)
+ *   secret: true     : a key or password; server-side only, never logged, never sent to the browser
+ *
+ * This file must stay free of browser- and Node-specific globals at import time,
+ * so both the page and server-side scripts can import it.
+ */
+
+export const SCHEMA = [
+  // ---- AI ----
+  { path: "ai.backend", env: "ORION_PUBLIC_AI_BACKEND", type: "enum", values: ["preview", "claude", "local", "cloud"], default: "preview",
+    doc: "Which brain answers. preview = built-in samples; claude = Claude via the Orion page; local = a model on this machine; cloud = model API via the Orion server" },
+  { path: "ai.models.cloud", env: "ORION_PUBLIC_MODEL_CLOUD", type: "string", default: "claude-sonnet-5-5", doc: "Model id for the cloud backend" },
+  { path: "ai.models.local", env: "ORION_PUBLIC_MODEL_LOCAL", type: "string", default: "llama3.1:8b", doc: "Model name for the local backend (Ollama or LM Studio)" },
+  { path: "ai.endpoints.cloud", env: "ORION_PUBLIC_ENDPOINT_CLOUD", type: "string", default: "/api/ai", doc: "Orion server route that holds the key and forwards to the model API" },
+  { path: "ai.endpoints.local", env: "ORION_PUBLIC_ENDPOINT_LOCAL", type: "string", default: "http://localhost:11434", doc: "Local model server" },
+  { path: "ai.maxTokens", env: "ORION_PUBLIC_AI_MAX_TOKENS", type: "int", min: 1, default: 1024, doc: "Longest reply, in tokens" },
+  { path: "ai.requestTimeoutMs", env: "ORION_PUBLIC_AI_TIMEOUT_MS", type: "int", min: 1000, default: 30000, doc: "Give up on a model request after this long" },
+
+  // ---- state time limits: any state that overruns falls back to idle ----
+  { path: "timeouts.listeningMs", env: "ORION_PUBLIC_TIMEOUT_LISTENING_MS", type: "int", min: 1000, default: 10000, doc: "Listening with no speech" },
+  { path: "timeouts.thinkingMs", env: "ORION_PUBLIC_TIMEOUT_THINKING_MS", type: "int", min: 1000, default: 30000, doc: "Thinking with no reply" },
+  { path: "timeouts.workingMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_MS", type: "int", min: 1000, default: 60000, doc: "Working on a task" },
+  { path: "timeouts.workingHarderMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_HARDER_MS", type: "int", min: 1000, default: 120000, doc: "Working harder on a long task" },
+  { path: "timeouts.speakingMs", env: "ORION_PUBLIC_TIMEOUT_SPEAKING_MS", type: "int", min: 1000, default: 120000, doc: "Speaking one reply" },
+  { path: "timeouts.confirmMs", env: "ORION_PUBLIC_TIMEOUT_CONFIRM_MS", type: "int", min: 1000, default: 120000, doc: "Waiting for your OK before treating it as Not now" },
+  { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
+
+  // ---- tools ----
+  { path: "tools.timeoutMs", env: "ORION_PUBLIC_TOOL_TIMEOUT_MS", type: "int", min: 500, default: 20000, doc: "Give up on one tool call after this long" },
+
+  // ---- storage (per device) ----
+  { path: "storage.settingsKey", env: "ORION_PUBLIC_STORAGE_SETTINGS_KEY", type: "string", default: "orion.v3", doc: "Where your preferences are saved" },
+  { path: "storage.historyKey", env: "ORION_PUBLIC_STORAGE_HISTORY_KEY", type: "string", default: "orion.msgs3", doc: "Where conversation history is saved" },
+
+  // ---- server-side only ----
+  { path: "server.host", env: "ORION_HOST", type: "string", default: "127.0.0.1", server: true, doc: "Dev server address. 127.0.0.1 keeps it on this machine" },
+  { path: "server.port", env: "ORION_PORT", type: "int", min: 1, max: 65535, default: 5173, server: true, doc: "Dev server port" },
+  { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Only for the cloud backend. Leave empty otherwise" },
+];
+
+const isPublic = (e) => !e.server && !e.secret;
+
+function setPath(obj, path, value) {
+  const keys = path.split(".");
+  let o = obj;
+  for (const k of keys.slice(0, -1)) o = o[k] ??= {};
+  o[keys.at(-1)] = value;
+}
+
+export function getPath(obj, path) {
+  return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+/* Turn a raw value (string from .env or JSON value) into the entry's type.
+ * Returns undefined when the value is missing or invalid, so the default applies. */
+export function coerce(entry, raw) {
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  switch (entry.type) {
+    case "string": return String(raw);
+    case "int": {
+      const n = typeof raw === "number" ? raw : Number(String(raw).trim());
+      if (!Number.isInteger(n)) return undefined;
+      if (entry.min !== undefined && n < entry.min) return undefined;
+      if (entry.max !== undefined && n > entry.max) return undefined;
+      return n;
+    }
+    case "bool": {
+      const s = String(raw).trim().toLowerCase();
+      return s === "true" || s === "1" ? true : s === "false" || s === "0" ? false : undefined;
+    }
+    case "enum": return entry.values.includes(String(raw)) ? String(raw) : undefined;
+    default: return undefined;
+  }
+}
+
+function deepFreeze(o) {
+  for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
+  return Object.freeze(o);
+}
+
+/* Build a config object.
+ *   overrides: flat { "ai.backend": "claude", ... } keyed by path
+ *   scope: "public" (browser) or "server" (includes server-only and secret entries)
+ * Invalid overrides are ignored and reported through onInvalid. */
+export function buildConfig(overrides = {}, { scope = "public", onInvalid = () => {} } = {}) {
+  const out = {};
+  for (const e of SCHEMA) {
+    if (scope === "public" && !isPublic(e)) continue;
+    let v = e.default;
+    if (Object.hasOwn(overrides, e.path)) {
+      const c = coerce(e, overrides[e.path]);
+      if (c === undefined) onInvalid(e.path, e.secret ? "(hidden)" : overrides[e.path]);
+      else v = c;
+    }
+    setPath(out, e.path, v);
+  }
+  return deepFreeze(out);
+}
+
+/* Read overrides from environment variables (server side). */
+export function overridesFromEnv(env, { scope = "public" } = {}) {
+  const o = {};
+  for (const e of SCHEMA) {
+    if (scope === "public" && !isPublic(e)) continue;
+    if (env[e.env] !== undefined && env[e.env] !== "") o[e.path] = env[e.env];
+  }
+  return o;
+}
+
+/* Browser: defaults, plus overrides from the dev server's /runtime-config.json when present.
+ * The hosted Orion page has no server, so it quietly runs on the defaults. */
+export async function loadConfig({ url = "./runtime-config.json", fetchImpl = globalThis.fetch, waitMs = 1500 } = {}) {
+  let overrides = {};
+  if (fetchImpl) {
+    try {
+      const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const t = ctl && setTimeout(() => ctl.abort(), waitMs);
+      const r = await fetchImpl(url, { cache: "no-store", signal: ctl?.signal });
+      if (t) clearTimeout(t);
+      if (r.ok) overrides = await r.json();
+    } catch { /* no server: defaults apply */ }
+  }
+  return buildConfig(overrides, { scope: "public", onInvalid: (p, v) => console.warn(`Orion config: ignored invalid ${p} = ${v}`) });
+}
+
+/* Defaults only, synchronously. */
+export const DEFAULTS = buildConfig();

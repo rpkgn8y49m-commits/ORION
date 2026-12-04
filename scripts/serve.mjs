@@ -1,0 +1,76 @@
+/* Orion dev server. Node built-ins only.
+ *
+ * Serves the project folder, and /runtime-config.json with the PUBLIC config values from .env.
+ * Server-only and secret values are read here and never sent to the browser.
+ *
+ *   node scripts/serve.mjs          start on the configured host and port
+ *   import { start } from it        used by the smoke tests (port 0 = any free port)
+ */
+import http from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildConfig, overridesFromEnv } from "../src/config.js";
+
+const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
+  ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".glsl": "text/plain; charset=utf-8",
+};
+
+/* Minimal .env reader: KEY=value lines, # comments, optional quotes. */
+export function parseEnv(text) {
+  const out = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!m) continue;
+    let v = m[2];
+    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1);
+    else v = v.replace(/\s+#.*$/, "");
+    out[m[1]] = v;
+  }
+  return out;
+}
+
+export function readEnv(root = ROOT) {
+  const file = join(root, ".env");
+  const fromFile = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
+  return { ...fromFile, ...process.env }; // real environment variables win over .env
+}
+
+export async function start({ port, host, root = ROOT, env = readEnv(root), quiet = false } = {}) {
+  const warn = (p, v) => console.warn(`Orion config: ignored invalid ${p} = ${v}`);
+  const server = buildConfig(overridesFromEnv(env, { scope: "server" }), { scope: "server", onInvalid: warn });
+  const publicOverrides = overridesFromEnv(env, { scope: "public" }); // never includes server-only or secret entries
+  const srv = http.createServer(async (req, res) => {
+    let rel;
+    try { rel = decodeURIComponent(new URL(req.url.replace(/^\/+/, "/"), "http://x").pathname); }
+    catch { res.writeHead(400); return res.end("Bad request"); }
+    try {
+      if (rel === "/runtime-config.json") {
+        res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
+        return res.end(JSON.stringify(publicOverrides));
+      }
+      if (rel.endsWith("/")) rel += "index.html";
+      const file = normalize(join(root, rel));
+      const blocked = !file.startsWith(root + sep) || /(^|[\\/])\.(env|git)/.test(file.slice(root.length));
+      if (blocked) { res.writeHead(403); return res.end("Forbidden"); }
+      if (!(await stat(file).catch(() => null))?.isFile()) { res.writeHead(404); return res.end("Not found"); }
+      res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+      res.end(await readFile(file));
+    } catch (err) {
+      if (process.env.ORION_DEBUG) console.error(err);
+      res.writeHead(500); res.end("Server error");
+    }
+  });
+  await new Promise((ok) => srv.listen(port ?? server.server.port, host ?? server.server.host, ok));
+  const a = srv.address();
+  const url = `http://${a.address}:${a.port}/`;
+  if (!quiet) console.log(`Orion running at ${url}  (Ctrl+C to stop)`);
+  return { url, close: () => new Promise((ok) => srv.close(ok)) };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start();

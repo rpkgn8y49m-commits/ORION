@@ -1,0 +1,115 @@
+/* Orion smoke test (Playwright).
+ *
+ * Opens every theme and view at desktop and phone sizes, walks the main interactions,
+ * and fails if the page logs any error. Screenshots go to test-output/smoke/
+ * (or tests/smoke/reference/ with --reference) for side-by-side visual comparison.
+ *
+ *   npm run smoke
+ *   npm run smoke:reference     refresh the reference screenshots
+ *
+ * Needs Playwright with Chromium. On your own machine: npm i -g playwright && npx playwright install chromium
+ * The page is driven through window.orion (setState), a stable test hook.
+ */
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { start } from "../../scripts/serve.mjs";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { console.error("Playwright is not installed. See the header of tests/smoke/app.smoke.mjs."); process.exit(2); }
+
+const REF = process.argv.includes("--reference");
+const OUT = fileURLToPath(new URL(REF ? "./reference/" : "../../test-output/smoke/", import.meta.url));
+mkdirSync(OUT, { recursive: true });
+const SIZES = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
+const SETTLE = 3000; // the software WebGL renderer needs a moment for the first frames
+
+const srv = await start({ port: 0, quiet: true });
+const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+const errors = [], checks = [];
+const check = (ok, what) => { checks.push({ ok, what }); if (!ok) errors.push(`check failed: ${what}`); };
+
+async function page(size) {
+  const p = await browser.newPage({ viewport: SIZES[size], deviceScaleFactor: 1 });
+  p.on("pageerror", (e) => errors.push(`[${size}] ${e.message}`));
+  p.on("console", (m) => { if (m.type() === "error") errors.push(`[${size}] console: ${m.text()}`); });
+  return p;
+}
+const open = async (p, view, settings) => {
+  await p.goto(srv.url + "?q=1#" + view);
+  await p.evaluate((s) => { localStorage.clear(); if (s) localStorage.setItem("orion.v3", JSON.stringify(s)); }, settings || null);
+  await p.reload();
+  await p.waitForTimeout(SETTLE);
+};
+const shot = (p, name) => p.screenshot({ path: OUT + name + ".jpg", type: "jpeg", quality: 85 });
+
+try {
+  const d = await page("desktop"), m = await page("phone");
+
+  // discover themes from the Settings page, so new themes are covered automatically
+  await open(d, "controls");
+  const themes = await d.$$eval("#thopts button[data-th]", (bs) => bs.map((b) => b.dataset.th));
+  check(themes.length > 0, `themes found: ${themes.join(", ")}`);
+
+  for (const th of themes) {
+    for (const [size, p] of [["desktop", d], ["phone", m]]) {
+      await open(p, "assistant", { theme: th });
+      await shot(p, `assistant-${th}-${size}`);
+    }
+  }
+  for (const th of ["nebular", "ivory"].filter((t) => themes.includes(t))) {
+    await open(d, "controls", { theme: th });
+    await d.evaluate(() => document.getElementById("thopts").scrollIntoView());
+    await d.waitForTimeout(800);
+    await shot(d, `settings-${th}-desktop`);
+    await open(d, "desktop", { theme: th });
+    await shot(d, `desktop-${th}-desktop`);
+  }
+
+  // every state renders
+  await open(d, "assistant");
+  const idleLabel = await d.textContent("#status");
+  const states = await d.$$eval("#dst button[data-s]", (bs) => bs.map((b) => b.dataset.s));
+  check(states.length >= 6, `states found: ${states.join(", ")}`);
+  for (const s of states) {
+    await d.evaluate((s) => window.orion.setState(s), s);
+    await d.waitForTimeout(500);
+    await d.screenshot({ path: `${OUT}state-${s}.jpg`, type: "jpeg", quality: 85, clip: { x: 340, y: 66, width: 600, height: 420 } });
+  }
+  await d.evaluate(() => window.orion.setState("idle"));
+
+  // an action that needs approval shows the confirm card; approving completes it
+  await d.click("text=Email Sam the Q1 notes");
+  await d.waitForTimeout(1500);
+  check(await d.isVisible(".ask .btn.pri"), "approval card appears for a send action");
+  await shot(d, "flow-approval");
+  await d.click(".ask .btn.pri");
+  await d.waitForTimeout(2500);
+
+  // a longer question shows steps; Stop returns to idle
+  await d.click("text=Research a new laptop");
+  await d.waitForTimeout(2600);
+  check(await d.isVisible(".steps"), "working steps appear");
+  await shot(d, "flow-steps");
+  await d.click("#go");
+  await d.waitForTimeout(400);
+  check((await d.textContent("#status")) === idleLabel, "Stop returns to idle");
+
+  // briefing on phone
+  await open(m, "assistant");
+  await m.click("#brief");
+  await m.waitForTimeout(800);
+  await shot(m, "briefing-phone");
+} catch (e) {
+  errors.push(`test crashed: ${e.message}`);
+} finally {
+  await browser.close();
+  await srv.close();
+}
+
+for (const c of checks) console.log(`${c.ok ? "ok  " : "FAIL"} ${c.what}`);
+console.log(`screenshots: ${OUT}`);
+if (errors.length) { console.error(`\n${errors.length} problem(s):\n` + errors.map((e) => "  " + e).join("\n")); process.exit(1); }
+console.log("smoke: passed");

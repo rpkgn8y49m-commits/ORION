@@ -1,0 +1,80 @@
+# Orion
+
+Personal AI assistant with its own interface. It is not Jarvis-like and never butler-toned.
+Targets: browser, then desktop apps for Windows (GMKtec mini PC, the always-on hub; OS to confirm)
+and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral.
+
+## Status
+The restructure is in progress on branch `restructure`. Today the app still lives in
+index.html (one file) and dev/ does not exist yet: themes.html is the gallery.
+The layout below is the target. Move code there step by step, and keep the app
+looking and behaving the same until the restructure is reviewed.
+
+## Architecture (target)
+- index.html: markup only. Styles in styles/, code in src/ as native ES modules (no bundler).
+- src/main.js wires modules together; no logic of its own.
+- Flow: ui → core/assistant → state/machine + ai/client + tools/registry → ui (via events).
+- ui/ renders only. It never calls ai/, tools/, platform/ or storage directly.
+- ai/client.js is the only way to reach a model. Backends in ai/backends/
+  (preview, claude, local, cloud) share one interface:
+  ask({messages, depth, tone, signal}) → async stream of {type: "text"|"tool_call"|"done"|"error"}.
+- tools/: one file per capability: {name, description, input schema, needsApproval,
+  run(input, ctx) → {ok, data|error}}. Registered in tools/registry.js, which validates
+  input, applies config.tools.timeoutMs and requests approval before anything that sends,
+  buys or deletes.
+- platform/: adapters for everything the host provides (Claude page abilities: ask Claude,
+  dictation, voice, connectors, saved data, desktop install; browser APIs; later desktop
+  apps). Backends and tools reach the outside world only through platform/.
+- Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
+  resolution). Never sample a texture inside a divergent branch.
+
+```
+index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
+src/ main.js config.js settings.js
+     state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
+     tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
+     audio/sounds.js  voice/speak.js  ui/ (dom, orb, wordmark, waveform, backdrop/, views, panels)
+```
+
+## Config and secrets
+- Every endpoint, model name, timeout and limit is defined once in src/config.js (SCHEMA).
+  No literals elsewhere. Add new variables to the schema, then run `npm run env:example`.
+- ORION_PUBLIC_* values may reach the browser. Server-only and secret values are read only
+  server-side (scripts/serve.mjs, later the desktop app). Never expose a key to the browser,
+  log it, or commit .env.
+
+## States
+Only state/machine.js changes state.
+Primary states: idle, listening, thinking, working, working_harder, speaking.
+Auxiliary states: confirm (needs your OK), error (transient), sleeping (mic off).
+On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
+- Every state except idle and sleeping has a timeout (config.timeouts.*).
+- An error, a timeout or an exception → error → idle after config.timeouts.errorRecoveryMs.
+- Stop or Escape → idle from any state. confirm times out as "Not now".
+- window.orion.setState(name) stays available as the test hook.
+
+## Rules
+- One responsibility per module; keep modules small.
+- No new dependencies without asking. Node built-ins only in scripts/.
+- Nothing that sends, buys, deletes or posts happens without the user's OK.
+- Memory and privacy rules (what Orion remembers and where) must be agreed and written
+  here before any connector is wired up.
+- dev/ is for development pages, not shipped. Test output goes to test-output/ (git-ignored).
+
+## Commands
+```bash
+npm run dev               # http://127.0.0.1:5173 (modules need http, not file://)
+npm test                  # unit tests (node --test)
+npm run smoke             # Playwright: every theme and view; fails on any console error
+npm run smoke:reference   # refresh tests/smoke/reference/ (only after an approved visual change)
+npm run check             # test + smoke: run before every commit
+npm run env:example       # regenerate .env.example from the config schema
+```
+The smoke test needs Playwright with Chromium. Compare test-output/smoke/ with
+tests/smoke/reference/ after any change that could affect what you see.
+
+## Workflow
+- Before editing, list the files to be created or changed. Verify after each step.
+- A visual change needs before and after screenshots at desktop and phone sizes.
+- Publish updates to the Orion Lab artifact (now multi-file), then push to GitHub
+  rpkgn8y49m-commits/ORION (the restructure branch until it is merged).
