@@ -41,9 +41,12 @@ async function page(size) {
   p.on("console", (m) => { if (m.type() === "error") errors.push(`[${size}] console: ${m.text()}`); });
   return p;
 }
-const open = async (p, view, settings) => {
+// the start screen (it appears when the launch sound will play) is checked on its own below
+const QUIET = { launch: { sound: "horizon", when: "never", last: "" } };
+const open = async (p, view, settings, { start = false } = {}) => {
   await p.goto(srv.url + "?q=1#" + view);
-  await p.evaluate((s) => { localStorage.clear(); if (s) localStorage.setItem(s.key, JSON.stringify(s.value)); }, settings ? { key: DEFAULTS.storage.settingsKey, value: settings } : null);
+  const value = start ? settings : { ...QUIET, ...settings };
+  await p.evaluate((s) => { localStorage.clear(); if (s) localStorage.setItem(s.key, JSON.stringify(s.value)); }, value ? { key: DEFAULTS.storage.settingsKey, value } : null);
   await p.reload();
   await p.waitForTimeout(SETTLE);
 };
@@ -146,6 +149,48 @@ try {
   check(await d.evaluate(() => document.getElementById("wmb").classList.contains("hov")), "wordmark reacts when the pointer is over it");
   await shot(d, "wordmark-hover");
   await d.mouse.move(2, 2);
+
+  // first launch of the day: the start screen, then one click starts the letters (and the sound)
+  await open(d, "assistant", null, { start: true });
+  check(await d.isVisible("#start"), "the start screen shows when the launch will play");
+  await shot(d, "start-desktop");
+  await open(m, "assistant", null, { start: true });
+  await shot(m, "start-phone");
+  await d.mouse.click(400, 400);
+  await d.waitForTimeout(900);
+  check(!(await d.isVisible("#start")), "one click removes the start screen");
+  check(await d.evaluate(() => document.getElementById("wmb").classList.contains("launch")), "the letters launch after the click");
+  await d.reload(); await d.waitForTimeout(SETTLE);
+  check(!(await d.isVisible("#start")), "no start screen again the same day");
+
+  // the mic asks before the first use of voice typing; Local never uses it
+  await open(d, "assistant");
+  await d.click("#mic");
+  const askedVoice = await d.textContent("#hint");
+  check(/speech service/.test(askedVoice) || /isn't available/.test(askedVoice), "the mic explains voice typing before first use");
+  if (await d.isVisible("#vno")) { await d.click("#vno"); check((await d.textContent("#hint")) === "", "Not now dismisses it"); }
+  await open(d, "assistant", { brain: "local" });
+  await d.click("#mic");
+  check(/On Local/.test(await d.textContent("#hint")) || /isn't available/.test(await d.textContent("#hint")), "Local never uses the browser's voice typing");
+
+  // voice typing end to end, with a stand-in for the browser's speech recognition
+  const v = await page("desktop");
+  await v.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => {
+      const r = (t, f) => Object.assign([{ transcript: t }], { isFinal: f });
+      this.onresult({ results: [r("What can", false)] });
+      setTimeout(() => { this.onresult({ results: [r("What can you do?", true)] }); this.onend(); }, 300);
+    }, 200); } stop() {} abort() {} };
+  });
+  await open(v, "assistant");
+  await v.click("#mic");
+  await v.click("#vok");
+  await v.waitForTimeout(250);
+  check((await v.textContent("#status")) === "Listening…" || (await v.inputValue("#q")) !== "", "the mic listens after you say yes");
+  await v.waitForTimeout(1500);
+  check(await v.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "What can you do?")), "what you said is sent as your message");
+  check(await v.evaluate((k) => JSON.parse(localStorage.getItem(k)).voiceOK === true, DEFAULTS.storage.settingsKey), "the yes is remembered");
+  await v.close();
 
   // launch sound settings: three versions; picking one is saved
   await open(d, "controls");

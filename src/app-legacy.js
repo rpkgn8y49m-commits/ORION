@@ -9,6 +9,7 @@ import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
+import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
@@ -16,7 +17,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -85,7 +86,7 @@ function say(text,onWord,onEnd,force){if(!SY||(!P.speak&&!force))return false;SY
     u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
 
 /* ---------- states ---------- */
-let micT=0;
+let listener=null,noticeT=0;
 const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
@@ -103,7 +104,7 @@ function renderState(){const s=S,k=stateColour(s);$("status").textContent=status
 /* Ask for a state; the machine decides. Always redraws, so it also refreshes the current state. */
 function setState(s){if(!M.go(s))renderState()}
 M.on(({from,to,reason})=>{S=to;
-  if(from==="listening"){clearTimeout(micT);$("mic").classList.remove("live");$("hint").textContent=""}
+  if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
   if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error")});
 // anything that throws while Orion is busy ends in error, then idle
@@ -257,8 +258,9 @@ $("brief").onclick=()=>panels(!panelsOpen);
 
 /* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
-msgs=SAMPLE;
-try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps")}catch(e){}
+const SAMPLE_ON=config.ai.backend==="preview",isSample=m=>SAMPLE.some(x=>x.w===m.w&&x.t===m.t);
+msgs=SAMPLE_ON?SAMPLE:[];
+try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps"&&(SAMPLE_ON||!isSample(x)))}catch(e){}
 const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
 function render(){$("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map(m=>{
@@ -301,9 +303,29 @@ $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""}
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
 $("cv").onclick=()=>{if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop()};
-$("mic").onclick=()=>{clearTimeout(micT);if(S==="listening"){setState("idle");$("mic").classList.remove("live");$("hint").textContent="";return}
-  if(busy||S==="speaking")stop();setState("listening");$("mic").classList.add("live");$("hint").textContent="This shows the listening state. Real voice input comes in the next step.";
-  micT=setTimeout(()=>{if(S==="listening")setState("idle");$("mic").classList.remove("live");$("hint").textContent=""},5000)};
+/* ---------- voice typing (voice/listen.js; asks first, never on Local) ---------- */
+const REC=findRecognition(window);
+/* A short line under the message box; with actions it stays until answered. */
+function notice(text,actions=""){clearTimeout(noticeT);$("hint").innerHTML=esc(text)+actions;
+  if(text&&!actions)noticeT=setTimeout(()=>{$("hint").textContent=""},config.timeouts.noticeMs)}
+const heardNothing=r=>{$("q").value="";if(S==="listening")setState("idle");notice(LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
+function listenStart(){
+  if(busy||S==="speaking")stop();
+  listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",
+    onInterim:t=>{$("q").value=t;M.extend()},
+    onFinal:t=>{$("q").value="";send(t)},
+    onEnd:heardNothing,onError:heardNothing});
+  setState("listening");if(S!=="listening")return;
+  $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
+  listener.start()}
+$("mic").onclick=()=>{
+  if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return}
+  if(!REC)return notice(LISTEN_MESSAGES.unsupported);
+  if(P.brain==="local")return notice(LISTEN_MESSAGES.local);
+  if(!P.voiceOK)return notice("Voice typing uses your browser's speech service (Apple in Safari, Google in Chrome): what you say is sent there to be turned into text. ",
+    '<span class="hact"><button type="button" class="btn pri" id="vok">Use voice typing</button><button type="button" class="btn" id="vno">Not now</button></span>');
+  listenStart()};
+document.addEventListener("click",e=>{if(e.target.id==="vok"){P.voiceOK=true;save();sync();listenStart()}else if(e.target.id==="vno")notice("")});
 const syncMode=()=>{$("mode").textContent=DEPTHS[P.depth].label;$("mode").setAttribute("aria-label","Answer depth: "+DEPTHS[P.depth].full)};
 $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)+1)%3];sync();save()};
 
@@ -409,7 +431,7 @@ $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
 $("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
-  if(e.key==="Escape"){if(busy||S==="speaking")stop();else{dev(false);$("bub").classList.remove("open")}}});
+  if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening")setState("idle");else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 
@@ -428,5 +450,16 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}
-render();sync();show(location.hash.slice(1)||"assistant");runBoot(false,{launch:true});requestAnimationFrame(frame);
+render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
+/* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
+ * so the letters and the chord always arrive together. */
+if(shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()})){
+  const st=$("start");st.hidden=false;
+  if(matchMedia("(pointer:coarse)").matches){st.querySelector(".stx").textContent="Tap anywhere to begin";st.querySelector(".ssub").hidden=true}
+  const begin=e=>{if(e.type==="keydown"){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation()}
+    removeEventListener("keydown",begin,true);st.removeEventListener("pointerdown",begin);
+    st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs);
+    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>runBoot(false,{launch:true}))};
+  st.addEventListener("pointerdown",begin);addEventListener("keydown",begin,true)}
+else runBoot(false,{launch:true});
 }

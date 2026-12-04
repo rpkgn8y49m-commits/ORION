@@ -1,0 +1,72 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createListener, findRecognition, LISTEN_MESSAGES } from "../../src/voice/listen.js";
+
+/* A stand-in for the browser's speech recognition that the test drives. */
+function fakeRecognition() {
+  const made = [];
+  class Rec {
+    constructor() { made.push(this); this.started = false; this.aborted = false; }
+    start() { this.started = true; }
+    stop() { this.onend?.(); }
+    abort() { this.aborted = true; this.onerror?.({ error: "aborted" }); this.onend?.(); }
+    say(parts) { // [[text, isFinal], ...] as the browser reports them so far
+      const results = parts.map(([t, f]) => Object.assign([{ transcript: t }], { isFinal: f }));
+      this.onresult?.({ results });
+    }
+  }
+  return { Rec, made };
+}
+function setup() {
+  const { Rec, made } = fakeRecognition(), log = [];
+  const l = createListener({ Recognition: Rec, onInterim: (t) => log.push(["interim", t]), onFinal: (t) => log.push(["final", t]),
+    onEnd: (r) => log.push(["end", r]), onError: (r) => log.push(["error", r]) });
+  return { l, made, log };
+}
+
+test("speech shows as it is heard, then the whole phrase is delivered once", () => {
+  const { l, made, log } = setup();
+  assert.equal(l.start(), true);
+  assert.equal(l.active, true);
+  made[0].say([["what's the", false]]);
+  made[0].say([["what's the weather", true], [" tomorrow", false]]);
+  made[0].say([["what's the weather", true], [" tomorrow", true]]);
+  made[0].onend();
+  assert.deepEqual(log, [["interim", "what's the"], ["interim", "what's the weather tomorrow"], ["interim", "what's the weather tomorrow"], ["final", "what's the weather tomorrow"]]);
+  assert.equal(l.active, false);
+});
+
+test("finish uses what was heard; cancel throws it away", () => {
+  let s = setup();
+  s.l.start(); s.made[0].say([["hello", true]]); s.l.finish();
+  assert.deepEqual(s.log.at(-1), ["final", "hello"]);
+  s = setup();
+  s.l.start(); s.made[0].say([["hello", true]]); s.l.cancel();
+  assert.ok(s.made[0].aborted);
+  assert.deepEqual(s.log.filter(([k]) => k !== "interim"), [], "nothing delivered after cancel");
+});
+
+test("silence and failures become reasons Orion can explain", () => {
+  for (const [browser, reason] of [["no-speech", null], ["not-allowed", "blocked"], ["service-not-allowed", "service-off"], ["audio-capture", "no-mic"], ["network", "network"], ["odd", "failed"]]) {
+    const { l, made, log } = setup();
+    l.start(); made[0].onerror({ error: browser }); made[0].onend();
+    assert.deepEqual(log, [reason ? ["error", reason] : ["end", "nothing"]], browser);
+    assert.ok(LISTEN_MESSAGES[reason || "nothing"]);
+  }
+});
+
+test("a second start while listening does nothing; a new one can start after", () => {
+  const { l, made } = setup();
+  assert.equal(l.start(), true);
+  assert.equal(l.start(), false);
+  made[0].onend();
+  assert.equal(l.start(), true);
+  assert.equal(made.length, 2);
+});
+
+test("no recognizer in the browser is detected", () => {
+  assert.equal(findRecognition({}), null);
+  const R = function () {};
+  assert.equal(findRecognition({ webkitSpeechRecognition: R }), R);
+  assert.ok(LISTEN_MESSAGES.unsupported && LISTEN_MESSAGES.local);
+});

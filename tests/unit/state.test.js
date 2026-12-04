@@ -166,9 +166,22 @@ test("fail while already in error does not restart recovery", () => {
 });
 
 test("status text uses the wake word and the error reason", () => {
-  assert.equal(statusText("idle", { wake: "Nova" }), "Say “Nova” to wake me");
-  assert.equal(statusText("idle", { wake: "" }), "Say “Orion” to wake me");
+  assert.equal(statusText("idle", { wake: "Nova", wakeOn: true }), "Say “Nova” to wake me");
+  assert.equal(statusText("idle", { wake: "", wakeOn: true }), "Say “Orion” to wake me");
+  assert.equal(statusText("idle", { wake: "Nova" }), "Type, or tap the mic to talk", "no wake-word promise until it is really listening");
   assert.equal(statusText("error", { reason: "offline" }), "Can't reach the model");
   assert.equal(statusText("error", {}), "Something went wrong");
   for (const s of Object.keys(STATES)) assert.ok(statusText(s), s);
+});
+
+test("extend restarts the current state's time limit (still hearing speech)", () => {
+  const { m, timers } = setup({ "timeouts.listeningMs": "1000" });
+  m.go("listening");
+  timers.advance(800);
+  assert.equal(m.extend(), true);
+  timers.advance(800);
+  assert.equal(m.state, "listening", "the limit started again");
+  timers.advance(300);
+  assert.equal(m.state, "idle");
+  assert.equal(m.extend(), false, "idle has no limit to extend");
 });

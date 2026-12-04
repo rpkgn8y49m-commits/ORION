@@ -11,7 +11,8 @@ Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdro
 with dev/theme-gallery.html), AI client and prompts in src/ai/ (backends: preview, and cloud =
 Claude Haiku 5.5 through the server proxy scripts/ai-proxy.mjs; local comes with the mini PC),
 tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
-src/ui/wordmark.js and the launch sound in src/audio/launch.js.
+src/ui/wordmark.js, the launch sound in src/audio/launch.js and voice typing in src/voice/listen.js
+(browser speech recognition; the wake word comes with the desktop app).
 Still to move: src/app-legacy.js holds the rest of the original script (drawing, sounds, voice,
 settings, views); its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
@@ -47,7 +48,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Launch: the wordmark's letters grow in turn while the launch sound (audio/launch.js: Choir,
   Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
   The sound plays on the first launch of the day by default. Browsers hold sound back until a
-  click or key press; within config.timeouts.launchSoundGraceMs it plays then, with the letters.
+  click or key press, so when the launch will play a start screen ("Click anywhere to begin")
+  takes that click first; the desktop app will not need it.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -97,6 +99,10 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   passwords or other people's details without asking first.
 - Connectors (calendar, mail, files): off until you turn each on; read only what a request
   needs; nothing copied into memory; anything that sends, books, buys or deletes asks first.
+- Voice typing in the browser uses the browser's speech service (Apple in Safari, Google in
+  Chrome), so the audio goes there. Orion explains this and asks before the first use (Settings →
+  Voice typing turns it off), and never uses it on Local. Private speech-to-text comes with the
+  mini PC.
 - Keys live only in .env on the machine running the server: never in the browser, the repo,
   logs or messages. The server logs errors without message content.
 - The server listens only on this machine (127.0.0.1) and refuses requests from other sites.

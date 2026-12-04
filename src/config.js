@@ -34,6 +34,8 @@ export const SCHEMA = [
   { path: "timeouts.confirmMs", env: "ORION_PUBLIC_TIMEOUT_CONFIRM_MS", type: "int", min: 1000, default: 120000, doc: "Waiting for your OK before treating it as Not now" },
   { path: "timeouts.afterSpeakingMs", env: "ORION_PUBLIC_TIMEOUT_AFTER_SPEAKING_MS", type: "int", min: 0, default: 600, doc: "Stay in Speaking this long after a reply ends" },
   { path: "timeouts.launchSoundGraceMs", env: "ORION_PUBLIC_TIMEOUT_LAUNCH_SOUND_GRACE_MS", type: "int", min: 0, default: 8000, doc: "If the browser holds back the launch sound, still play it on a first click this soon after launch" },
+  { path: "timeouts.startFadeMs", env: "ORION_PUBLIC_TIMEOUT_START_FADE_MS", type: "int", min: 0, default: 600, doc: "How long the start screen takes to fade after the first click" },
+  { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
   // ---- tools ----

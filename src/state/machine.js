@@ -83,6 +83,8 @@ export function createStateMachine({
     get state() { return state; },
     get reason() { return reason; },
     go, force, fail, guard,
+    /* Still active (for example, still hearing speech): restart the current state's time limit. */
+    extend: () => { if (!STATES[state].timeout) return false; seq++; arm(); return true; },
     reset: (why = "reset") => (state === "idle" ? false : enter("idle", why)),
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     dispose() { if (timer !== null) timers.clearTimeout(timer); timer = null; listeners.clear(); },

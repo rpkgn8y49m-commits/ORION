@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="styles/light.css">
 </head>
 <body>
+  <div class="start" id="start" hidden><div class="sbox"><span class="sring" aria-hidden="true"></span><p class="stx">Click anywhere to begin</p><p class="ssub">or press any key</p></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="wgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#b8863a"/><stop offset=".75" stop-color="#e9c77e"/><stop offset="1" stop-color="#fff1cf"/></linearGradient>
   <linearGradient id="wgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#6f9fe0"/><stop offset=".75" stop-color="#bcdcff"/><stop offset="1" stop-color="#f0f6ff"/></linearGradient>
@@ -112,8 +113,9 @@
         <div class="row"><div class="tx"><div>What Orion calls you</div><small>Used in greetings. Leave blank for none</small></div><input class="txt" id="callme" placeholder="Your name" aria-label="What Orion calls you"></div>
       </div></div>
       <div class="grp"><h2>Voice</h2><div class="card">
-        <div class="row"><div class="tx"><div>Wake word</div><small>Say it to wake Orion from idle</small></div><input class="txt" id="wake" aria-label="Wake word"></div>
-        <div class="row"><div class="tx"><div>Listen when idle</div><small>Keep listening for the wake word in the background</small></div><button class="sw" role="switch" data-p="listen" aria-label="Listen when idle"></button></div>
+        <div class="row"><div class="tx"><div>Voice typing</div><small>Tap the mic and speak. Your browser's speech service (Apple in Safari, Google in Chrome) turns it into text, so your voice is sent there. Never used on Local</small></div><button class="sw" role="switch" data-p="voiceOK" aria-label="Voice typing"></button></div>
+        <div class="row"><div class="tx"><div>Wake word</div><small>Say it to wake Orion from idle. Planned for the desktop app</small></div><input class="txt" id="wake" aria-label="Wake word"></div>
+        <div class="row"><div class="tx"><div>Listen when idle</div><small>Keep listening for the wake word in the background. Planned for the desktop app</small></div><button class="sw" role="switch" data-p="listen" aria-label="Listen when idle"></button></div>
         <div class="row"><div class="tx"><div>Speak replies</div><small>Read answers aloud as well as showing them</small></div><button class="sw" role="switch" data-p="speak" aria-label="Speak replies"></button></div>
         <div class="row"><div class="tx"><div>Voice</div><small>Voices installed on this device. Names with Enhanced, Premium or Natural sound best</small></div><select class="txt" id="voice" aria-label="Voice" style="max-width:240px"></select></div>
         <div class="row"><div class="tx"><div>Speed</div></div><input type="range" id="rate" min=".7" max="1.4" step=".05" aria-label="Speed"><span class="val" id="ratev"></span></div>

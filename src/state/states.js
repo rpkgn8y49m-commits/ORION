@@ -34,15 +34,16 @@ export const ALIASES = { talking: "speaking", harder: "working_harder", "working
 
 export const canonical = (name) => (STATES[name] ? name : ALIASES[name] && STATES[ALIASES[name]] ? ALIASES[name] : null);
 
-/* What the status line says. ctx: { wake: wake word, reason: why the state was entered } */
+/* What the status line says. ctx: { wake: wake word, wakeOn: whether it is really being listened for
+ * (not yet: it comes with the desktop app), reason: why the state was entered } */
 const ERROR_TEXT = {
   offline: "Can't reach the model",
   timeout: "That took too long",
   default: "Something went wrong",
 };
-export function statusText(name, { wake = "Orion", reason } = {}) {
+export function statusText(name, { wake = "Orion", wakeOn = false, reason } = {}) {
   switch (name) {
-    case "idle": return `Say “${wake || "Orion"}” to wake me`;
+    case "idle": return wakeOn ? `Say “${wake || "Orion"}” to wake me` : "Type, or tap the mic to talk";
     case "listening": return "Listening…";
     case "thinking": return "Thinking…";
     case "working": return "Working…";

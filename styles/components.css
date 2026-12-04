@@ -187,3 +187,16 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   .mode{padding:0 9px}
 }
 @media(prefers-reduced-motion:reduce){.msg.or p,.bub.open,.pn,.pn::before,.wmb.launch .wl{animation:none}.wl{transition:none}}
+/* start screen: one click lets the browser play the launch sound with the letters */
+.start{position:fixed;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity .6s ease}
+.start[hidden]{display:none}
+.start.out{opacity:0;pointer-events:none}
+.sbox{display:grid;justify-items:center;gap:6px;text-align:center;user-select:none}
+.sring{width:92px;height:92px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 0 28px var(--glow),inset 0 0 18px var(--glow);margin-bottom:18px;animation:s-breathe 3.2s ease-in-out infinite}
+.stx{margin:0;font-size:17px;letter-spacing:.02em;color:var(--ink)}
+.ssub{margin:0;font-size:13px;color:var(--mute)}
+@keyframes s-breathe{0%,100%{transform:scale(.94);opacity:.75}50%{transform:scale(1.04);opacity:1}}
+/* a notice under the message box that needs an answer */
+.hact{display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap;justify-content:center}
+.hact .btn{min-height:32px;padding:5px 12px;font-size:13px}
+@media (prefers-reduced-motion:reduce){.sring{animation:none}.start{transition:none}}
