@@ -43,6 +43,8 @@ body.lay-minimal.typing .hbtn{display:none}
 /* the latest exchange as a caption under the O */
 body.lay-minimal:not(.show-all) .convo{flex:0 0 auto;max-width:640px;text-align:center;overflow:hidden;padding:4px 20px 0;transition:opacity .4s ease}
 body.lay-minimal:not(.show-all)[data-st=idle] .convo{opacity:0;transition:opacity 3s ease 5s}
+/* a steady height while there is a conversation, so the O doesn't change size as the text changes */
+body.lay-minimal.has-convo:not(.show-all) .convo{min-height:126px}
 body.lay-minimal.typing .convo,body.lay-minimal .convo:hover{opacity:1!important;transition:opacity .3s}
 body.lay-minimal:not(.show-all) .convo .old{display:none}
 body.lay-minimal:not(.show-all) .convo .msg{max-width:none;margin:0 auto 6px}

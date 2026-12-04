@@ -19,7 +19,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",speakRing:"sharp",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -36,6 +36,11 @@ function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.mat
 try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
 P=migrateThemeSettings(P);
 if(!LAYOUTS[P.layout])P.layout=DEF.layout;
+/* How the ring moves while Orion speaks: sharp (smooth waves, crisp line), particles (a band of light that
+ * spreads with the voice) or ripples (a steady circle sending out soft rings). ?ring= overrides it. */
+const SPEAK_RINGS=["sharp","particles","ripples"],RING_URL=new URLSearchParams(location.search).get("ring");
+if(!SPEAK_RINGS.includes(P.speakRing))P.speakRing=DEF.speakRing;
+const speakRing=()=>SPEAK_RINGS.includes(RING_URL)?RING_URL:P.speakRing;
 P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
 const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -157,6 +162,16 @@ function ring(o,R,cf,now){const x=o.ctx,cx=o.W/2,cy=o.H*cf,c=isLight()?cur.c.map
   x.save();x.globalCompositeOperation="source-over";x.lineCap="round";x.lineWidth=Math.max(2,R*.026);
   for(const g of ringSegments(prog.n,prog.at)){x.strokeStyle=rgba(c,g.state==="done"?.9:g.state==="now"?.35+.5*Math.sin(now/280)**2:.14);x.beginPath();x.arc(cx,cy,r,g.from,g.to);x.stroke()}
   x.restore()}
+/* While Orion speaks (a = how strongly): the extra layer for the chosen speaking ring. */
+function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
+  if(SR==="sharp"){if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.5*a})`;x.lineWidth=Math.max(1,R*.009);x.beginPath();
+    for(let i=0;i<=160;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke()}
+  else if(SR==="particles"){x.globalCompositeOperation=LC;const n=460;
+    for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
+      const th=i/n*6.283+t*.05,d=Math.sin(t*(1.1+f*2)+f2*6.283)*.5+.5,off=(f2-.5)*2*R*(.015+.15*a*d),r=ringR(th)+off,al=Math.max(0,1-Math.abs(off)/(R*.19));
+      x.fillStyle=rgba(c,(.3+.6*f)*(.35+.65*a)*al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.8,R*(.005+.007*f)),0,6.283);x.fill()}}
+  else{x.globalCompositeOperation=LC;for(let k=0;k<3;k++){const ph=(t*.45+k/3)%1;x.strokeStyle=rgba(c,.9*Math.pow(1-ph,1.4)*a);x.lineWidth=Math.max(1.2,R*.028*(1-ph*.6));x.beginPath();x.arc(0,0,R*(1.04+ph*.5),0,6.283);x.stroke()}}
+  x.globalCompositeOperation="source-over"}
 function orb(o,R,t,small,cf){
   const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
@@ -186,11 +201,17 @@ function orb(o,R,t,small,cf){
   const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
   x.globalAlpha=(.35+.65*cur.gm)*fl;
   x.shadowColor=LT?tone().shadow:rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
-  x.strokeStyle=cg||rgba(c,1);x.lineWidth=R*(.065+cur.conf*.012*Math.sin(t*5));
+  x.strokeStyle=cg||rgba(c,1);/* the ring's shape: one function, so the line and its highlight always agree */
+  const SR=small?"sharp":speakRing(),sw=SR==="sharp"?a*R*.032:SR==="particles"?a*R*.01:0;
+  const ringR=SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
+    :SR==="particles"?th=>R+sw*(Math.sin(th*4+t*3)*.6+Math.sin(th*7-t*4)*.4):()=>R*(1+.018*a);
+  if(SR==="particles")x.globalAlpha*=1-.6*a;
+  x.lineWidth=R*(.065-(SR==="sharp"?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
   const seg=Math.max(2,Math.round(160*B));x.beginPath();
-  for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,w=a*R*.045*(Math.sin(th*6+t*9)*.6+Math.sin(th*11-t*13)*.4),r=R+w;i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
+  for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
   if(B>=1)x.closePath();x.stroke();x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
+  if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
   x.globalCompositeOperation=LC;
   x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm);
   if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
@@ -199,7 +220,8 @@ function orb(o,R,t,small,cf){
   if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
     x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
-  if(B>=1&&cur.gm>.5){const ha=t*.9*Math.max(cur.spin,.3);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=R*.03;x.lineCap="round";x.beginPath();x.arc(0,0,R,ha,ha+.4);x.stroke();x.lineCap="butt"}
+  if(B>=1&&cur.gm>.5){const ha=t*.9*Math.max(cur.spin,.3),hl=SR==="particles"?1-a:1;if(hl>.05){x.strokeStyle=`rgba(255,255,255,${.7*hl})`;x.lineWidth=R*.03;x.lineCap="round";x.beginPath();
+    for(let i=0;i<=12;i++){const th=ha+i/12*.4,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.stroke();x.lineCap="butt"}}
   x.restore();
   if(!small&&panelsOpen&&innerWidth>=1240){const cr=o.cv.getBoundingClientRect();x.lineWidth=1;
     document.querySelectorAll(".pn").forEach((el,i)=>{const r=el.getBoundingClientRect(),left=r.left+r.width/2<cr.left+cx,px=(left?r.right:r.left)-cr.left,py=r.top+r.height/2-cr.top;if(py<0||py>o.H)return;
@@ -491,7 +513,7 @@ $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[
 
 /* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-let last=performance.now();
+let last=performance.now();const orbSm={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
@@ -500,7 +522,9 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
-  if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],R=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size;orb(big,R,t,false,L.y);if(prog)ring(big,R,L.y,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+  if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size,tY=big.H*L.y;
+    if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
+    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}

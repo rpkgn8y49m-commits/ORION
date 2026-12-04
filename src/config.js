@@ -38,6 +38,7 @@ export const SCHEMA = [
   { path: "timeouts.holdToTalkMs", env: "ORION_PUBLIC_TIMEOUT_HOLD_TO_TALK_MS", type: "int", min: 100, default: 350, doc: "Holding the mic (or the space bar) at least this long means hold to talk: letting go sends" },
   { path: "ui.swipePx", env: "ORION_PUBLIC_UI_SWIPE_PX", type: "int", min: 20, default: 60, doc: "How far a swipe must travel on a phone to open or close the conversation" },
   { path: "timeouts.wordmarkHoldMs", env: "ORION_PUBLIC_TIMEOUT_WORDMARK_HOLD_MS", type: "int", min: 0, default: 1400, doc: "How long the wordmark stays inside the O after its last letter at launch, before it fades" },
+  { path: "timeouts.orbEaseMs", env: "ORION_PUBLIC_TIMEOUT_ORB_EASE_MS", type: "int", min: 1, default: 750, doc: "When the space for the O changes, it grows or shrinks to its new size over about this long" },
   { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
