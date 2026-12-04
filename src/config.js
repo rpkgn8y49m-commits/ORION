@@ -42,6 +42,12 @@ export const SCHEMA = [
   { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
+  // ---- interrupt by talking: while Orion speaks, notice you starting to talk ----
+  { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 600, doc: "First this long of each reply: learn how loud Orion itself sounds at the microphone" },
+  { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 8, doc: "How much louder than Orion's own voice your voice must be, in dB" },
+  { path: "voice.bargeInMinDb", env: "ORION_PUBLIC_BARGE_IN_MIN_DB", type: "int", min: -90, max: 0, default: -50, doc: "Quietest sound that can count as you talking, in dB" },
+  { path: "voice.bargeInHoldMs", env: "ORION_PUBLIC_BARGE_IN_HOLD_MS", type: "int", min: 50, default: 280, doc: "You must be talking this long before Orion stops" },
+
   // ---- photos and files added to a message ----
   { path: "files.maxCount", env: "ORION_PUBLIC_FILES_MAX_COUNT", type: "int", min: 1, max: 20, default: 5, doc: "Most photos and files with one message" },
   { path: "files.maxImageBytes", env: "ORION_PUBLIC_FILES_MAX_IMAGE_BYTES", type: "int", min: 100000, default: 30000000, doc: "Largest photo you can add, in bytes (it is made smaller before sending)" },

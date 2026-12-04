@@ -36,6 +36,7 @@
     <canvas id="bg" aria-hidden="true"></canvas><div class="shade"></div>
     <div class="stage" id="stage">
       <canvas id="cv" aria-label="Orion. Tap to stop or wake"></canvas>
+      <div class="pcards" id="pcards" aria-hidden="true"></div>
       <div class="ro l"><b id="rTime"></b><span id="rDate"></span></div>
       <div class="ro r">
         <div class="tools">
@@ -120,6 +121,7 @@
       </div></div>
       <div class="grp"><h2>Voice</h2><div class="card">
         <div class="row"><div class="tx"><div>Voice typing</div><small>Tap the mic and speak. Your browser's speech service (Apple in Safari, Google in Chrome) turns it into text, so your voice is sent there. Never used on Local</small></div><button class="sw" role="switch" data-p="voiceOK" aria-label="Voice typing"></button></div>
+        <div class="row"><div class="tx"><div>Interrupt by talking</div><small>Start talking while Orion speaks and it stops to listen. Only the microphone's loudness is checked, on this device, while Orion speaks; nothing is recorded or sent. Works best with headphones</small></div><button class="sw" role="switch" data-p="bargeIn" aria-label="Interrupt by talking"></button></div>
         <div class="row"><div class="tx"><div>Wake word</div><small>Say it to wake Orion from idle. Planned for the desktop app</small></div><input class="txt" id="wake" aria-label="Wake word"></div>
         <div class="row"><div class="tx"><div>Listen when idle</div><small>Keep listening for the wake word in the background. Planned for the desktop app</small></div><button class="sw" role="switch" data-p="listen" aria-label="Listen when idle"></button></div>
         <div class="row"><div class="tx"><div>Speak replies</div><small>Read answers aloud as well as showing them</small></div><button class="sw" role="switch" data-p="speak" aria-label="Speak replies"></button></div>

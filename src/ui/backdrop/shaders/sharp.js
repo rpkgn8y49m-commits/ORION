@@ -145,6 +145,7 @@ void main(){
   else if(TH==5)col=graC(u,oc,orR);
   else if(TH==6)col=skyC(u);
   else col=papC(u);
+  col*=1.+BR*(TH==3||TH>=6?.035:.1); // breathes with the voice
   float od=length(u-oc);
   float gl=exp(-max(od-orR,0.)*8.)*smoothstep(orR*.85,orR*1.02,od);
   vec2 vv=fc/R-.5;

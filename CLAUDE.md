@@ -58,6 +58,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,
   platform/files.js reads them); dropping or pasting a file does the same.
+  While Orion speaks: start talking (voice/barge-in.js) or tap the O and it stops; the spoken word
+  glows in the caption; cards beside the O show the weather, times and places it mentions
+  (ui/mention-cards.js: only what was said, no lookups); the backdrop brightens gently with the voice.
+  Under the latest answer: Again (core/assistant.js replay; nothing is sent) and a speed button.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -112,6 +116,10 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   Chrome), so the audio goes there. Orion explains this and asks before the first use (Settings →
   Voice typing turns it off), and never uses it on Local. Private speech-to-text comes with the
   mini PC.
+- Interrupt by talking (Settings → Voice, on by default): while Orion speaks, and only once you
+  have allowed the microphone, its loudness is measured on this device to notice you starting to
+  talk. No sound is recorded, kept or sent; the microphone closes when Orion stops speaking.
+  What you then say goes through voice typing under its own rule above.
 - Photos and files you add to a message (the paperclip, drag and drop, or paste) are sent to the
   model with that message, and stay part of that conversation for as long as it lasts, because
   Claude needs the whole conversation each turn. Nothing else reads them. Photos are made smaller

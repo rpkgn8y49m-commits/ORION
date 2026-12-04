@@ -69,9 +69,27 @@ body.asleep .wmb{opacity:.35}
 .mfs .fchip img,.mfs .fchip .fi{width:28px;height:28px}
 body.dropping .stage::after{content:"Drop to add";position:absolute;inset:16px;display:grid;place-items:center;border:2px dashed rgba(var(--st),.6);border-radius:24px;
   color:var(--ink);font-size:18px;background:color-mix(in srgb,var(--bg) 40%,transparent);pointer-events:none;z-index:5}
+/* picture cards beside the O while Orion speaks */
+.pcards{position:absolute;z-index:2;left:calc(50% + var(--orb-r,140px)*1.42);top:var(--orb-cy,50%);transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;pointer-events:none;transition:opacity .5s ease}
+.pcard{display:flex;align-items:center;gap:12px;min-width:132px;padding:10px 16px 10px 12px;border-radius:16px;background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.22);animation:pcIn .6s cubic-bezier(.2,.8,.2,1) both}
+.pcard .i{width:28px;height:28px;color:rgb(var(--st));flex:none}
+.pcard b{display:block;font-size:19px;font-weight:600;color:var(--ink);line-height:1.15}
+.pcard small{display:block;font-size:12.5px;color:var(--mute)}
+@keyframes pcIn{from{opacity:0;transform:translateX(-10px) scale(.96)}to{opacity:1;transform:none}}
+body:not([data-st=speaking]) .pcards{opacity:0;transition:opacity 2.5s ease 4s}
+@media (max-width:700px){.pcards{left:50%;top:var(--orb-cy,50%);transform:translate(-50%,-50%);flex-direction:row;gap:8px}.pcard:nth-child(n+3){display:none}.pcard{min-width:0;padding:7px 12px 7px 9px;gap:8px}.pcard .i{width:22px;height:22px}.pcard b{font-size:15px}}
+/* the word being spoken, a little brighter */
+.cap .w{font-weight:inherit;color:#fff;text-shadow:0 0 14px rgba(var(--st),.85),0 0 2px rgba(255,255,255,.6)}
+body.light .cap .w{color:var(--ink);text-shadow:0 0 12px rgba(var(--st),.55)}
+/* play again and speed, under the latest answer */
+.racts{display:flex;gap:8px;margin-top:8px}
+.racts button{display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--s1);color:var(--mute);font-size:13px;cursor:pointer}
+.racts button:hover{color:var(--ink);border-color:rgba(var(--st),.5)}
+.racts .i{width:14px;height:14px}
 .msg.me{margin-left:auto;background:var(--s2);border:1px solid var(--line);padding:9px 14px;border-radius:16px 16px 4px 16px;width:fit-content}
 .msg.or{padding-left:14px;border-left:2px solid rgba(var(--st),.6);transition:border-color .6s}
-.msg.or b{display:block;font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.msg.or>b{display:block;font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
 .msg.or p{margin:0;animation:fade .35s ease}
 .msg.or em{font-style:normal;font-size:13px;color:var(--mute);margin-left:6px}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}}

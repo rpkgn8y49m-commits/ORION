@@ -51,7 +51,9 @@ body.lay-minimal:not(.show-all) .convo .msg{max-width:none;margin:0 auto 6px}
 body.lay-minimal:not(.show-all) .convo .mfs{justify-content:center}
 body.lay-minimal:not(.show-all) .convo .msg.me{background:none;border:0;padding:0;border-radius:0;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.lay-minimal:not(.show-all) .convo .msg.or{border:0;padding:0}
-body.lay-minimal:not(.show-all) .convo .msg.or b{display:none}
+body.lay-minimal:not(.show-all) .convo .msg.or>b{display:none}
+body.lay-minimal:not(.show-all) .convo .racts{justify-content:center}
+body.lay-minimal:not(.show-all)[data-st=speaking] .convo .racts{display:none}
 body.lay-minimal:not(.show-all) .convo .msg.or p{font-size:19px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* while Orion speaks: the sentence being said, in time with the voice */
 body.lay-minimal:not(.show-all)[data-st=speaking] .convo .msg.or:last-child p{display:none}
@@ -78,7 +80,7 @@ body.lay-split .convo>:nth-child(2){margin-top:auto}
 body.lay-split .convo .msg{max-width:90%}
 body.lay-split .convo .msg.me{font-size:15px}
 body.lay-split .convo .msg.or p{font-size:16px}
-body.lay-split .convo .msg.or b{display:none}
+body.lay-split .convo .msg.or>b{display:none}
 body.lay-split .convo .msg.or{border-left-color:rgba(var(--st),.4)}
 body.lay-split .dock{grid-column:2;grid-row:2;max-width:none;border-left:1px solid var(--line);padding-top:10px;
   background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
@@ -87,4 +89,4 @@ body.lay-split .comp{border-radius:999px}
 body.lay-split #mic{border-radius:50%}
 
 @media (max-width:600px){body.lay-minimal:not(.show-all) .convo .msg.or p{font-size:17px}body.lay-minimal:not(.show-all)[data-st=speaking] .convo .msg.or:last-child .cap{font-size:19px}}
-@media (prefers-reduced-motion:reduce){body.lay .wave,body.lay .wmb,body.lay-minimal .convo{transition:none}}
+@media (prefers-reduced-motion:reduce){body.lay .wave,body.lay .wmb,body.lay-minimal .convo{transition:none}.pcard{animation:none}}

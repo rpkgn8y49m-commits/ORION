@@ -3,7 +3,7 @@
  *
  * ui adapter: {
  *   addUser(text, files), addOrion(text), showSteps(steps, at), clearSteps(),
- *   askApproval(summary), settleApproval(result), speak(text, { mode, signal }) → Promise,
+ *   askApproval(summary), settleApproval(result), speak(text, { mode, signal, again }) → Promise,
  *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake()
  * }
  */
@@ -168,8 +168,26 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     return true;
   }
 
+  /* Say an answer again (the last one, or the text given: the screen may hold answers from an
+   * earlier visit). Nothing is sent to a model. */
+  async function replay(text) {
+    text = String(text ?? "").trim() || [...history].reverse().find((m) => m.role === "assistant" && m.content)?.content || "";
+    if (!text) return false;
+    if (busy() || machine.state === "speaking") stop();
+    const me = { ctl: new AbortController() };
+    run = me;
+    try {
+      machine.go("speaking");
+      await ui.speak(text, { mode: getSettings().depth, signal: me.ctl.signal, again: true });
+      if (me.ctl.signal.aborted) return true;
+      await new Promise((r) => timers.setTimeout(r, config.timeouts.afterSpeakingMs));
+      if (run === me && !me.ctl.signal.aborted) machine.go("idle");
+    } finally { if (run === me) run = null; }
+    return true;
+  }
+
   /* Start a new conversation (the screen was cleared). */
   function reset() { abort(); history = []; system = null; seen = null; }
 
-  return { send, stop, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
+  return { send, stop, replay, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }

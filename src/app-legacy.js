@@ -12,6 +12,8 @@ import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
+import { createBargeIn } from "./voice/barge-in.js";
+import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { ringSegments } from "./ui/progress-ring.js";
 import { createDefaultTools } from "./tools/index.js";
@@ -21,7 +23,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",speakRing:"natural",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -110,6 +112,7 @@ let listener=null,noticeT=0,prog=null;
 const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
+let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
 const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* Draw the current state everywhere it shows. Safe to call any time. */
@@ -126,7 +129,12 @@ function setState(s){if(!M.go(s))renderState()}
 M.on(({from,to,reason})=>{S=to;
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
-  if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error")});
+  if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
+  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start()});
+/* Interrupt by talking: Orion stops, then listens (voice typing; on Local it only stops). */
+const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
+  if(P.brain!=="local"&&REC&&P.voiceOK)listenStart();else notice("Stopped. Go ahead and type.")}});
+
 // anything that throws while Orion is busy ends in error, then idle
 addEventListener("error",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
 addEventListener("unhandledrejection",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
@@ -195,11 +203,11 @@ function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
  * spreading further when Orion speaks louder. */
 function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
   const line=()=>{x.beginPath();for(let i=0;i<=120;i++){const th=i/120*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath()};
-  for(const[w,al]of[[.08,.14],[.18,.08],[.32,.045]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
+  for(const[w,al]of[[.08,.16],[.18,.095],[.32,.055]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
   const n=reduce.matches?0:900;
   for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
     const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
-    const al=Math.sin(Math.PI*life)*(.3+.55*f)*a;if(al<.01)continue;
+    const al=Math.sin(Math.PI*life)*(.34+.6*f)*a;if(al<.01)continue;
     x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
 function orb(o,R,t,small,cf){
   const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
@@ -253,8 +261,11 @@ function orb(o,R,t,small,cf){
   if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
     x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
-  if(B>=1&&cur.gm>.5){const ha=t*.9*Math.max(cur.spin,.3),hl=SR==="particles"?1-a:1;if(hl>.05){x.strokeStyle=`rgba(255,255,255,${.7*hl})`;x.lineWidth=R*.03;x.lineCap="round";x.beginPath();
-    for(let i=0;i<=12;i++){const th=ha+i/12*.4,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.stroke();x.lineCap="butt"}}
+  /* a soft white light that travels round the ring with a short fading tail; it steps back while Orion speaks */
+  if(B>=1&&cur.gm>.5){const ha=t*.7*Math.max(cur.spin,.3),hl=small?1:1-.8*Math.min(1,breath*1.8);if(hl>.03){x.globalCompositeOperation=LT?"source-over":"lighter";
+    for(let j=6;j>=0;j--){const th=ha-j*.045,r=ringR(th),px=Math.cos(th)*r,py=Math.sin(th)*r,s=Math.max(2.5,R*(.085-j*.008)),al=(j?.32*(1-j/7):.9)*hl;
+      const g=x.createRadialGradient(px,py,0,px,py,s);g.addColorStop(0,`rgba(255,255,255,${al})`);g.addColorStop(.35,`rgba(255,255,255,${al*.45})`);g.addColorStop(1,"rgba(255,255,255,0)");
+      x.fillStyle=g;x.fillRect(px-s,py-s,s*2,s*2)}x.globalCompositeOperation="source-over"}}
   x.restore();
   if(!small&&panelsOpen&&innerWidth>=1240){const cr=o.cv.getBoundingClientRect();x.lineWidth=1;
     document.querySelectorAll(".pn").forEach((el,i)=>{const r=el.getBoundingClientRect(),left=r.left+r.width/2<cr.left+cx,px=(left?r.right:r.left)-cr.left,py=r.top+r.height/2-cr.top;if(py<0||py>o.H)return;
@@ -303,7 +314,7 @@ function drawBg(now,dt){
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
   bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+sr.height*.38,R:Math.min(sr.width*.26,sr.height*.22)*P.size,
-    t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
+    t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,br:breath,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
   if(q||still)return;
   bgS.acc+=dt;bgS.n++;if(bgS.n>=40){const avg=bgS.acc/bgS.n;
     if(avg>.026){if(bgS.a1>.6)bgS.a1*=.85;else if(bgS.a2>.5)bgS.a2*=.85}else if(avg<.013){if(bgS.a2<1)bgS.a2=Math.min(1,bgS.a2*1.08);else if(bgS.a1<1)bgS.a1=Math.min(1,bgS.a1*1.08)}bgS.acc=0;bgS.n=0}}
@@ -338,14 +349,26 @@ try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");
 document.body.classList.toggle("preview",config.ai.backend==="preview");
 const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
-function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me");document.body.classList.toggle("has-convo",msgs.length>0);
+function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me"),lastOr=msgs.map(m=>m.w).lastIndexOf("or");document.body.classList.toggle("has-convo",msgs.length>0);
   $("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
   if(m.w==="me")return (m.f&&m.f.length?`<div class="mfs${o}">${m.f.map(fileChip).join("")}</div>`:"")+(m.t?`<div class="msg me${o}">${esc(m.t)}</div>`:"");
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
-  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span></div>`}).join("");
+  const ctl=i===lastOr&&m.done!==false&&m.t?`<div class="racts"><button type="button" data-ra="again" aria-label="Play this answer again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg>Again</button><button type="button" data-ra="speed" aria-label="Speaking speed, ${speedLabel()}">${speedLabel()}</button></div>`:"";
+  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span>${ctl}</div>`}).join("");
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
+/* Speaking speed: the quick button steps through these (Settings → Speed has the fine control). */
+const SPEEDS=[.8,1,1.2,1.4],speedLabel=()=>`${+(+P.rate).toFixed(2)}×`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ra]");if(!b)return;
+  if(b.dataset.ra==="again"){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t);if(m)core.replay(m.t)}
+  else{P.rate=SPEEDS.find(v=>v>+P.rate+.001)??SPEEDS[0];sync();save();render()}});
+/* Picture cards beside the O for the weather, times and places Orion mentions (ui/mention-cards.js). */
+const CARD_ICONS={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',rain:'<path d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.5 4.3 4.3 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',snow:'<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01"/>',wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/>',storm:'<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M12 14l-2 4h4l-2 4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};let cardsKey="";
+function setCards(list){const k=JSON.stringify(list);if(k===cardsKey)return;cardsKey=k;
+  $("pcards").innerHTML=list.map(c=>`<div class="pcard ${c.kind}"><svg class="i" viewBox="0 0 24 24">${CARD_ICONS[c.icon]||""}</svg><div><b>${esc(c.label)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:""}</div></div>`).join("")}
+/* The caption with the word being spoken glowing. */
+const capHTML=c=>{const i=c.lastIndexOf(" ");return i<0?`<b class="w">${esc(c)}</b>`:esc(c.slice(0,i+1))+`<b class="w">${esc(c.slice(i+1))}</b>`};
 /* A photo or file as a small chip: its thumbnail (or its kind) and its name. */
 const FILE_LABEL={pdf:"PDF",text:"TXT",image:"IMG"};
 function fileChip(f,i){const pic=f.th&&/^data:image\/jpeg;base64,/.test(f.th)?`<img src="${f.th}" alt="">`:`<i class="fi">${FILE_LABEL[f.k]||"FILE"}</i>`;
@@ -359,13 +382,14 @@ const ui={
   clearSteps(){prog=null;if(statusOverride&&LAY==="minimal"){statusOverride=null;renderState()}if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
   askApproval(t){msgs=[...msgs,{w:"ask",t}];render()},
   settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save()}},
-  speak(text,{mode,signal}={}){return new Promise(resolve=>{msgs=[...msgs,{w:"or",t:"",done:false}];render();
+  speak(text,{mode,signal,again}={}){return new Promise(resolve=>{if(again){const i=msgs.map(m=>m.w).lastIndexOf("or");if(i>=0&&msgs[i].t===text)msgs.splice(i,1)}
+    msgs=[...msgs,{w:"or",t:"",done:false}];render();setCards([]);
     const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
     const off=()=>signal&&signal.aborted;
     const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
-      const cap=$("convo").querySelector(".msg.or:last-child .cap");if(cap)cap.textContent=captionAt(text,m.t.length)};
-    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;sfx("done");save()}resolve()};
+      const cap=$("convo").querySelector(".msg.or:last-child .cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
+    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();sfx("done");save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
     if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
@@ -572,7 +596,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 /* without a voice, a level that rises and falls like speech: uneven syllables, in phrases with pauses */
 const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin(u*.61+1)+.75)*3));
   const sy=.5+.5*(.5*Math.sin(u*9.1)+.3*Math.sin(u*14.3+1)+.2*Math.sin(u*5.3+2));return ph*(.25+.75*sy)};
-let last=performance.now();const orbSm={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
+let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
@@ -580,10 +604,10 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.08+.92*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
-  cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
+  cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
-    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}

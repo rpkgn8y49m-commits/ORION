@@ -39,6 +39,9 @@ typing. Settings → Layout switches to a conversation pane on the right; `\` sw
 The first time you tap the mic, Orion explains that the browser's speech
 service turns your voice into text, and asks before using it.
 
+While Orion speaks, start talking to interrupt it (Settings → Voice → Interrupt by talking), or tap the
+O to stop it. Under each answer, Again plays it again and the speed button makes it faster or slower.
+
 To show Orion a photo, a PDF or a text file, tap the paperclip beside the mic, drop the file on the
 window, or paste it. The file goes to Claude with that message only; saved history keeps just its
 name and a small thumbnail. On Local, files are never sent.

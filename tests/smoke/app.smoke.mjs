@@ -203,6 +203,26 @@ try {
   await d.waitForTimeout(300);
   check(/On Local nothing leaves this machine/.test(await d.textContent("#convo")), "on Local, files are never sent");
 
+  // while Orion speaks: picture cards, the word being spoken glows; then play again, speed, tap the O to stop
+  await open(d, "assistant", { speak: false });
+  await d.click("#sugg button:first-child");
+  await d.waitForFunction(() => document.querySelectorAll("#pcards .pcard").length > 0, null, { timeout: 20000 });
+  check(/2:00/.test(await d.textContent("#pcards")), "a time Orion mentions shows as a card beside the O");
+  check(await d.isVisible(".cap .w"), "the word being spoken glows in the caption");
+  await d.waitForFunction(() => /12°/.test(document.querySelector("#pcards").textContent), null, { timeout: 20000 });
+  await shot(d, "speaking-cards");
+  await d.waitForFunction(() => window.orion.state === "idle", null, { timeout: 30000 });
+  check(await d.isVisible('[data-ra="again"]'), "play again shows under the answer");
+  await d.click('[data-ra="speed"]');
+  check((await d.textContent('[data-ra="speed"]')) === "1.2×", "the speed button steps up");
+  const orMsgs = await d.locator(".msg.or").count();
+  await d.click('[data-ra="again"]');
+  await d.waitForTimeout(300);
+  check((await d.evaluate(() => window.orion.state)) === "speaking", "play again speaks the answer again");
+  check((await d.locator(".msg.or").count()) === orMsgs, "without adding it to the conversation twice");
+  await d.click("#cv");
+  check((await d.evaluate(() => window.orion.state)) === "idle", "tapping the O stops Orion");
+
   // Minimal (the default): the O and a mic; start typing anywhere; the answer shows under the O
   await open(d, "assistant");
   check(await d.evaluate(() => document.body.classList.contains("lay-minimal")), "Minimal is the default layout");
