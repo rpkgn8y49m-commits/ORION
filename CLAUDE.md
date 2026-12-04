@@ -78,6 +78,22 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   here before any connector is wired up.
 - dev/ is for development pages, not shipped. Test output goes to test-output/ (git-ignored).
 
+## Memory and privacy (agreed; amend here, never silently in code)
+- Conversation history stays on the device that showed it (browser storage now, a local file
+  in the desktop apps). "Keep history" can be turned off; "Clear" deletes it. Never synced.
+- A model sees only the current conversation and Orion's system prompt: never settings, other
+  conversations, files or connector data unless that request needs them.
+- Brain = Local: nothing leaves the machine. If no local model is set up, Orion says so rather
+  than quietly using the cloud. Hybrid and Cloud may send the conversation to the cloud model.
+- Long-term memory (later): only what you ask Orion to remember, or approve when it offers.
+  Kept on your machine, listed in Settings, editable and deletable. Never health, money,
+  passwords or other people's details without asking first.
+- Connectors (calendar, mail, files): off until you turn each on; read only what a request
+  needs; nothing copied into memory; anything that sends, books, buys or deletes asks first.
+- Keys live only in .env on the machine running the server: never in the browser, the repo,
+  logs or messages. The server logs errors without message content.
+- The server listens only on this machine (127.0.0.1) and refuses requests from other sites.
+
 ## Commands
 ```bash
 npm run dev               # http://127.0.0.1:5173 (modules need http, not file://)
