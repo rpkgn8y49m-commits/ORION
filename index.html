@@ -5,26 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orion Lab</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Audiowide&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Audiowide&family=Russo+One&display=swap" rel="stylesheet">
 <style>
 /* VOICE  calm, premium product: a personal assistant that feels shipped
-   IDEA   a single instrument light: Orion is a ring of light that changes colour with its mood
-   PICTURE the orb, large and alive, above a live conversation
-   COLOUR near-black ground, warm ink, state hues: gold idle, white listening, violet thinking, teal working, orange working harder, blue talking
-   TYPE   Audiowide wordmark, slanted with retro stripe cuts and a chrome glow, + Inter for everything else
-   LAYOUT top bar with tabs; orb stage over transcript and composer; phone keeps the same order */
-:root{color-scheme:dark;--bg:#06070a;--s1:#0d0f14;--s2:#161922;--s3:#1e2230;--line:#252a37;--ink:#eeebe4;--mute:#9b9eaa;--acc:#e8cf96;--blue:#7fb8ff;--glow:rgba(232,207,150,.55)}
+   IDEA   Orion the constellation: a ring of light inside a star chart, the belt's three stars as its signature
+   PICTURE the orb with star-chart rings, constellation behind, waveform and readouts around it, briefing cards linked to it like stars
+   COLOUR near-black ground, warm ink, one hue per state (gold idle, white listening, violet thinking, teal working, orange harder, blue talking, amber needs OK, red error, slate sleeping)
+   TYPE   wordmark in Audiowide or Russo One (four chosen styles) + Inter for everything else
+   LAYOUT top bar with tabs; stage (orb, wordmark, waveform, readouts) over transcript and composer; wide screens float briefing cards either side */
+:root{color-scheme:dark;--bg:#06070a;--s1:#0d0f14;--s2:#161922;--s3:#1e2230;--line:#252a37;--ink:#eeebe4;--mute:#9b9eaa;--acc:#e8cf96;--st:232,207,150;--glow:rgba(232,207,150,.55);--sh:300px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) 0 env(safe-area-inset-left,0)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,3vw);border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:5}
 .mark{display:flex;align-items:center;gap:10px}
+.mark i{width:12px;height:12px;border-radius:50%;border:2px solid rgb(var(--st));box-shadow:0 0 10px rgb(var(--st));transition:all .6s}
 .wms{height:26px;width:109px;filter:drop-shadow(0 0 6px var(--glow))}
-.wmb{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);height:clamp(34px,13%,64px);aspect-ratio:4.2;width:auto;max-width:86%;filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 14px var(--glow));transition:filter .6s}
-.mark i{width:12px;height:12px;border-radius:50%;border:2px solid var(--acc);box-shadow:0 0 10px var(--acc)}
 .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:3px}
 .tabs button{white-space:nowrap;border:0;background:none;padding:8px 14px;border-radius:9px;font-size:14px;color:var(--mute);min-height:36px}
 .tabs button.on{background:var(--s3);color:var(--ink)}
@@ -32,28 +33,89 @@ main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none}
 .view.on{display:flex}
 #v-chat{flex-direction:column;align-items:center}
-.stage{position:relative;width:100%;flex:0 0 clamp(250px,50%,500px)}
-.stage canvas,.fl canvas{position:absolute;inset:0;width:100%;height:100%}
-.status{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:14px;color:var(--mute);transition:color .4s}
-.convo{flex:1;min-height:0;width:100%;max-width:720px;overflow-y:auto;padding:8px 16px 4px;scroll-behavior:smooth}
+.stage{position:relative;width:100%;flex:0 0 clamp(270px,52%,520px)}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+.wmb{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);height:clamp(30px,11%,56px);aspect-ratio:4.2;width:auto;max-width:80%;filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 14px var(--glow));transition:filter .6s,opacity .6s}
+.wmb.boot{animation:flick 1.4s steps(1) both}
+@keyframes flick{0%{opacity:0}20%{opacity:.7}26%{opacity:.1}38%{opacity:.9}44%{opacity:.3}56%,100%{opacity:1}}
+body.asleep .wmb{opacity:.35}
+.wave{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(460px,76%);height:30px}
+.status{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:14px;color:var(--mute);transition:color .4s}
+.ro{position:absolute;top:10px;font-size:13px;line-height:1.35;color:var(--mute);font-variant-numeric:tabular-nums;pointer-events:none}
+.ro b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+.ro.l{left:max(16px,3vw)}
+.ro.r{right:max(16px,3vw);text-align:right;pointer-events:auto}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5fd39a;margin-right:6px;vertical-align:1px}
+.dot.off{background:#ff6262}
+.tools{display:flex;gap:6px;justify-content:flex-end;margin-bottom:6px}
+.tb{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:rgba(13,15,20,.7);display:grid;place-items:center;color:var(--mute)}
+.tb:hover,.tb.on{color:var(--ink);border-color:#3a4052}
+.tb svg{width:18px;height:18px}
+/* briefing cards */
+.panels{display:none}
+.panels.open{display:flex}
+.pn{background:rgba(13,15,20,.88);border:1px solid var(--line);border-radius:14px;padding:12px 14px;position:relative;animation:pnIn .55s cubic-bezier(.2,.8,.2,1) both}
+.pn::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--st),.9),transparent);background-size:200% 100%;animation:glint 2.4s ease-out both}
+.pn:nth-child(2){animation-delay:.12s}
+@keyframes pnIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes glint{from{background-position:100% 0}to{background-position:-100% 0}}
+.pn h3{margin:0 0 6px;font-size:13px;font-weight:600;color:rgb(var(--st));transition:color .6s}
+.pn .big{font-size:30px;line-height:1.05;font-weight:500;letter-spacing:-.02em}
+.pn p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.pn ul{margin:0;padding:0;list-style:none;font-size:14px}
+.pn li{padding:3px 0;display:flex;gap:10px}
+.pn li b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px}
+.pn .tk li::before{content:"";width:12px;height:12px;margin-top:4px;flex:none;border:1.5px solid var(--mute);border-radius:4px}
+@media(min-width:1240px){
+  .panels.open{position:absolute;top:0;left:0;right:0;justify-content:space-between;align-items:flex-start;padding:150px max(24px,3vw) 0;pointer-events:none;z-index:2}
+  .col{display:grid;gap:12px;width:230px}
+  .pn{pointer-events:auto}
+}
+@media(max-width:1239px){
+  .panels.open{gap:10px;overflow-x:auto;width:100%;max-width:720px;padding:2px 16px 8px;flex:none;scrollbar-width:none}
+  .col{display:contents}
+  .pn{flex:0 0 210px}
+}
+/* conversation */
+.convo{flex:1;min-height:0;width:100%;max-width:720px;overflow-y:auto;padding:8px 16px 4px}
 .note{font-size:13px;color:var(--mute);text-align:center;margin:0 0 14px}
 .msg{margin:0 0 14px;max-width:88%}
 .msg.me{margin-left:auto;background:var(--s2);border:1px solid var(--line);padding:9px 14px;border-radius:16px 16px 4px 16px;width:fit-content}
-.msg.or{padding-left:14px;border-left:2px solid color-mix(in srgb,var(--acc) 60%,transparent)}
+.msg.or{padding-left:14px;border-left:2px solid rgba(var(--st),.6);transition:border-color .6s}
 .msg.or b{display:block;font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
 .msg.or p{margin:0;animation:fade .35s ease}
+.msg.or em{font-style:normal;font-size:13px;color:var(--mute);margin-left:6px}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.steps{margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s1);font-size:14px;max-width:88%}
+.steps div{display:flex;align-items:center;gap:10px;padding:3px 0;color:var(--mute)}
+.steps div.now{color:var(--ink)}
+.steps div.done{color:var(--mute)}
+.steps i{width:14px;height:14px;flex:none;border-radius:50%;border:1.5px solid #3a4052}
+.steps .now i{border-color:rgb(var(--st));border-top-color:transparent;animation:spin .8s linear infinite}
+.steps .done i{border-color:rgb(var(--st));background:rgb(var(--st));box-shadow:inset 0 0 0 3px var(--s1)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ask{margin:0 0 14px;padding:12px 14px;border:1px solid rgba(255,204,92,.55);border-radius:12px;background:rgba(255,204,92,.06);max-width:88%}
+.ask b{display:block;font-weight:600;color:#ffd77a;font-size:14px;margin-bottom:2px}
+.ask p{margin:0 0 10px}
+.ask .row2{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:9px 14px;min-height:40px;font-size:14px}
+.btn.pri{background:#ffd77a;border-color:#ffd77a;color:#1b1406;font-weight:600}
+.btn.warn{color:#ff9b8f}
+.ask .res{font-size:14px;color:var(--mute)}
 .dock{width:100%;max-width:720px;padding:6px 16px calc(12px + env(safe-area-inset-bottom,0px))}
 .sugg{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .sugg button{flex:none;border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:7px 13px;font-size:14px;color:var(--mute);min-height:36px}
 .sugg button:hover{color:var(--ink);border-color:#3a4052}
 .comp{display:flex;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:6px}
 .comp:focus-within{border-color:#4a5060}
-.comp input{flex:1;background:none;border:0;outline:0;padding:8px 8px;font-size:16px}
+.comp input{flex:1;background:none;border:0;outline:0;padding:8px;font-size:16px}
 .ib{width:44px;height:44px;flex:none;border-radius:12px;border:0;background:var(--s3);display:grid;place-items:center;color:var(--ink)}
-.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .ib.go{background:var(--acc);color:#16120a}
+.ib.go.stop{background:#fff;color:#111}
 .ib.live{background:#fff;color:#111;box-shadow:0 0 0 4px rgba(255,255,255,.15)}
+.mode{flex:none;height:44px;border-radius:12px;border:1px solid var(--line);background:none;padding:0 12px;font-size:13px;color:var(--mute);white-space:nowrap}
+.mode:hover{color:var(--ink)}
 .hint{font-size:13px;color:var(--mute);text-align:center;min-height:20px;margin:6px 0 0}
 /* desktop scene */
 #v-desk{flex-direction:column;background:radial-gradient(120% 90% at 20% 0%,#2a3550,transparent 60%),radial-gradient(100% 80% at 100% 100%,#3b2c3e,transparent 60%),#12151d}
@@ -73,17 +135,19 @@ main{flex:1;min-height:0;position:relative}
 .doc ul{padding-left:20px;margin:0}
 .fl{position:absolute;z-index:3}
 .orbbtn{position:relative;display:block;border:0;background:none;padding:0;border-radius:50%}
+.orbbtn canvas{position:absolute;inset:0;width:100%;height:100%}
 .chip{position:absolute;white-space:nowrap;font-size:13px;padding:6px 11px;border-radius:999px;background:rgba(12,14,20,.88);border:1px solid var(--line);color:var(--ink);top:50%;transform:translateY(-50%);pointer-events:none;opacity:0;transition:opacity .3s}
 .chip.show{opacity:1}
 .bub{position:absolute;width:min(320px,calc(100vw - 40px));background:rgba(12,14,20,.94);border:1px solid var(--line);border-radius:16px;padding:14px;backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.5);display:none}
 .bub.open{display:block;animation:fade .25s ease}
-.bub p{margin:0 0 10px;font-size:15px}
-.bub b{font-size:13px;color:var(--acc);font-weight:600;display:block;margin-bottom:2px}
+.bub>p{margin:0 0 10px;font-size:15px}
+.bub>b{font-size:13px;color:var(--acc);font-weight:600;display:block;margin-bottom:2px}
 .bub .comp{border-radius:12px;padding:4px}
 .bub .ib{width:38px;height:38px}
+.bub .row2{display:flex;gap:8px;margin:0 0 10px}
 /* settings */
 #v-ctrl{overflow-y:auto;justify-content:center}
-.set{width:100%;max-width:680px;padding:20px 16px 40px}
+.set{width:100%;max-width:720px;padding:20px 16px 40px}
 .set h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:6px 0 4px;font-weight:600}
 .set>p{color:var(--mute);margin:0 0 22px}
 .grp{margin:0 0 22px}
@@ -101,17 +165,24 @@ main{flex:1;min-height:0;position:relative}
 .sw[aria-checked=true]{background:var(--acc)}
 .sw[aria-checked=true]::after{transform:translateX(20px)}
 .seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;margin:12px 16px 0}
-.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;min-height:40px;color:var(--mute);font-size:15px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;min-height:40px;color:var(--mute);font-size:15px}
 .seg button.on{background:var(--s3);color:var(--ink)}
 .bd{color:var(--mute);font-size:14px;margin:10px 16px 14px}
 .txt{width:150px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px}
 select.txt{width:auto}
 input[type=range]{width:150px;accent-color:var(--acc)}
 .val{width:40px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
-.btn{border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:9px 14px;min-height:40px;font-size:14px}
-.btn.warn{color:#ff9b8f}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:12px}
+.op{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px;position:relative}
+.op.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.op .pv{height:44px;width:100%;display:block}
+.op svg.pv{filter:drop-shadow(0 0 6px rgba(232,207,150,.4))}
+.op div{font-weight:500;font-size:15px}
+.op small{color:var(--mute);font-size:13px;line-height:1.35}
+.op .play{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--s2);display:grid;place-items:center}
+.op .play svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.evs{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
 .devlink{display:block;margin:8px auto 0;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px}
-/* developer drawer */
 #dev{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,12,17,.97);border-top:1px solid var(--line);padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s;max-height:60%;overflow:auto}
 #dev.open{transform:none}
 #dev .hd{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 8px;font-weight:600}
@@ -124,21 +195,24 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   .wms{height:20px;width:84px}
   .mark i{display:none}
   .tabs button{padding:8px 10px;font-size:13px}
-  .stage{flex-basis:clamp(240px,44%,360px)}
+  .stage{flex-basis:clamp(260px,46%,380px)}
+  .ro.l b{font-size:14px}
   .row{flex-wrap:wrap}
   input[type=range]{width:120px}
+  .mode{padding:0 9px}
 }
-@media(prefers-reduced-motion:reduce){.msg.or p,.bub.open{animation:none}}
+@media(prefers-reduced-motion:reduce){.msg.or p,.bub.open,.pn,.pn::before,.wmb.boot{animation:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff2d4"/><stop offset=".56" stop-color="#d6ac5e"/><stop offset="1" stop-color="#f8e6ba"/></linearGradient>
-  <mask id="wcut" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><rect y="55" width="420" height="1.8" fill="#000"/><rect y="62" width="420" height="2.6" fill="#000"/><rect y="70" width="420" height="3.4" fill="#000"/></mask>
-  <symbol id="wm" viewBox="0 0 420 100"><g mask="url(#wcut)"><text x="222" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="Audiowide,Inter,sans-serif" font-size="84" fill="url(#wg)" transform="skewX(-10)">ORION</text></g></symbol>
+  <linearGradient id="wgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#b8863a"/><stop offset=".75" stop-color="#e9c77e"/><stop offset="1" stop-color="#fff1cf"/></linearGradient>
+  <linearGradient id="wgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4f0ff"/><stop offset="1" stop-color="#8fbaff"/></linearGradient>
+  <mask id="mS" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><rect y="56" width="420" height="1.8" fill="#000"/><rect y="62.5" width="420" height="2.6" fill="#000"/><rect y="70" width="420" height="3.4" fill="#000"/></mask>
+  <mask id="mL" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><polygon points="0,70 420,52 420,56 0,74" fill="#000"/></mask>
 </defs></svg>
 <header class="top">
-  <div class="mark"><i></i><svg class="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"><use href="#wm" width="420" height="100"/></svg></div>
+  <div class="mark"><i></i><svg class="wms" id="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg></div>
   <nav class="tabs" id="tabs">
     <button data-v="assistant" class="on">Assistant</button>
     <button data-v="desktop">Desktop</button>
@@ -147,14 +221,38 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 </header>
 <main>
   <section class="view on" id="v-chat">
-    <div class="stage"><canvas id="cv"></canvas><svg class="wmb" viewBox="0 0 420 100" role="img" aria-label="Orion"><use href="#wm" width="420" height="100"/></svg><div class="status" id="status">Listening for “Orion”</div></div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Orion. Tap to stop or wake"></canvas>
+      <div class="ro l"><b id="rTime"></b><span id="rDate"></span></div>
+      <div class="ro r">
+        <div class="tools">
+          <button class="tb" id="brief" aria-label="Briefing" title="Briefing"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+          <button class="tb" id="sleep" aria-label="Sleep" title="Sleep, microphone off"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+        </div>
+        <span id="rBrain"></span><br><span id="rNet"></span>
+      </div>
+      <svg class="wmb" id="wmb" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg>
+      <canvas class="wave" id="wave"></canvas>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="panels" id="panels">
+      <div class="col">
+        <article class="pn"><h3>Weather</h3><div class="big">12°</div><p>Clear, light wind. Low of 6° tonight.</p></article>
+        <article class="pn"><h3>Next up</h3><ul><li><b>2:00</b>Design review</li><li><b>3:30</b>Call with Sam</li><li><b>5:00</b>Q1 notes due</li></ul></article>
+      </div>
+      <div class="col">
+        <article class="pn"><h3>Tasks</h3><ul class="tk"><li>Finish the Q1 notes</li><li>Reply to the vendor</li><li>Book the review</li></ul></article>
+        <article class="pn"><h3>Inbox</h3><div class="big">3</div><p>Unread, one from Sam marked important.</p></article>
+      </div>
+    </div>
     <div class="convo" id="convo"></div>
     <div class="dock">
-      <div class="sugg" id="sugg"><button>Summarise my notes</button><button>Plan tomorrow</button><button>What can you do?</button></div>
+      <div class="sugg" id="sugg"><button>What's my day look like?</button><button>Research a new laptop</button><button>Email Sam the Q1 notes</button><button>What can you do?</button></div>
       <form class="comp" id="form">
-        <button type="button" class="ib" id="mic" aria-label="Talk to Orion"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button type="button" class="ib" id="mic" aria-label="Talk to Orion"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button type="button" class="mode" id="mode" title="Answer depth"></button>
         <input id="q" autocomplete="off" placeholder="Ask Orion anything" aria-label="Message">
-        <button class="ib go" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="ib go" id="go" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
       <p class="hint" id="hint"></p>
     </div>
@@ -162,7 +260,7 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 
   <section class="view" id="v-desk">
     <div class="menubar"><span>Notes</span><span>File</span><span>Edit</span><span>View</span><span class="r" id="clock"></span></div>
-    <div class="desk" id="desk">
+    <div class="desk">
       <div class="win">
         <div class="wt"><i></i><i></i><i></i><span>Q1 planning — Notes</span></div>
         <div class="doc">
@@ -181,7 +279,8 @@ input[type=range]{width:150px;accent-color:var(--acc)}
         <div class="chip" id="chip"></div>
         <div class="bub" id="bub">
           <b>Orion</b><p id="bubtx">Hi. What do you need?</p>
-          <form class="comp" id="bform"><input id="bq" autocomplete="off" placeholder="Ask about this note" aria-label="Message"><button class="ib go" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+          <div class="row2" id="bask" hidden><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>
+          <form class="comp" id="bform"><input id="bq" autocomplete="off" placeholder="Ask about this note" aria-label="Message"><button class="ib go" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
         </div>
       </div>
     </div>
@@ -190,14 +289,27 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   <section class="view" id="v-ctrl">
     <div class="set">
       <h1>Settings</h1>
-      <p>How Orion thinks, listens and shows up on your screen.</p>
+      <p>How Orion thinks, answers, sounds and shows up on your screen.</p>
       <div class="grp"><h2>Brain</h2><div class="card">
         <div class="seg" id="brain"><button data-b="local">Local</button><button data-b="hybrid">Hybrid</button><button data-b="cloud">Cloud</button></div>
         <p class="bd" id="bdesc"></p></div></div>
+      <div class="grp"><h2>How Orion answers</h2><div class="card">
+        <div class="seg" id="depth"><button data-d="quick">Quick response</button><button data-d="delve">Delve deeper</button><button data-d="deep">Deep exploration</button></div>
+        <p class="bd" id="ddesc"></p>
+        <div class="row"><div class="tx"><div>Tone</div><small id="tdesc"></small></div><select class="txt" id="tone" aria-label="Tone"><option value="calm">Calm</option><option value="bright">Bright</option><option value="precise">Precise</option></select></div>
+        <div class="row"><div class="tx"><div>What Orion calls you</div><small>Used in greetings. Leave blank for none</small></div><input class="txt" id="callme" placeholder="Your name" aria-label="What Orion calls you"></div>
+      </div></div>
       <div class="grp"><h2>Voice</h2><div class="card">
         <div class="row"><div class="tx"><div>Wake word</div><small>Say it to wake Orion from idle</small></div><input class="txt" id="wake" aria-label="Wake word"></div>
         <div class="row"><div class="tx"><div>Listen when idle</div><small>Keep listening for the wake word in the background</small></div><button class="sw" role="switch" data-p="listen" aria-label="Listen when idle"></button></div>
         <div class="row"><div class="tx"><div>Speak replies</div><small>Read answers aloud as well as showing them</small></div><button class="sw" role="switch" data-p="speak" aria-label="Speak replies"></button></div>
+      </div></div>
+      <div class="grp"><h2>Wordmark</h2><div class="card"><div class="opts" id="wmopts"></div></div></div>
+      <div class="grp"><h2>Waveform</h2><div class="card"><div class="opts" id="wvopts"></div></div></div>
+      <div class="grp"><h2>Sounds</h2><div class="card">
+        <div class="opts" id="sdopts"></div>
+        <div class="evs" id="evs"></div>
+        <div class="row"><div class="tx"><div>Volume</div></div><input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume"><span class="val" id="volv"></span></div>
       </div></div>
       <div class="grp"><h2>Floating O</h2><div class="card">
         <div class="row"><div class="tx"><div>Size</div></div><input type="range" id="wsize" min="28" max="72" step="1" aria-label="Size"><span class="val" id="wsizev"></span></div>
@@ -219,170 +331,312 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   <div class="bx">
     <div class="st" id="dst"></div>
     <div id="dsl"></div>
-    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="copy">Copy settings</button><button class="btn" id="reset">Reset look</button></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="boot">Replay boot</button><button class="btn" id="offl">Simulate offline</button><button class="btn" id="copy">Copy settings</button><button class="btn" id="reset">Reset look</button></div>
   </div>
 </aside>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",wake:"Orion",listen:true,speak:true,wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,wm:"A",wave:"bars",sound:"chimes",vol:.6,
+  wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
-let P=structuredClone(DEF);
-try{const s=JSON.parse(localStorage.getItem("orion.v2")||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
-const save=()=>{try{localStorage.setItem("orion.v2",JSON.stringify(P));if(P.hist)localStorage.setItem("orion.msgs",JSON.stringify(msgs));else localStorage.removeItem("orion.msgs")}catch(e){}};
+let P=structuredClone(DEF),msgs=[];
+try{const s=JSON.parse(localStorage.getItem("orion.v3")||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem("orion.v3",JSON.stringify(P));if(P.hist)localStorage.setItem("orion.msgs3",JSON.stringify(msgs));else localStorage.removeItem("orion.msgs3")}catch(e){}};
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let offline=false;
 
-/* states */
+/* ---------- sounds (synthesised, no files) ---------- */
+let AC=null,FX=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();const d=AC.createDelay(),fb=AC.createGain(),lp=AC.createBiquadFilter(),wet=AC.createGain();d.delayTime.value=.19;fb.gain.value=.38;lp.type="lowpass";lp.frequency.value=3200;wet.gain.value=.32;d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(AC.destination);FX=d}catch(e){AC=null}}
+  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+addEventListener("pointerdown",()=>ac(),{once:true});
+function voice(f,t0,dur,o){const a=AC,g=a.createGain(),v=(o.v||.2)*P.vol;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+(o.att||.005));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  let src;if(o.fm){src=a.createOscillator();const m=a.createOscillator(),mg=a.createGain();m.frequency.value=f*o.fm;mg.gain.setValueAtTime(f*2.2,t0);mg.gain.exponentialRampToValueAtTime(1,t0+dur);m.connect(mg);mg.connect(src.frequency);m.start(t0);m.stop(t0+dur)}else src=a.createOscillator();
+  src.type=o.type||"sine";src.frequency.value=f;let n=src;if(o.lp){const l=a.createBiquadFilter();l.type="lowpass";l.frequency.value=o.lp;src.connect(l);n=l}
+  n.connect(g);g.connect(a.destination);if(o.fx&&FX)g.connect(FX);src.start(t0);src.stop(t0+dur+.05)}
+const EV={wake:[0,7,12],listen:[12],done:[7,12],confirm:[5,9,5],error:[3,0],sleep:[12,7,0]};
+const SOUNDS={
+  chimes:{n:"Soft chimes",d:"Gentle bell tones with a soft tail",base:784,play(ev,f,t){EV[ev].forEach((s,i)=>{const fr=f(s),tt=t+i*.13;voice(fr,tt,1.3,{v:.16});voice(fr*2.76,tt,.5,{v:.03})})}},
+  spangly:{n:"Spangly chords",d:"A quick sparkling arpeggio with shimmer",base:659,play(ev,f,t){const ex=ev==="error"||ev==="sleep"?[]:[4,11,14];[...EV[ev],...ex].forEach((s,i)=>{const tt=t+i*.055;voice(f(s),tt,.9,{type:"triangle",v:.09,fx:1});voice(f(s+24),tt+.02,.25,{v:.03,fx:1})})}},
+  glass:{n:"Glass",d:"Clear, bright and a little crystalline",base:1046,play(ev,f,t){EV[ev].forEach((s,i)=>voice(f(s),t+i*.1,.8,{fm:3.5,v:.08,fx:1}))}},
+  pad:{n:"Warm pad",d:"Soft swells, the calmest option",base:262,play(ev,f,t){EV[ev].forEach(s=>voice(f(s),t,1.6,{type:"sawtooth",lp:900,att:.25,v:.05}))}},
+  minimal:{n:"Minimal",d:"Tiny blips, barely there",base:1318,play(ev,f,t){EV[ev].slice(0,2).forEach((s,i)=>voice(f(s),t+i*.07,.06,{type:"square",lp:2400,v:.04}))}},
+  off:{n:"Off",d:"No sounds",play(){}}
+};
+function sfx(ev,set){const k=set||P.sound,S=SOUNDS[k];if(!S||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;S.play(ev,s=>S.base*2**(s/12),a.currentTime+.02)}
+
+/* ---------- states ---------- */
 const ST={
   idle:{n:"Idle",c:[232,207,150],spin:.15,lab:()=>`Say “${P.wake||"Orion"}” to wake me`},
   listening:{n:"Listening",c:[255,246,226],spin:.4,lab:()=>"Listening…"},
   thinking:{n:"Thinking",c:[170,146,255],spin:1.4,lab:()=>"Thinking…"},
   working:{n:"Working",c:[96,214,214],spin:1.8,lab:()=>"Working…"},
   harder:{n:"Working harder",c:[255,150,80],spin:3.2,lab:()=>"Working harder…"},
-  talking:{n:"Talking",c:[120,182,255],spin:.5,lab:()=>"Talking"}
+  talking:{n:"Talking",c:[120,182,255],spin:.5,lab:()=>"Talking"},
+  confirm:{n:"Needs your OK",c:[255,204,92],spin:.3,lab:()=>"Needs your OK"},
+  error:{n:"Error",c:[255,98,98],spin:.08,lab:()=>"Can't reach the model"},
+  sleeping:{n:"Sleeping",c:[130,140,170],spin:.05,lab:()=>"Sleeping. Microphone off"}
 };
-let S="idle",ext=null;
-const cur={c:[...ST.idle.c],spin:.15,amp:0,think:0,listen:0,work:0};
-function setState(s){s={speaking:"talking","working harder":"harder",working_harder:"harder"}[s]||s;if(!ST[s])return;S=s;$("status").textContent=ST[s].lab();
-  const k=ST[s].c;$("status").style.color=s==="idle"?"":`rgb(${k})`;document.documentElement.style.setProperty("--glow",`rgba(${k},.55)`);
-  document.querySelectorAll("#dst button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
-  const ch=$("chip");ch.textContent=ST[s].lab();ch.classList.toggle("show",s!=="idle")}
+let S="idle",ext=null,statusOverride=null,busy=false,run=0;
+const cur={c:[...ST.idle.c],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1};
+function setState(s){s={speaking:"talking","working harder":"harder",working_harder:"harder",asleep:"sleeping"}[s]||s;if(!ST[s])return;const was=S;S=s;
+  const k=ST[s].c;$("status").textContent=statusOverride||ST[s].lab();$("status").style.color=s==="idle"?"":`rgb(${k})`;
+  const r=document.documentElement.style;r.setProperty("--glow",`rgba(${k},${s==="sleeping"?.25:.55})`);r.setProperty("--st",k.join(","));
+  document.body.classList.toggle("asleep",s==="sleeping");
+  document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
+  const ch=$("chip");ch.textContent=ST[s].lab();ch.classList.toggle("show",s!=="idle");
+  $("sleep").classList.toggle("on",s==="sleeping");$("mic").disabled=s==="sleeping";
+  const g=$("go"),stopping=busy||s==="talking";g.classList.toggle("stop",stopping);g.innerHTML=stopping?'<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  g.setAttribute("aria-label",stopping?"Stop":"Send");
+  if(was!==s){if(s==="listening")sfx("listen");if(s==="confirm")sfx("confirm");if(s==="error")sfx("error")}}
 window.orion={setState,setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))}};
 
-/* orb drawing */
-const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k;
+/* ---------- wordmark styles ---------- */
+const WM={A:{n:"Chrome sunset",d:"Gold chrome with sunset stripes",f:"Audiowide",g:"G",m:"S",sk:-10,streak:0},
+  D:{n:"Ice streak",d:"Icy blade with one diagonal cut",f:"Russo One",g:"I",m:"L",sk:-14,streak:1},
+  F:{n:"Gold and ice",d:"Gold chrome with the ice light streak",f:"Audiowide",g:"G",m:"S",sk:-10,streak:1},
+  G:{n:"Ice sunset",d:"Icy blade with sunset stripes",f:"Russo One",g:"I",m:"S",sk:-14,streak:1}};
+const wmInner=k=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return `<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
+function applyWM(){$("wms").innerHTML=$("wmb").innerHTML=wmInner(P.wm)}
+
+/* ---------- canvases ---------- */
+function mk(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0};const fit=()=>{const d=Math.min(devicePixelRatio||1,2);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.max(1,o.W*d);cv.height=Math.max(1,o.H*d);o.ctx.setTransform(d,0,0,d,0,0)};o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
+const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
 const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
-function mk(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0};const fit=()=>{const d=Math.min(devicePixelRatio||1,2);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=o.W*d;cv.height=o.H*d;o.ctx.setTransform(d,0,0,d,0,0)};o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
-const big=mk($("cv")),mini=mk($("mini"));
-const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
+const bg=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:rnd(.3,1.1),p:rnd(0,6.28)}));
+let boot=1,bootT=0,panelsOpen=false;
+
 function orb(o,R,t,small,cf){
-  const x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=cur.c,a=cur.amp,g=P.glow;
+  const x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
+  if(!small){
+    const s=Math.min(o.W*.5,o.H*1.05),ox=cx-s*.6,oy=cy-s*.5;x.strokeStyle=rgba(c,.07*B);x.lineWidth=1;x.beginPath();
+    ORL.forEach(([i,j])=>{x.moveTo(ox+ORI[i][0]*s*1.2,oy+ORI[i][1]*s);x.lineTo(ox+ORI[j][0]*s*1.2,oy+ORI[j][1]*s)});x.stroke();
+    ORI.forEach(([u,v],i)=>{x.fillStyle=rgba([235,238,255],(.25+.2*Math.sin(t*1.3+i))*B);x.beginPath();x.arc(ox+u*s*1.2,oy+v*s,i>2&&i<6?1.8:1.4,0,6.283);x.fill()});
+    bg.forEach(b=>{x.fillStyle=`rgba(220,228,255,${(.12+.18*Math.sin(t*.9+b.p)**2)*B})`;x.beginPath();x.arc(b.x*o.W,b.y*o.H,b.r,0,6.283);x.fill()});
+    if(WM[P.wm].streak&&S!=="sleeping"){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
+  }
   const br=1+.012*Math.sin(t*1.3)+a*.03;
   x.save();x.translate(cx,cy);x.scale(br,br);
-  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g));glow.addColorStop(1,rgba(c,0));
+  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B));glow.addColorStop(1,rgba(c,0));
   x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);
   x.globalCompositeOperation="lighter";
-  const n=small?70:Math.floor(P.halo),rot=t*.25*cur.spin*P.spin,wk=cur.work;
+  if(!small&&P.hud){const ha=.32*B*cur.gm,tr=R*1.42,rot=t*.03;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
+    for(let i=0;i<120;i++){const an=rot+i/120*6.283,l=i%30===0?R*.09:i%10===0?R*.05:R*.025;x.moveTo(Math.cos(an)*tr,Math.sin(an)*tr);x.lineTo(Math.cos(an)*(tr+l),Math.sin(an)*(tr+l))}x.stroke();
+    const ar=R*1.62,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
+    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()})}
+  const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
   for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,r=R*(1.3+p.o*(.07+a*.08+wk*.05)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
     x.fillStyle=rgba(c,.55*tw);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
   if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
+  if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
   const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
   if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
   x.globalCompositeOperation="source-over";
+  const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
+  x.globalAlpha=(.35+.65*cur.gm)*fl;
   x.shadowColor=rgba(c,.9);x.shadowBlur=(small?10:34)*g*(1+a*.6);
-  x.strokeStyle=cg||rgba(c,1);x.lineWidth=R*.065;x.beginPath();
-  for(let i=0;i<=160;i++){const th=i/160*6.283,w=a*R*.045*(Math.sin(th*6+t*9)*.6+Math.sin(th*11-t*13)*.4),r=R+w;i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
-  x.closePath();x.stroke();x.shadowBlur=0;
+  x.strokeStyle=cg||rgba(c,1);x.lineWidth=R*(.065+cur.conf*.012*Math.sin(t*5));
+  if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
+  const seg=Math.max(2,Math.round(160*B));x.beginPath();
+  for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,w=a*R*.045*(Math.sin(th*6+t*9)*.6+Math.sin(th*11-t*13)*.4),r=R+w;i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
+  if(B>=1)x.closePath();x.stroke();x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
   x.globalCompositeOperation="lighter";
-  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,.45+.3*cur.think);
+  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm);
   if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
   x.beginPath();x.arc(0,0,R*.8,0,6.283);x.stroke();x.setLineDash([]);
   if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68,0,6.283);x.stroke();x.setLineDash([])}
   if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
     x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
-  const ha=t*.9*Math.max(cur.spin,.3);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=R*.03;x.lineCap="round";x.beginPath();x.arc(0,0,R,ha,ha+.4);x.stroke();x.lineCap="butt";
+  if(B>=1&&cur.gm>.5){const ha=t*.9*Math.max(cur.spin,.3);x.strokeStyle="rgba(255,255,255,.7)";x.lineWidth=R*.03;x.lineCap="round";x.beginPath();x.arc(0,0,R,ha,ha+.4);x.stroke();x.lineCap="butt"}
   x.restore();
+  if(!small&&panelsOpen&&innerWidth>=1240){const cr=o.cv.getBoundingClientRect();x.lineWidth=1;
+    document.querySelectorAll(".pn").forEach((el,i)=>{const r=el.getBoundingClientRect(),left=r.left+r.width/2<cr.left+cx,px=(left?r.right:r.left)-cr.left,py=r.top+r.height/2-cr.top;if(py<0||py>o.H)return;
+      const an=Math.atan2(py-cy,px-cx),qx=cx+Math.cos(an)*R*1.48,qy=cy+Math.sin(an)*R*1.48,lg=x.createLinearGradient(px,py,qx,qy);lg.addColorStop(0,rgba(c,.5));lg.addColorStop(1,rgba(c,.05));
+      x.strokeStyle=lg;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();
+      x.fillStyle=rgba([255,255,255],.85);x.beginPath();x.arc(px,py,2.2,0,6.283);x.fill();x.fillStyle=rgba(c,.8);x.beginPath();x.arc(qx,qy,1.8+Math.sin(t*2+i)*.5,0,6.283);x.fill()})}
 }
 
-/* views */
-const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};
-let V="assistant";
+/* ---------- waveform ---------- */
+const WV={bars:{n:"Mirrored bars",d:"Clean bars that open from the centre line"},silk:{n:"Silk lines",d:"Three soft lines weaving together"},stars:{n:"Star dots",d:"A row of stars that brighten with the voice"},spark:{n:"Spark burst",d:"A flat line that bursts in the middle"},spec:{n:"Spectrum",d:"Equaliser bars rising from a baseline"},off:{n:"Off",d:"No waveform"}};
+function drawWave(o,style,t,amp,c){const x=o.ctx,W=o.W,H=o.H,m=H/2;x.clearRect(0,0,W,H);if(style==="off"||!W)return;
+  const lv=.07+amp*.93,env=u=>Math.sin(Math.PI*u)**1.3,nz=(i,k)=>Math.abs(Math.sin(i*.7+t*9)*.5+Math.sin(i*1.3-t*6.3)*.3+Math.sin(i*.23+t*3.1+k)*.2);
+  if(style==="bars"){const N=Math.max(16,Math.floor(W/9)),w=W/N;x.lineCap="round";x.lineWidth=Math.max(2,w*.45);
+    for(let i=0;i<N;i++){const u=(i+.5)/N,h=Math.max(1,env(u)*nz(i,0)*lv*m*.95);x.strokeStyle=rgba(c,.35+.65*env(u));x.beginPath();x.moveTo(u*W,m-h);x.lineTo(u*W,m+h);x.stroke()}}
+  else if(style==="silk"){x.shadowColor=rgba(c,.8);x.shadowBlur=8;for(let k=0;k<3;k++){x.strokeStyle=k?rgba(c,.55-k*.15):"rgba(255,255,255,.9)";x.lineWidth=k?1.2:1.6;x.beginPath();
+    for(let i=0;i<=80;i++){const u=i/80,y=m+Math.sin(u*(6+k*2)*Math.PI+t*(3+k*1.7)+k)*env(u)*lv*m*(.9-k*.2);i?x.lineTo(u*W,y):x.moveTo(u*W,y)}x.stroke()}x.shadowBlur=0}
+  else if(style==="stars"){const N=Math.max(14,Math.floor(W/14));for(let i=0;i<N;i++){const u=(i+.5)/N,b=env(u)*nz(i,1)*lv,y=m+Math.sin(i*.8+t*4)*b*m*.5;
+    x.fillStyle=rgba(c,.25+.75*b);x.beginPath();x.arc(u*W,y,1+b*3.2,0,6.283);x.fill();if(b>.35){x.fillStyle="rgba(255,255,255,.9)";x.beginPath();x.arc(u*W,y,1,0,6.283);x.fill()}}}
+  else if(style==="spark"){x.shadowColor=rgba(c,.9);x.shadowBlur=6;x.strokeStyle="rgba(255,255,255,.9)";x.lineWidth=1.3;x.beginPath();
+    for(let i=0;i<=160;i++){const u=i/160,bu=Math.exp(-(((u-.5)/.14)**2))+.45*Math.exp(-(((u-.24)/.06)**2))+.45*Math.exp(-(((u-.76)/.06)**2)),y=m+Math.sin(i*1.9+t*17)*Math.sin(i*.37-t*5)*bu*lv*m*.95;i?x.lineTo(u*W,y):x.moveTo(u*W,y)}x.stroke();x.shadowBlur=0;
+    x.strokeStyle=rgba(c,.35);x.beginPath();x.moveTo(0,m);x.lineTo(W,m);x.stroke()}
+  else if(style==="spec"){const N=Math.max(16,Math.floor(W/10)),w=W/N;for(let i=0;i<N;i++){const h=Math.max(2,(.2+.8*nz(i,2))*lv*H*.95),lg=x.createLinearGradient(0,H-h,0,H);lg.addColorStop(0,"rgba(255,255,255,.95)");lg.addColorStop(1,rgba(c,.25));x.fillStyle=lg;x.fillRect(i*w+w*.2,H-h,w*.6,h)}}
+}
+
+/* ---------- views ---------- */
+const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
+function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
 function show(v){if(!VIEWS[v])v="assistant";V=v;for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v)}
+  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage()}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
+const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 
-/* conversation */
+/* ---------- briefing ---------- */
+function panels(o){panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o)}
+$("brief").onclick=()=>panels(!panelsOpen);
+
+/* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
-let msgs=SAMPLE;
-try{const m=JSON.parse(localStorage.getItem("orion.msgs")||"null");if(P.hist&&Array.isArray(m))msgs=m}catch(e){}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render(){$("convo").innerHTML=`<p class="note">Preview. Orion isn't connected to a model yet, so replies are samples.</p>`+
-  msgs.map(m=>m.w==="me"?`<div class="msg me">${esc(m.t)}</div>`:`<div class="msg or"><b>Orion</b><p>${esc(m.t)}</p></div>`).join("");
-  $("convo").scrollTop=1e6;const lo=[...msgs].reverse().find(m=>m.w==="or");if(lo)$("bubtx").textContent=lo.t}
-const REPLIES=[[/summar|notes/i,"Short version of your Q1 notes: ship the onboarding redesign, cut support tickets by a fifth, and hire two engineers. The open question is budget for the second hire."],
-  [/plan|tomorrow/i,"Tomorrow: deep work 9 to 11, stand-up at 11:15, the vendor call at 2, and 3 to 5 left open for the notes you keep postponing."],
-  [/can you|what do you|help/i,"Once I'm connected I'll answer questions, take notes, set reminders and look things up, by voice or by text. Right now this is a design preview."]];
-let busy=false;
-function send(text){text=text.trim();if(!text||busy)return;busy=true;
-  msgs=[...msgs,{w:"me",t:text}];render();save();
-  const deep=/research|analy|deep|compare|plan|summar/i.test(text),steps=deep?[["thinking",800],["working",900],["harder",1200]]:[["thinking",700],["working",600]];
-  let d=0;steps.forEach(([st,ms])=>{setTimeout(()=>setState(st),d);d+=ms});
-  const r=(REPLIES.find(([re])=>re.test(text))||[0,"I'm not connected to a model yet, so this is a preview of how answers will look. Connecting a real model is the next step."])[1];
-  setTimeout(()=>{setState("talking");const words=r.split(" ");let i=0;msgs=[...msgs,{w:"or",t:""}];
-    const tick=()=>{i++;msgs[msgs.length-1]={w:"or",t:words.slice(0,i).join(" ")};
-      const el=$("convo").querySelector(".msg.or:last-child p");if(el){el.textContent=msgs[msgs.length-1].t}else render();
-      $("bubtx").textContent=msgs[msgs.length-1].t;$("convo").scrollTop=1e6;
-      if(i<words.length)setTimeout(tick,85);else{busy=false;save();setTimeout(()=>{if(S==="talking")setState("idle")},500)}};
-    render();tick()},d)}
-$("form").onsubmit=e=>{e.preventDefault();send($("q").value);$("q").value=""};
+msgs=SAMPLE;
+try{const m=JSON.parse(localStorage.getItem("orion.msgs3")||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps")}catch(e){}
+function render(){$("convo").innerHTML=`<p class="note">Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples.</p>`+msgs.map(m=>{
+  if(m.w==="me")return `<div class="msg me">${esc(m.t)}</div>`;
+  if(m.w==="steps")return `<div class="steps">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
+  if(m.w==="ask")return `<div class="ask"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
+  return `<div class="msg or"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p></div>`}).join("");
+  $("convo").scrollTop=1e6;
+  const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
+const DEPTH={quick:{n:"Quick",full:"Quick response",d:"Short, direct answers straight away. Best for facts, timers and quick questions."},
+  delve:{n:"Delve",full:"Delve deeper",d:"Checks a few sources and explains the reasoning. A good everyday default."},
+  deep:{n:"Deep",full:"Deep exploration",d:"Breaks the question down, researches widely, compares options and returns a structured answer. Takes longer."}};
+const TONE={calm:"Warm and unhurried, with plain words",bright:"Upbeat and encouraging, a little more personality",precise:"Crisp and factual, no small talk"};
+const REPLIES=[
+  [/day|plate|today|schedule|briefing|weather/i,{quick:"Design review at 2:00, Sam at 3:30, Q1 notes due by 5. Clear and 12° outside.",delve:"Your afternoon has three fixed points: the design review at 2:00, a call with Sam at 3:30 and the Q1 notes due by 5. It's clear and 12°, so a walk between the two meetings would fit. I've put the details on the briefing cards.",deep:"Here's the full picture. Fixed: design review 2:00, Sam 3:30, Q1 notes due 5:00. Open: 2:45 to 3:30 and after 4:15. The notes are the risk, so I'd use the 2:45 gap for them. Weather is clear, 12°, dropping to 6° tonight. Three unread emails, one from Sam marked important. Details are on the briefing cards."},1],
+  [/research|laptop|compare|best/i,{quick:"For most people: a 14-inch with 16 GB of memory and a recent chip. Want me to compare models?",delve:"Start with how you'll use it. For travel and writing, a light 13 to 14-inch with 16 GB of memory is the sweet spot. For video or games, go 16-inch with a stronger graphics chip. I can shortlist three in your budget.",deep:"I'd weigh four things: weight, battery, screen and performance. For mostly travel and writing, light 14-inch models win on weight and battery. For creative work, 16-inch models win on screen and power but cost more and weigh about a kilo more. Tell me your budget and I'll build a side-by-side shortlist with the trade-offs."}],
+  [/can you|what do you|help/i,{quick:"Answer questions, take notes, set reminders, look things up and handle tasks with your OK.",delve:"Once connected I'll answer questions, take notes, set reminders, look things up, work with your files and calendar, and ask before doing anything that sends, buys or deletes.",deep:"Once connected I'll work in three modes. Quick for fast answers, Delve deeper for reasoned answers, and Deep exploration for research. I can use your calendar, files and the web, and I'll always ask your OK before I send, buy or delete anything."}]];
+const DEFAULT={quick:"I'm not connected to a model yet, so this is a sample quick answer.",delve:"I'm not connected to a model yet. In Delve deeper mode I'd check a couple of sources and explain my reasoning.",deep:"I'm not connected to a model yet. In Deep exploration mode I'd break your question down, research it from several angles and come back with a structured answer and the trade-offs."};
+const STEPS={quick:[],delve:["Understanding the question","Checking your notes and calendar","Writing the answer"],deep:["Breaking the question into parts","Searching the web","Reading 4 sources","Comparing what they say","Writing it up"]};
+const later=(id,ms,f)=>setTimeout(()=>{if(id===run)f()},ms);
+function finishIdle(id){busy=false;setState(S);later(id,600,()=>{if(S==="talking")setState("idle")})}
+function speak(id,text,mode,after){setState("talking");const words=text.split(" ");let i=0;msgs=[...msgs,{w:"or",t:""}];render();
+  const tick=()=>{if(id!==run)return;i++;msgs[msgs.length-1]={w:"or",t:words.slice(0,i).join(" "),done:i>=words.length};
+    const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=msgs[msgs.length-1].t;$("bubtx").textContent=msgs[msgs.length-1].t;$("convo").scrollTop=1e6;
+    if(i<words.length)setTimeout(tick,mode==="quick"?60:80);else{sfx("done");save();if(after)after();finishIdle(id)}};tick()}
+function runSteps(id,list,done){if(!list.length)return done();const m={w:"steps",items:list,at:0};msgs=[...msgs,m];render();setState("working");
+  const step=()=>{m.at++;if(m.at>=Math.ceil(list.length/2)&&list.length>3&&S!=="harder")setState("harder");render();if(m.at<list.length)later(id,850,step);else later(id,300,()=>{msgs=msgs.filter(x=>x!==m);done()})};later(id,850,step)}
+function send(text){text=text.trim();if(!text)return;if(busy||S==="talking")stop();if(S==="sleeping")wakeUp(true);
+  const id=++run;busy=true;msgs=[...msgs,{w:"me",t:text}];render();save();setState("thinking");
+  if((offline||!navigator.onLine)&&P.brain!=="local"){later(id,700,()=>{busy=false;setState("error");msgs=[...msgs,{w:"or",t:"I can't reach the model right now. Check your connection, or switch the brain to Local in Settings."}];render();save()});return}
+  if(/send|email|delete|book|buy|post|message/i.test(text)&&!/what|can you/i.test(text)){later(id,800,()=>{busy=false;setState("confirm");msgs=[...msgs,{w:"ask",t:`Go ahead with this: “${text}”?`}];render()});return}
+  const mode=P.depth,hit=REPLIES.find(([re])=>re.test(text)),r=(hit?hit[1]:DEFAULT)[mode];
+  later(id,mode==="quick"?600:900,()=>runSteps(id,STEPS[mode],()=>speak(id,r,mode,()=>{if(hit&&hit[2])panels(true)})))}
+function answerAsk(yes){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(!a)return;a.res=yes?"Approved":"Declined";const id=++run;busy=true;render();
+  if(yes)runSteps(id,["Doing it"],()=>speak(id,"Done. This is a preview, so nothing was actually sent.","quick"));else later(id,300,()=>speak(id,"Okay, I won't.","quick"))}
+function stop(){if(!busy&&S!=="talking")return;run++;busy=false;const last=msgs[msgs.length-1];msgs=msgs.filter(m=>m.w!=="steps");if(last&&last.w==="or"&&last.done===false)last.stopped=1;render();save();setState("idle")}
+$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="talking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value=""};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
+$("cv").onclick=()=>{if(S==="sleeping")wakeUp();else if(busy||S==="talking")stop()};
 let micT=0;
 $("mic").onclick=()=>{clearTimeout(micT);if(S==="listening"){setState("idle");$("mic").classList.remove("live");$("hint").textContent="";return}
   setState("listening");$("mic").classList.add("live");$("hint").textContent="This shows the listening state. Real voice input comes in the next step.";
   micT=setTimeout(()=>{if(S==="listening")setState("idle");$("mic").classList.remove("live");$("hint").textContent=""},5000)};
+const syncMode=()=>{$("mode").textContent=DEPTH[P.depth].n;$("mode").setAttribute("aria-label","Answer depth: "+DEPTH[P.depth].full)};
+$("mode").onclick=()=>{const k=Object.keys(DEPTH);P.depth=k[(k.indexOf(P.depth)+1)%3];sync();save()};
 
-/* floating O */
+/* ---------- boot, sleep, wake ---------- */
+const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
+function runBoot(quiet){bootT=performance.now();boot=0;const w=$("wmb");w.classList.remove("boot");void w.offsetWidth;w.classList.add("boot");
+  statusOverride=quiet?null:greet();setState("idle");sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
+function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
+function wakeUp(quiet){runBoot(quiet)}
+$("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
+
+/* ---------- floating O ---------- */
 function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsize*.2);
   fl.style.cssText="";fl.style[c[0]==="b"?"bottom":"top"]=m+"px";fl.style[c[1]==="r"?"right":"left"]=m+"px";
-  $("mini").parentElement.style.width=$("mini").parentElement.style.height=s+"px";
+  $("orbbtn").style.width=$("orbbtn").style.height=s+"px";
   const ch=$("chip");ch.style.left=ch.style.right="";ch.style[c[1]==="r"?"right":"left"]=(s-4)+"px";
   const b=$("bub");b.style.cssText="";b.style[c[0]==="b"?"bottom":"top"]=(s-6)+"px";b.style[c[1]==="r"?"right":"left"]=(s*.2)+"px"}
-$("orbbtn").onclick=()=>{const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
-const clock=()=>$("clock").textContent=new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});clock();setInterval(clock,20000);
+$("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="talking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
+const clock=()=>{const d=new Date();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  $("rDate").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});const on=navigator.onLine&&!offline;
+  $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
+clock();setInterval(clock,15000);addEventListener("online",clock);addEventListener("offline",clock);
 
-/* settings */
+/* ---------- settings ---------- */
 const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Quick and private tasks stay on this machine. Heavy reasoning, long documents and live data go to the cloud.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
 const IC={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',files:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   browser:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'};
 const AB=[["calendar","Calendar","Read and add events"],["files","Files","Find and open documents on this machine"],["browser","Browser","Look things up on the web"],["home","Smart home","Lights, heating and plugs"],["code","Code","Explain, write and run code"],["mail","Email","Draft and summarise messages"],["screen","Screen reading","See what's on screen when you ask"]];
 $("abil").innerHTML=AB.map(([k,n,d])=>`<div class="row"><span class="ic"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><div class="tx"><div>${n}</div><small>${d}</small></div><button class="sw" role="switch" data-a="${k}" aria-label="${n}"></button></div>`).join("");
+$("wmopts").innerHTML=Object.entries(WM).map(([k,w])=>`<button class="op" data-wm="${k}"><svg class="pv" viewBox="0 0 420 100" aria-hidden="true">${wmInner(k)}</svg><div>${k} · ${w.n}</div><small>${w.d}</small></button>`).join("");
+$("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
+const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
+$("sdopts").innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<div class="op" data-sd="${k}" role="button" tabindex="0"><div>${s.n}</div><small>${s.d}</small>${k==="off"?"":`<button class="play" data-try="${k}" aria-label="Play ${s.n}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`}</div>`).join("");
+$("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
+  document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTH[P.depth].d;
+  $("tone").value=P.tone;$("tdesc").textContent=TONE[P.tone];$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
+  document.querySelectorAll("[data-wm]").forEach(b=>b.classList.toggle("on",b.dataset.wm===P.wm));
+  document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
+  document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
+  $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
+  $("vol").value=P.vol;$("volv").textContent=Math.round(P.vol*100)+"%";
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
-  place();if(S==="idle")setState("idle")}
+  applyWM();place();syncMode();clock();setState(S)}
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
+document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
-$("wake").oninput=e=>{P.wake=e.target.value;save();if(S==="idle")setState("idle")};
+document.querySelectorAll("[data-wm]").forEach(b=>b.onclick=()=>{P.wm=b.dataset.wm;sync();save()});
+document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
+document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
+document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.dataset.try;ac();setTimeout(()=>{sfx("wake",k);setTimeout(()=>sfx("done",k),900)},60)});
+document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
+$("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
+$("callme").oninput=e=>{P.callme=e.target.value.slice(0,40);save()};
+$("wake").oninput=e=>{P.wake=e.target.value;save();setState(S)};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
+$("vol").oninput=e=>{P.vol=+e.target.value;sync();save()};
 $("corner").onchange=e=>{P.corner=e.target.value;sync();save()};
 $("clear").onclick=()=>{msgs=[];render();save()};
 
-/* developer drawer */
+/* ---------- developer drawer ---------- */
 $("dst").innerHTML=Object.keys(ST).map(s=>`<button class="btn" data-s="${s}">${ST[s].n}</button>`).join("");
 document.querySelectorAll("#dst button").forEach(b=>b.onclick=()=>setState(b.dataset.s));
-const DS=[["glow","Glow",0,2,.05],["halo","Particles",0,900,10],["spin","Spin speed",0,3,.05],["size","Orb size",.6,1.3,.01]];
+const DS=[["glow","Glow",0,2,.05],["halo","Particles",0,900,10],["spin","Spin speed",0,3,.05],["size","Orb size",.6,1.3,.01],["hud","Chart rings",0,1,1]];
 $("dsl").innerHTML=DS.map(([k,l,a,b,s])=>`<label class="sl">${l}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}"><span class="val"></span></label>`).join("");
 document.querySelectorAll("#dsl input").forEach(i=>i.oninput=()=>{P[i.dataset.k]=+i.value;i.nextElementSibling.textContent=i.value;save()});
 const dev=o=>$("dev").classList.toggle("open",o);
 $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
-addEventListener("keydown",e=>{if(e.key==="`"&&e.target.tagName!=="INPUT"){dev(!$("dev").classList.contains("open"))}if(e.key==="Escape"){dev(false);$("bub").classList.remove("open")}});
+$("boot").onclick=()=>{dev(false);show("assistant");runBoot()};
+$("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
+addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
+  if(e.key==="Escape"){if(busy||S==="talking")stop();else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
-$("reset").onclick=()=>{["glow","halo","spin","size"].forEach(k=>P[k]=DEF[k]);sync();save()};
+$("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 
-/* loop */
+/* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 let last=performance.now();
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
+  const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S];for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tg.c[i],k);
-  cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);cur.work=lerp(cur.work,S==="working"?1:S==="harder"?2:0,k);
+  cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
+  cur.work=lerp(cur.work,S==="working"?1:S==="harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   let aT=0;if(S==="talking")aT=ext!=null?ext:Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
-  else if(S==="listening")aT=.12+.1*Math.sin(now/300);
-  else if(S==="harder")aT=.15+.1*Math.sin(now/90);
+  else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
-  if(V==="assistant")orb(big,Math.min(big.W*.28,big.H*.25)*P.size,t,false,.4);
-  if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:1;orb(mini,P.wsize*.5,t,true)}
+  if(V==="assistant"){orb(big,Math.min(big.W*.26,big.H*.22)*P.size,t,false,.38);drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,cur.c)}
+  if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
+  if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}
-render();sync();setState("idle");show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
+render();sync();show(location.hash.slice(1)||"assistant");runBoot();requestAnimationFrame(frame);
 }
 </script>
 </body>
