@@ -2,12 +2,13 @@
  * and tells the screen what to show through the ui adapter. No DOM here.
  *
  * ui adapter: {
- *   addUser(text), addOrion(text), showSteps(steps, at), clearSteps(),
+ *   addUser(text, files), addOrion(text), showSteps(steps, at), clearSteps(),
  *   askApproval(summary), settleApproval(result), speak(text, { mode, signal }) → Promise,
  *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake()
  * }
  */
 import { buildSystemPrompt, settingsNote } from "../ai/prompts.js";
+import { ATTACH_MESSAGES, historyEntry } from "./attachments.js";
 
 const ERROR_MESSAGES = {
   offline: "I can't reach the model right now. Check your connection, or switch the brain to Local in Settings.",
@@ -59,20 +60,27 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
 
   const busy = () => !!run;
 
-  async function send(text) {
+  /* files: photos and files read by platform/files.js ({ name, kind, type, data | text, thumb }). */
+  async function send(text, { files = [] } = {}) {
     text = String(text ?? "").trim();
-    if (!text) return;
+    if (!text && !files.length) return;
     if (busy() || machine.state === "speaking") stop();
     if (machine.state === "sleeping") ui.wake();
     const me = { ctl: new AbortController() };
     run = me;
     ui.setBusy(true);
     const s = getSettings(), mine = { depth: s.depth, tone: s.tone, name: s.callme };
+    if (files.length && s.brain === "local") { // on Local nothing leaves this machine
+      ui.addUser(text, files.map(historyEntry)); ui.addOrion(ATTACH_MESSAGES.local);
+      if (run === me) { run = null; ui.setBusy(false); }
+      return;
+    }
     const entry = { role: "user", content: text };
+    if (files.length) entry.files = files.map(({ name, kind, type, data, text: body }) => ({ name, kind, type, ...(data != null ? { data } : {}), ...(body != null ? { text: body } : {}) }));
     if (!system) { system = buildSystemPrompt({ ...mine, now: now() }); seen = mine; }
     else if (!sameSettings(seen, mine)) { const note = settingsNote(seen, mine); if (note) entry.note = note; seen = mine; }
     history.push(entry);
-    ui.addUser(text);
+    ui.addUser(text, files.map(historyEntry));
     machine.go("thinking");
     try {
       await converse(me);

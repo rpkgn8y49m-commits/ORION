@@ -15,8 +15,12 @@ export function toClaudeMessages(history = []) {
   const out = [];
   for (const m of history) {
     if (m.role === "user") {
-      const text = String(m.content ?? "");
-      out.push({ role: "user", content: m.note ? [{ type: "text", text }, { type: "text", text: String(m.note) }] : text });
+      const text = String(m.content ?? ""), files = (Array.isArray(m.files) ? m.files : []).map(fileBlock).filter(Boolean);
+      if (!files.length) { out.push({ role: "user", content: m.note ? [{ type: "text", text }, { type: "text", text: String(m.note) }] : text }); continue; }
+      const content = [...files];
+      if (text) content.push({ type: "text", text });
+      if (m.note) content.push({ type: "text", text: String(m.note) });
+      out.push({ role: "user", content });
     } else if (m.role === "assistant") {
       let content = Array.isArray(m.raw) && m.raw.length ? m.raw : null;
       if (!content) {
@@ -49,6 +53,18 @@ export function toClaudeMessages(history = []) {
     if (missing.length) next.content = [...missing, ...next.content];
   }
   return out;
+}
+
+/* A photo or file added to a message → a Claude content block (photos and PDFs as base64, text
+ * as a plain-text document), or null if it isn't one Orion sends. */
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+export function fileBlock(f) {
+  if (!f || typeof f !== "object") return null;
+  const title = String(f.name || "").slice(0, 200) || undefined;
+  if (f.kind === "image" && IMAGE_TYPES.has(f.type) && typeof f.data === "string") return { type: "image", source: { type: "base64", media_type: f.type, data: f.data } };
+  if (f.kind === "pdf" && typeof f.data === "string") return { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data }, ...(title ? { title } : {}) };
+  if (f.kind === "text" && typeof f.text === "string") return { type: "document", source: { type: "text", media_type: "text/plain", data: f.text }, ...(title ? { title } : {}) };
+  return null;
 }
 
 /* Orion's tool list → Claude tool definitions. */

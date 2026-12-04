@@ -56,6 +56,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Conversation pane (the O left, the conversation right; wide screens only). While Orion speaks
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
+  The paperclip beside the mic adds photos and files (core/attachments.js has the rules,
+  platform/files.js reads them); dropping or pasting a file does the same.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -110,6 +112,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   Chrome), so the audio goes there. Orion explains this and asks before the first use (Settings →
   Voice typing turns it off), and never uses it on Local. Private speech-to-text comes with the
   mini PC.
+- Photos and files you add to a message (the paperclip, drag and drop, or paste) are sent to the
+  model with that message, and stay part of that conversation for as long as it lasts, because
+  Claude needs the whole conversation each turn. Nothing else reads them. Photos are made smaller
+  first. Never on Local: Orion says that reading files needs Claude for now (private reading comes
+  with the mini PC). Saved history keeps only each file's name and, for a photo, a small
+  thumbnail, never the file; "Clear" deletes those too.
 - Keys live only in .env on the machine running the server: never in the browser, the repo,
   logs or messages. The server logs errors without message content.
 - The server listens only on this machine (127.0.0.1) and refuses requests from other sites.

@@ -42,6 +42,14 @@ export const SCHEMA = [
   { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
+  // ---- photos and files added to a message ----
+  { path: "files.maxCount", env: "ORION_PUBLIC_FILES_MAX_COUNT", type: "int", min: 1, max: 20, default: 5, doc: "Most photos and files with one message" },
+  { path: "files.maxImageBytes", env: "ORION_PUBLIC_FILES_MAX_IMAGE_BYTES", type: "int", min: 100000, default: 30000000, doc: "Largest photo you can add, in bytes (it is made smaller before sending)" },
+  { path: "files.maxPdfBytes", env: "ORION_PUBLIC_FILES_MAX_PDF_BYTES", type: "int", min: 100000, default: 10000000, doc: "Largest PDF you can add, in bytes" },
+  { path: "files.maxTextBytes", env: "ORION_PUBLIC_FILES_MAX_TEXT_BYTES", type: "int", min: 1000, default: 300000, doc: "Largest text file you can add, in bytes" },
+  { path: "files.maxImageEdgePx", env: "ORION_PUBLIC_FILES_MAX_IMAGE_EDGE_PX", type: "int", min: 200, default: 1568, doc: "Photos are sent no larger than this on the long side" },
+  { path: "files.thumbPx", env: "ORION_PUBLIC_FILES_THUMB_PX", type: "int", min: 24, default: 96, doc: "Size of the small picture kept in the conversation for a photo" },
+
   // ---- tools ----
   { path: "tools.timeoutMs", env: "ORION_PUBLIC_TOOL_TIMEOUT_MS", type: "int", min: 500, default: 20000, doc: "Give up on one tool call after this long" },
 
@@ -52,7 +60,7 @@ export const SCHEMA = [
   // ---- server-side only ----
   { path: "server.host", env: "ORION_HOST", type: "string", default: "127.0.0.1", server: true, doc: "Dev server address. 127.0.0.1 keeps it on this machine" },
   { path: "server.port", env: "ORION_PORT", type: "int", min: 1, max: 65535, default: 5173, server: true, doc: "Dev server port" },
-  { path: "server.maxBodyBytes", env: "ORION_MAX_BODY_BYTES", type: "int", min: 1024, default: 2000000, server: true, doc: "Largest conversation the server accepts from the page, in bytes" },
+  { path: "server.maxBodyBytes", env: "ORION_MAX_BODY_BYTES", type: "int", min: 1024, default: 60000000, server: true, doc: "Largest conversation the server accepts from the page, in bytes (photos and files included)" },
   { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },
   { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Your Claude Console API key. Setting it switches Orion to Claude. Leave empty to stay on the free preview" },
 ];

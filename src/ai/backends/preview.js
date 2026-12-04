@@ -59,6 +59,13 @@ export function createPreviewBackend() {
       }
 
       const text = String(last.content || "");
+      if (last.files?.length) {
+        await pause(PAUSE.start.quick);
+        const names = last.files.map((f) => f.name).join(", ");
+        yield { type: "text", text: `I can see you've added ${names}. This is a preview, so I can't read files yet. Once Claude is connected I'll be able to look at photos, PDFs and text files.` };
+        yield { type: "done" };
+        return;
+      }
       if (ACTION.test(text) && !QUESTION.test(text)) {
         await pause(PAUSE.beforeAction);
         yield { type: "tool_call", id: `send-${messages.length}`, name: "send_message", input: { text } };

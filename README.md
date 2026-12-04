@@ -39,6 +39,10 @@ typing. Settings → Layout switches to a conversation pane on the right; `\` sw
 The first time you tap the mic, Orion explains that the browser's speech
 service turns your voice into text, and asks before using it.
 
+To show Orion a photo, a PDF or a text file, tap the paperclip beside the mic, drop the file on the
+window, or paste it. The file goes to Claude with that message only; saved history keeps just its
+name and a small thumbnail. On Local, files are never sent.
+
 The key stays on that machine. The browser never sees it, and the server never logs it or what
 you say.
 

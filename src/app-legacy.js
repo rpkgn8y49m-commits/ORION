@@ -10,6 +10,8 @@ import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
+import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
+import { readFile } from "./platform/files.js";
 import { captionAt } from "./ui/caption.js";
 import { ringSegments } from "./ui/progress-ring.js";
 import { createDefaultTools } from "./tools/index.js";
@@ -338,15 +340,19 @@ const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a mo
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
 function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me");document.body.classList.toggle("has-convo",msgs.length>0);
   $("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
-  if(m.w==="me")return `<div class="msg me${o}">${esc(m.t)}</div>`;
+  if(m.w==="me")return (m.f&&m.f.length?`<div class="mfs${o}">${m.f.map(fileChip).join("")}</div>`:"")+(m.t?`<div class="msg me${o}">${esc(m.t)}</div>`:"");
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
   return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span></div>`}).join("");
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
+/* A photo or file as a small chip: its thumbnail (or its kind) and its name. */
+const FILE_LABEL={pdf:"PDF",text:"TXT",image:"IMG"};
+function fileChip(f,i){const pic=f.th&&/^data:image\/jpeg;base64,/.test(f.th)?`<img src="${f.th}" alt="">`:`<i class="fi">${FILE_LABEL[f.k]||"FILE"}</i>`;
+  return `<span class="fchip">${pic}<span>${esc(f.n||"")}</span>${i!=null&&typeof i==="number"&&f.rm?`<button type="button" data-rm="${i}" aria-label="Remove ${esc(f.n||"file")}">×</button>`:""}</span>`}
 /* What the assistant core asks the screen to do. Drawing only: no decisions here. */
 const ui={
-  addUser(t){msgs=[...msgs,{w:"me",t}];render();save()},
+  addUser(t,f=[]){msgs=[...msgs,f.length?{w:"me",t,f}:{w:"me",t}];render();save()},
   addOrion(t){msgs=[...msgs,{w:"or",t}];render();save()},
   showSteps(items,at){let m=msgs.find(x=>x.w==="steps");if(!m){m={w:"steps",items,at};msgs=[...msgs,m]}m.items=items;m.at=at;prog={n:items.length,at};
     if(LAY==="minimal"){statusOverride=items[at]||null;renderState()}render()},
@@ -373,8 +379,27 @@ const ui={
 };
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
-const send=t=>{core.send(t)},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
-$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
+/* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
+let pending=[],reading=0;
+function renderTray(){const a=$("atts");a.hidden=!pending.length&&!reading;
+  a.innerHTML=pending.map((f,i)=>fileChip({n:f.name,k:f.kind,th:f.thumb,rm:1},i)).join("")+(reading?`<span class="fchip"><i class="fi">…</i><span>Opening</span></span>`:"");
+  $("q").placeholder=pending.length?"Ask about this, or tap the mic":"Ask Orion anything"}
+$("atts").onclick=e=>{const b=e.target.closest("[data-rm]");if(!b)return;pending.splice(+b.dataset.rm,1);renderTray();if(!pending.length&&LAY==="minimal"&&!$("q").value)setTyping(false)};
+async function addFiles(list){const files=[...(list||[])];if(!files.length)return;
+  const{accept,problems}=checkFiles(files,pending.length+reading,config);reading+=accept.length;renderTray();
+  if(accept.length&&LAY==="minimal")setTyping(true);
+  for(const{file,kind}of accept){try{pending.push(await readFile(file,kind,config))}catch(e){problems.push(ATTACH_MESSAGES.unreadable(file.name||"That file"))}reading--;renderTray()}
+  if(problems.length)notice(problems.join(" "));if(LAY==="minimal"&&pending.length)$("q").focus()}
+$("att").onclick=()=>$("file").click();
+$("file").onchange=()=>{addFiles($("file").files);$("file").value=""};
+let dragN=0;const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes("Files");
+addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;document.body.classList.add("dropping")});
+addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
+addEventListener("dragleave",e=>{if(!hasFiles(e))return;if(--dragN<=0){dragN=0;document.body.classList.remove("dropping")}});
+addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;document.body.classList.remove("dropping");if(V!=="assistant")show("assistant");addFiles(e.dataTransfer.files)});
+addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
+const send=t=>{const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
+$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
@@ -398,7 +423,7 @@ const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
 const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus()};
 $("kbd").onclick=()=>setTyping(true);
-$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
+$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!pending.length&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
 /* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
 function micPress(){
   if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return "finish"}

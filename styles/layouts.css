@@ -23,17 +23,17 @@ body.lay-minimal .dock{display:flex;flex-direction:column;align-items:center;max
 body.lay-minimal .sugg{flex-wrap:wrap;justify-content:center;overflow:visible}
 body.lay-minimal .comp{background:none;border:0;padding:0;gap:14px;justify-content:center}
 body.lay-minimal:not(.typing) .comp :is(#q,#mode,#go){display:none}
-body.lay-minimal .kbd{display:grid;width:44px;height:44px;border-radius:50%;background:var(--s1);border:1px solid var(--line);color:var(--mute)}
+body.lay-minimal :is(.kbd,.att){display:grid;width:44px;height:44px;border-radius:50%;background:var(--s1);border:1px solid var(--line);color:var(--mute)}
 body.lay-minimal.typing .kbd{display:none}
 body.lay-minimal #mic{width:68px;height:68px;border-radius:50%;background:var(--s1);border:1px solid rgba(var(--st),.55);box-shadow:0 0 24px rgba(var(--st),.25);touch-action:none;-webkit-user-select:none;user-select:none}
 body.lay-minimal #mic .i{width:26px;height:26px}
 body.lay-minimal #mic.live{background:#fff;color:#111;box-shadow:0 0 0 6px rgba(255,255,255,.14),0 0 30px rgba(var(--st),.4)}
 body.lay-minimal.typing .comp{background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:6px;width:100%}
 body.lay-minimal.typing #mic{width:44px;height:44px;box-shadow:none}
-/* the conversation button: a round icon on the other side of the mic, so the three sit evenly */
+body.lay-minimal.typing .att{width:44px;height:44px;border:0;background:none}
+/* the paperclip and the keyboard sit either side of the mic; the conversation button beyond the paperclip */
 body.lay-minimal.has-convo .hbtn{display:flex}
-body.lay-minimal.has-convo:not(.typing) .comp{padding-left:58px}
-body.lay-minimal .hbtn{position:absolute;z-index:3;left:calc(50% - 92px);bottom:calc(50px + env(safe-area-inset-bottom,0px));width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%;
+body.lay-minimal .hbtn{position:absolute;z-index:3;left:calc(50% - 150px);bottom:calc(50px + env(safe-area-inset-bottom,0px));width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%;
   border:1px solid var(--line);background:var(--s1);color:var(--mute);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.lay-minimal .hbtn span{display:none}
 body.lay-minimal .hbtn .i{width:18px;height:18px}
@@ -48,6 +48,7 @@ body.lay-minimal.has-convo:not(.show-all) .convo{min-height:126px}
 body.lay-minimal.typing .convo,body.lay-minimal .convo:hover{opacity:1!important;transition:opacity .3s}
 body.lay-minimal:not(.show-all) .convo .old{display:none}
 body.lay-minimal:not(.show-all) .convo .msg{max-width:none;margin:0 auto 6px}
+body.lay-minimal:not(.show-all) .convo .mfs{justify-content:center}
 body.lay-minimal:not(.show-all) .convo .msg.me{background:none;border:0;padding:0;border-radius:0;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 body.lay-minimal:not(.show-all) .convo .msg.or{border:0;padding:0}
 body.lay-minimal:not(.show-all) .convo .msg.or b{display:none}

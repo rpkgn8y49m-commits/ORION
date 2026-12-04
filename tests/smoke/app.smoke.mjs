@@ -175,6 +175,34 @@ try {
   await d.click("#mic");
   check(/On Local/.test(await d.textContent("#hint")) || /isn't available/.test(await d.textContent("#hint")), "Local never uses the browser's voice typing");
 
+  // photos and files: the paperclip adds them, they show as chips, and they go with the next message
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQWBCFFTEMLQkAR+xIgWLXeVkAAAAASUVORK5CYII=", "base64");
+  await open(d, "assistant");
+  check(await d.isVisible("#att"), "the paperclip sits beside the mic");
+  await d.setInputFiles("#file", [{ name: "garden.png", mimeType: "image/png", buffer: PNG }, { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Buy seeds") }]);
+  await d.waitForFunction(() => document.querySelectorAll("#atts .fchip").length === 2);
+  check(await d.isVisible("#atts .fchip img"), "a photo shows as a thumbnail");
+  check(await d.isVisible("#q"), "adding a file opens the message box");
+  await shot(d, "files-waiting");
+  await d.click('#atts [data-rm="1"]');
+  check((await d.locator("#atts .fchip").count()) === 1, "a file can be removed before sending");
+  await d.setInputFiles("#file", [{ name: "virus.exe", mimeType: "application/octet-stream", buffer: Buffer.from("x") }]);
+  check(/can't be read/.test(await d.textContent("#hint")), "a file Orion can't read is explained");
+  await d.fill("#q", "What's in this photo?");
+  await d.keyboard.press("Enter");
+  await d.waitForFunction(() => /I can see you've added garden.png/.test(document.querySelector("#convo").textContent), null, { timeout: 8000 });
+  check(true, "the file goes with the message (the preview says so)");
+  check(await d.isVisible("#atts") === false, "the tray empties after sending");
+  const saved = await d.evaluate(() => localStorage.getItem("orion.msgs3") || "");
+  check(saved.includes("garden.png") && !saved.includes("iVBOR"), "saved history keeps the name and a thumbnail, not the file");
+  await open(d, "assistant", { brain: "local" });
+  await d.setInputFiles("#file", [{ name: "garden.png", mimeType: "image/png", buffer: PNG }]);
+  await d.waitForFunction(() => document.querySelectorAll("#atts .fchip img").length === 1);
+  await d.fill("#q", "What's this?");
+  await d.keyboard.press("Enter");
+  await d.waitForTimeout(300);
+  check(/On Local nothing leaves this machine/.test(await d.textContent("#convo")), "on Local, files are never sent");
+
   // Minimal (the default): the O and a mic; start typing anywhere; the answer shows under the O
   await open(d, "assistant");
   check(await d.evaluate(() => document.body.classList.contains("lay-minimal")), "Minimal is the default layout");
