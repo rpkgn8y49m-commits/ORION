@@ -13,6 +13,7 @@ import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
+import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { ringSegments } from "./ui/progress-ring.js";
@@ -23,7 +24,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,layout:"minimal",speakRing:"blend",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,ownVoice:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -102,7 +103,15 @@ function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v
 if(SY){loadVoices();SY.onvoiceschanged=loadVoices}
 addEventListener("pointerdown",()=>{ac();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
 const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96]};
-function say(text,onWord,onEnd,force){if(!SY||(!P.speak&&!force))return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
+/* Your own voice (ElevenLabs, through the Orion server) when it is set up and the brain isn't Local;
+ * otherwise, or if it fails part-way, the device voice says the rest. */
+const cloudVoice=createCloudVoice({config});
+const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local";
+function say(text,onWord,onEnd,force){if(!P.speak&&!force)return false;
+  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:Math.min(1,.4+P.vol),onWord:i=>{vAmp=1;onWord(i)},onEnd,
+    onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);if(!sayDevice(text.slice(from),i=>onWord(from+i),onEnd))onEnd()}});return true}
+  return sayDevice(text,onWord,onEnd)}
+function sayDevice(text,onWord,onEnd){if(!SY)return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
   const v=voices.find(x=>x.name===$("voice").value),tv=TV[P.tone]||TV.calm;
   parts.forEach(pt=>{const u=new SpeechSynthesisUtterance(pt.trim()),base=off;let fin=false;if(v)u.voice=v;u.rate=tv[0]*P.rate;u.pitch=tv[1]*P.pitch;u.volume=Math.min(1,.4+P.vol);
     u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
@@ -393,9 +402,9 @@ const ui={
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
     if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
-    let last=0,stall=0;const guard=()=>{if(off()||ended)return;if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
+    let last=0,stall=0;const guard=()=>{if(off()||ended)return;if(cloudVoice.waiting)stall=0;else if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
     setTimeout(end,words.length*700+4000)})},
-  stopSpeaking(){if(SY)SY.cancel()},
+  stopSpeaking(){if(SY)SY.cancel();cloudVoice.cancel()},
   markStopped(){const last=msgs[msgs.length-1];if(last&&last.w==="or"&&last.done===false){last.stopped=1;render();save()}},
   showBriefing(){panels(true)},
   setBusy(b){busy=b;renderState()},
@@ -541,6 +550,7 @@ function sync(){
   document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));$("lwhen").value=P.launch.when;
   $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
+  $("ownrow").hidden=config.voice.backend!=="cloud";
   $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
   $("vol").value=P.vol;$("volv").textContent=Math.round(P.vol*100)+"%";
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});

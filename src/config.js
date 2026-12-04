@@ -42,6 +42,13 @@ export const SCHEMA = [
   { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
+  // ---- Orion's voice: the device's voices, or your own voice made with ElevenLabs (through the Orion server) ----
+  { path: "voice.backend", env: "ORION_PUBLIC_VOICE_BACKEND", type: "enum", values: ["device", "cloud"], default: "device",
+    doc: "Whose voice speaks. device = the computer's voices; cloud = your voice from ElevenLabs (set automatically when ELEVENLABS_API_KEY and ORION_ELEVENLABS_VOICE_ID are set)" },
+  { path: "voice.endpoint", env: "ORION_PUBLIC_VOICE_ENDPOINT", type: "string", default: "/api/voice", doc: "Orion server route that holds the ElevenLabs key" },
+  { path: "voice.chunkChars", env: "ORION_PUBLIC_VOICE_CHUNK_CHARS", type: "int", min: 80, max: 2500, default: 400, doc: "Longest piece of an answer sent to the voice service at once (the first piece is one sentence, so speech starts sooner)" },
+  { path: "voice.timeoutMs", env: "ORION_PUBLIC_VOICE_TIMEOUT_MS", type: "int", min: 1000, default: 15000, doc: "Give up on one piece of speech after this long, and use the device voice instead" },
+
   // ---- interrupt by talking: while Orion speaks, notice you starting to talk ----
   { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 600, doc: "First this long of each reply: learn how loud Orion itself sounds at the microphone" },
   { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 8, doc: "How much louder than Orion's own voice your voice must be, in dB" },
@@ -67,7 +74,13 @@ export const SCHEMA = [
   { path: "server.host", env: "ORION_HOST", type: "string", default: "127.0.0.1", server: true, doc: "Dev server address. 127.0.0.1 keeps it on this machine" },
   { path: "server.port", env: "ORION_PORT", type: "int", min: 1, max: 65535, default: 5173, server: true, doc: "Dev server port" },
   { path: "server.maxBodyBytes", env: "ORION_MAX_BODY_BYTES", type: "int", min: 1024, default: 60000000, server: true, doc: "Largest conversation the server accepts from the page, in bytes (photos and files included)" },
+  { path: "voice.elevenlabsVoiceId", env: "ORION_ELEVENLABS_VOICE_ID", type: "string", default: "", server: true, doc: "The Voice ID of your voice in ElevenLabs (My Voices → your voice → copy the ID)" },
+  { path: "voice.elevenlabsModel", env: "ORION_ELEVENLABS_MODEL", type: "string", default: "eleven_multilingual_v2", server: true, doc: "ElevenLabs model. eleven_multilingual_v2 sounds best; eleven_flash_v2_5 starts faster" },
+  { path: "voice.stability", env: "ORION_ELEVENLABS_STABILITY", type: "int", min: 0, max: 100, default: 50, server: true, doc: "Your voice: lower is more expressive, higher is steadier (percent)" },
+  { path: "voice.similarity", env: "ORION_ELEVENLABS_SIMILARITY", type: "int", min: 0, max: 100, default: 80, server: true, doc: "Your voice: how closely to match the recording (percent)" },
+  { path: "voice.elevenlabsBaseUrl", env: "ORION_ELEVENLABS_BASE_URL", type: "string", default: "https://api.elevenlabs.io", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
   { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },
+  { path: "secrets.elevenlabsApiKey", env: "ELEVENLABS_API_KEY", type: "string", default: "", secret: true, doc: "Your ElevenLabs API key. With ORION_ELEVENLABS_VOICE_ID it makes Orion speak in your voice" },
   { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Your Claude Console API key. Setting it switches Orion to Claude. Leave empty to stay on the free preview" },
 ];
 

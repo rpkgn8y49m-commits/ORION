@@ -11,7 +11,8 @@
  * The page is driven through window.orion (setState), a stable test hook.
  */
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { start } from "../../scripts/serve.mjs";
 import { DEFAULTS } from "../../src/config.js";
@@ -315,6 +316,45 @@ try {
   await m.click("#brief");
   await m.waitForTimeout(800);
   await shot(m, "briefing-phone");
+
+  // your voice: Orion plays the sound from the server (a stand-in for ElevenLabs here) with the caption in time,
+  // and if ElevenLabs refuses, says why and lets the computer's voice finish
+  {
+    const tone = readFileSync(fileURLToPath(new URL("../fixtures/tone.mp3", import.meta.url))).toString("base64");
+    let refuse = false, asked = 0;
+    const el = http.createServer(async (req, res) => {
+      let body = ""; for await (const c of req) body += c;
+      asked++;
+      if (refuse) { res.writeHead(401, { "content-type": "application/json" }); return res.end('{"detail":{"status":"invalid_api_key"}}'); }
+      const chars = [...JSON.parse(body).text];
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ audio_base64: tone, alignment: { characters: chars, character_start_times_seconds: chars.map((_, i) => i * 1 / chars.length), character_end_times_seconds: chars.map((_, i) => (i + 1) / chars.length) } }));
+    });
+    await new Promise((ok) => el.listen(0, "127.0.0.1", ok));
+    const vs = await start({ port: 0, quiet: true, env: { ELEVENLABS_API_KEY: "test", ORION_ELEVENLABS_VOICE_ID: "v1", ORION_ELEVENLABS_BASE_URL: `http://127.0.0.1:${el.address().port}` } });
+    try {
+      const v = await browser.newPage({ viewport: SIZES.desktop, deviceScaleFactor: 1 });
+      v.on("pageerror", (e) => errors.push(`[voice] ${e.message}`));
+      v.on("console", (msg) => { if (msg.type() === "error" && !/401/.test(msg.text())) errors.push(`[voice] console: ${msg.text()}`); });
+      await v.goto(vs.url + "?q=1#controls");
+      await v.evaluate((k) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ launch: { sound: "horizon", when: "never", last: "" } })); }, DEFAULTS.storage.settingsKey);
+      await v.reload(); await v.waitForTimeout(1500);
+      check(await v.isVisible("#ownrow"), "Settings shows the Your voice switch when it is set up");
+      await v.click("#tabs button[data-v=assistant]");
+      await v.mouse.click(5, 300); // a click first, so the browser lets the page play sound
+      await v.click("#sugg button:nth-child(4)");
+      await v.waitForFunction(() => window.orion.state === "speaking", null, { timeout: 15000 });
+      await v.waitForFunction(() => window.orion.state === "idle", null, { timeout: 30000 });
+      check(asked >= 1 && !(await v.textContent("#hint")), "the answer is spoken in your voice through the Orion server");
+      check(!(await v.textContent("#hint")), "no fallback when the voice works");
+      refuse = true;
+      await v.click('[data-ra="again"]');
+      await v.waitForFunction(() => /didn't accept the key/.test(document.querySelector("#hint").textContent), null, { timeout: 15000 });
+      check(await v.evaluate(() => window.orion.state === "speaking"), "if ElevenLabs refuses, Orion says why and the computer's voice carries on");
+      await v.click("#cv");
+      await v.close();
+    } finally { await vs.close(); await new Promise((ok) => el.close(ok)); }
+  }
 
   // development theme gallery uses the same shaders, so it must render too
   await d.goto(srv.url + "dev/theme-gallery.html?q=1#gallery");

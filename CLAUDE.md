@@ -62,6 +62,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   glows in the caption; cards beside the O show the weather, times and places it mentions
   (ui/mention-cards.js: only what was said, no lookups); the backdrop brightens gently with the voice.
   Under the latest answer: Again (core/assistant.js replay; nothing is sent) and a speed button.
+- Voice: voice/speak.js plays your voice (pieces of the answer from scripts/voice-proxy.mjs, which
+  holds the ElevenLabs key), keeping the caption in time; if it fails, the device voice finishes.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -116,6 +118,13 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   Chrome), so the audio goes there. Orion explains this and asks before the first use (Settings →
   Voice typing turns it off), and never uses it on Local. Private speech-to-text comes with the
   mini PC.
+- Your voice (Settings → Voice → Your voice, available once ELEVENLABS_API_KEY and
+  ORION_ELEVENLABS_VOICE_ID are in .env): Orion speaks in the user's own voice, which they made in
+  their ElevenLabs account from their own recording. Each answer's text goes to ElevenLabs through
+  the Orion server, in pieces, to be spoken; nothing else is sent and the text is never logged.
+  Never on Local (the computer's voice speaks instead). The recording itself never goes in the
+  repository. A voice may only be made from your own recording or with the speaker's consent.
+  Private voice on the mini PC (same recording) replaces ElevenLabs when it arrives.
 - Interrupt by talking (Settings → Voice, on by default): while Orion speaks, and only once you
   have allowed the microphone, its loudness is measured on this device to notice you starting to
   talk. No sound is recorded, kept or sent; the microphone closes when Orion stops speaking.

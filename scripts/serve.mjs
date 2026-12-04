@@ -4,7 +4,8 @@
  * Serves the project folder, /runtime-config.json with the PUBLIC config values from .env, and the
  * cloud brain route (config ai.endpoints.cloud). Server-only and secret values are read here and
  * never sent to the browser. With ANTHROPIC_API_KEY set and no ORION_PUBLIC_AI_BACKEND, the page
- * is told to use the cloud brain.
+ * is told to use the cloud brain; with ELEVENLABS_API_KEY and ORION_ELEVENLABS_VOICE_ID set, your voice
+ * (scripts/voice-proxy.mjs).
  *
  *   node scripts/serve.mjs          start on the configured host and port
  *   import { start } from it        used by the smoke tests (port 0 = any free port)
@@ -49,7 +50,9 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   const server = buildConfig(overridesFromEnv(env, { scope: "server" }), { scope: "server", onInvalid: warn });
   const publicOverrides = overridesFromEnv(env, { scope: "public" }); // never includes server-only or secret entries
   if (server.secrets.anthropicApiKey && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "cloud";
-  let ai = null; // the cloud brain handler, loaded on first use
+  if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
+  let ai = null, voice = null; // the cloud brain and voice handlers, loaded on first use
+  const loadVoice = async () => (await import("./voice-proxy.mjs")).createVoiceHandler({ config: server });
   const loadAI = async () => {
     try {
       const { createAIHandler } = await import("./ai-proxy.mjs");
@@ -69,6 +72,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
         return res.end(JSON.stringify(publicOverrides));
       }
       if (rel === server.ai.endpoints.cloud) return (ai ??= await loadAI())(req, res);
+      if (rel === server.voice.endpoint) return (voice ??= await loadVoice())(req, res);
       if (rel.endsWith("/")) rel += "index.html";
       const file = normalize(join(root, rel));
       const blocked = !file.startsWith(root + sep) || /(^|[\\/])\.(env|git)/.test(file.slice(root.length));

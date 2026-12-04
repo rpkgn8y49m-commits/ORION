@@ -54,6 +54,24 @@ To stop using Claude, do any of these:
 - set `ORION_PUBLIC_AI_BACKEND=preview` in `.env`
 - set the brain to Local in Settings; on Local nothing leaves the machine
 
+## Your voice (ElevenLabs)
+
+If you have made your voice in ElevenLabs, Orion can speak with it.
+
+1. In ElevenLabs, open **My Voices**, find your voice and copy its **Voice ID**.
+2. In ElevenLabs, open your profile → **API Keys**, and create a key.
+3. Add both to the `.env` file:
+   ```
+   ELEVENLABS_API_KEY=your key
+   ORION_ELEVENLABS_VOICE_ID=your voice ID
+   ```
+4. Check it: `npm run voice:test` says one line in your voice and saves it as `test-output/voice-test.mp3`.
+5. Restart `npm run dev`. Settings → Voice → Your voice turns it on and off.
+
+Each answer's text goes to ElevenLabs to be spoken, and counts against your ElevenLabs allowance.
+On Local, or if ElevenLabs can't be reached, the computer's voice speaks instead.
+`ORION_ELEVENLABS_MODEL=eleven_flash_v2_5` starts speaking sooner; the default sounds best.
+
 ## Check it
 
 ```bash
