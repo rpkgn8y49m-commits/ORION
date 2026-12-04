@@ -19,7 +19,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",speakRing:"sharp",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",speakRing:"natural",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -38,7 +38,7 @@ P=migrateThemeSettings(P);
 if(!LAYOUTS[P.layout])P.layout=DEF.layout;
 /* How the ring moves while Orion speaks: sharp (smooth waves, crisp line), particles (a band of light that
  * spreads with the voice) or ripples (a steady circle sending out soft rings). ?ring= overrides it. */
-const SPEAK_RINGS=["sharp","particles","ripples"],RING_URL=new URLSearchParams(location.search).get("ring");
+const SPEAK_RINGS=["natural","blend","sharp","particles","ripples"],RING_URL=new URLSearchParams(location.search).get("ring");
 if(!SPEAK_RINGS.includes(P.speakRing))P.speakRing=DEF.speakRing;
 const speakRing=()=>SPEAK_RINGS.includes(RING_URL)?RING_URL:P.speakRing;
 P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
@@ -162,8 +162,25 @@ function ring(o,R,cf,now){const x=o.ctx,cx=o.W/2,cy=o.H*cf,c=isLight()?cur.c.map
   x.save();x.globalCompositeOperation="source-over";x.lineCap="round";x.lineWidth=Math.max(2,R*.026);
   for(const g of ringSegments(prog.n,prog.at)){x.strokeStyle=rgba(c,g.state==="done"?.9:g.state==="now"?.35+.5*Math.sin(now/280)**2:.14);x.beginPath();x.arc(cx,cy,r,g.from,g.to);x.stroke()}
   x.restore()}
+/* The natural wave: waves of different sizes moving at uneven speeds, each swelling and fading on
+ * its own, plus one slow swell that travels round, so the shape never repeats. Off for reduced motion. */
+const NW=[[2,.31,.26,.9],[3,-.53,.3,1.7],[5,.97,.2,2.9],[7,-1.41,.13,4.1],[11,2.3,.07,5.3]];
+function naturalWave(th,t){let v=0;for(const[k,sp,w,ph]of NW)v+=w*(.45+.55*Math.sin(t*.43*Math.sqrt(k)+ph))*Math.sin(k*th+sp*t+ph);
+  const d=Math.atan2(Math.sin(th-t*.6),Math.cos(th-t*.6));return v+.35*Math.exp(-d*d*2.2)*Math.sin(t*2.3)}
+/* how thick the line is at each point: fuller on the crests, finer in the dips */
+const naturalWidth=(th,t,a)=>Math.max(.25,1+a*(1.1*naturalWave(th,t+.15)+.4*Math.sin(3*th-t*.8+1)));
+/* a soft ring sent out each time Orion starts speaking again after a pause (Combined) */
+const rip={list:[],low:true};
 /* While Orion speaks (a = how strongly): the extra layer for the chosen speaking ring. */
 function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
+  if(SR==="natural"||SR==="blend"){
+    if(SR==="blend"){mist(x,R,ringR,a,c,t,LC);
+      if(a<.14)rip.low=true;else if(rip.low&&a>.32&&!reduce.matches){rip.low=false;rip.list.push(t)}
+      rip.list=rip.list.filter(t0=>t-t0<1.8);x.globalCompositeOperation=LC;
+      for(const t0 of rip.list){const ph=(t-t0)/1.8;x.strokeStyle=rgba(c,.6*Math.pow(1-ph,1.5));x.lineWidth=Math.max(1,R*.022*(1-ph*.7));x.beginPath();x.arc(0,0,R*(1.03+ph*.45),0,6.283);x.stroke()}}
+    if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.45*a})`;x.lineWidth=Math.max(1,R*.008);x.beginPath();
+    for(let i=0;i<=200;i++){const th=-1.5708+i/200*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke();
+    x.globalCompositeOperation="source-over";return}
   if(SR==="sharp"){if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.5*a})`;x.lineWidth=Math.max(1,R*.009);x.beginPath();
     for(let i=0;i<=160;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke()}
   else if(SR==="particles"){x.globalCompositeOperation=LC;const n=460;
@@ -172,6 +189,16 @@ function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
       x.fillStyle=rgba(c,(.3+.6*f)*(.35+.65*a)*al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.8,R*(.005+.007*f)),0,6.283);x.fill()}}
   else{x.globalCompositeOperation=LC;for(let k=0;k<3;k++){const ph=(t*.45+k/3)%1;x.strokeStyle=rgba(c,.9*Math.pow(1-ph,1.4)*a);x.lineWidth=Math.max(1.2,R*.028*(1-ph*.6));x.beginPath();x.arc(0,0,R*(1.04+ph*.5),0,6.283);x.stroke()}}
   x.globalCompositeOperation="source-over"}
+/* Mist (Combined): a soft haze along the line and many faint specks that drift out from it and fade,
+ * spreading further when Orion speaks louder. */
+function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
+  const line=()=>{x.beginPath();for(let i=0;i<=120;i++){const th=i/120*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath()};
+  for(const[w,al]of[[.08,.14],[.18,.08],[.32,.045]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
+  const n=reduce.matches?0:900;
+  for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
+    const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
+    const al=Math.sin(Math.PI*life)*(.3+.55*f)*a;if(al<.01)continue;
+    x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
 function orb(o,R,t,small,cf){
   const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
@@ -202,15 +229,19 @@ function orb(o,R,t,small,cf){
   x.globalAlpha=(.35+.65*cur.gm)*fl;
   x.shadowColor=LT?tone().shadow:rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
   x.strokeStyle=cg||rgba(c,1);/* the ring's shape: one function, so the line and its highlight always agree */
-  const SR=small?"sharp":speakRing(),sw=SR==="sharp"?a*R*.032:SR==="particles"?a*R*.01:0;
-  const ringR=SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
+  const SR=small?"sharp":speakRing(),NAT=SR==="natural"||SR==="blend",sw=reduce.matches?0:SR==="natural"?a*R*.075:SR==="blend"?a*R*.06:SR==="sharp"?a*R*.032:SR==="particles"?a*R*.01:0;
+  const ringR=NAT?th=>R+sw*naturalWave(th,t)
+    :SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
     :SR==="particles"?th=>R+sw*(Math.sin(th*4+t*3)*.6+Math.sin(th*7-t*4)*.4):()=>R*(1+.018*a);
   if(SR==="particles")x.globalAlpha*=1-.6*a;
-  x.lineWidth=R*(.065-(SR==="sharp"?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
+  x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
   const seg=Math.max(2,Math.round(160*B));x.beginPath();
-  for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
-  if(B>=1)x.closePath();x.stroke();x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
+  if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!reduce.matches){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
+    x.fillStyle=x.strokeStyle;x.beginPath();for(let i=0;i<=N;i++){const[u,v]=pt(i,1);i?x.lineTo(u,v):x.moveTo(u,v)}x.closePath();
+    for(let i=N;i>=0;i--){const[u,v]=pt(i,-1);i===N?x.moveTo(u,v):x.lineTo(u,v)}x.closePath();x.fill("evenodd")}
+  else{for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
+  if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
   if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
   x.globalCompositeOperation=LC;
   x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm);
@@ -513,13 +544,16 @@ $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[
 
 /* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+/* without a voice, a level that rises and falls like speech: uneven syllables, in phrases with pauses */
+const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin(u*.61+1)+.75)*3));
+  const sy=.5+.5*(.5*Math.sin(u*9.1)+.3*Math.sin(u*14.3+1)+.2*Math.sin(u*5.3+2));return ph*(.25+.75*sy)};
 let last=performance.now();const orbSm={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
-  vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
+  vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.08+.92*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size,tY=big.H*L.y;
