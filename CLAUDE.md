@@ -53,7 +53,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Assistant page (styles/layouts.css, chosen in Settings → Layout; \ switches): Minimal by
   default (the O and a mic; the current exchange as a caption that fades when Orion is done;
   start typing anywhere; the conversation button or a swipe up opens every message), or
-  Conversation pane (the O left, the conversation right; wide screens only). While Orion speaks
+  Conversation pane (the O left, the conversation right; wide screens only). No state words on
+  screen: the O shows the state (colour and movement; a small mic in its centre while listening);
+  #status keeps the words for screen readers. Briefing cards on wide screens: two back, two front
+  and lower; the one under the pointer comes forward. Weather symbols in ui/weather-icons.js.
+  While Orion speaks
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   Keep listening: after answering something you said, the mic opens again until you go quiet.

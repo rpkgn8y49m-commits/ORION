@@ -10,6 +10,7 @@ import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
+import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -31,8 +32,8 @@ let P=structuredClone(DEF),msgs=[];
 /* Layout trial (?layout=orb|split|minimal): the three simpler assistant pages, until one is chosen. */
 /* Assistant page layout (styles/layouts.css): Minimal by default, or the conversation in a pane on
  * the right (Split, wide screens only). ?layout= overrides it for development. */
-const LAYOUTS={minimal:{r:[.34,.29],y:.5,name:"Minimal",desc:"The O and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
-  split:{r:[.3,.27],y:.47,name:"Conversation pane",desc:"The O on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
+const LAYOUTS={minimal:{r:[.41,.35],y:.5,name:"Minimal",desc:"The O and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
+  split:{r:[.36,.32],y:.47,name:"Conversation pane",desc:"The O on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
 const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
@@ -129,7 +130,7 @@ function renderState(){const s=S,k=stateColour(s);$("status").textContent=status
   const r=document.documentElement.style;r.setProperty("--glow",`rgba(${k},${s==="sleeping"?.25:.55})`);r.setProperty("--st",k.join(","));
   document.body.classList.toggle("asleep",s==="sleeping");document.body.dataset.st=s;
   document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
-  const ch=$("chip");ch.textContent=lab(s);ch.classList.toggle("show",s!=="idle");
+  const ch=$("chip");ch.textContent=lab(s);
   $("sleep").classList.toggle("on",s==="sleeping");$("mic").disabled=s==="sleeping";
   const g=$("go"),stopping=busy||s==="speaking";g.classList.toggle("stop",stopping);g.innerHTML=stopping?'<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   g.setAttribute("aria-label",stopping?"Stop":"Send")}
@@ -243,7 +244,12 @@ function orb(o,R,t,small,cf){
   const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
   for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,r=R*(1.3+p.o*(.07+a*.08+wk*.05)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
     x.fillStyle=rgba(c,.55*tw);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
-  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
+  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke();
+    /* listening: a small mic in the middle of the O, so you can always see it is hearing you */
+    const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.listen)*(.75+.15*Math.sin(t*2.6));x.strokeStyle=LT?rgba(c,1):"#fff";
+    x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9);x.shadowBlur=s*.6;x.lineWidth=Math.max(1.5,s*.15);x.lineCap="round";
+    x.beginPath();x.roundRect(-s*.3,-s*.95,s*.6,s*1.15,s*.3);x.stroke();x.beginPath();x.arc(0,-s*.12,s*.58,.12,Math.PI-.12);x.stroke();
+    x.beginPath();x.moveTo(0,s*.46);x.lineTo(0,s*.82);x.stroke();x.restore()}
   if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
   const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
   if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?tone().hi:"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?tone().lo:"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
@@ -280,11 +286,6 @@ function orb(o,R,t,small,cf){
       const g=x.createRadialGradient(px,py,0,px,py,s);g.addColorStop(0,`rgba(255,255,255,${al})`);g.addColorStop(.35,`rgba(255,255,255,${al*.45})`);g.addColorStop(1,"rgba(255,255,255,0)");
       x.fillStyle=g;x.fillRect(px-s,py-s,s*2,s*2)}x.globalCompositeOperation="source-over"}}
   x.restore();
-  if(!small&&panelsOpen&&innerWidth>=1240){const cr=o.cv.getBoundingClientRect();x.lineWidth=1;
-    document.querySelectorAll(".pn").forEach((el,i)=>{const r=el.getBoundingClientRect(),left=r.left+r.width/2<cr.left+cx,px=(left?r.right:r.left)-cr.left,py=r.top+r.height/2-cr.top;if(py<0||py>o.H)return;
-      const an=Math.atan2(py-cy,px-cx),qx=cx+Math.cos(an)*R*1.48,qy=cy+Math.sin(an)*R*1.48,lg=x.createLinearGradient(px,py,qx,qy);lg.addColorStop(0,rgba(c,.5));lg.addColorStop(1,rgba(c,.05));
-      x.strokeStyle=lg;x.beginPath();x.moveTo(px,py);x.lineTo(qx,qy);x.stroke();
-      x.fillStyle=rgba([255,255,255],.85);x.beginPath();x.arc(px,py,2.2,0,6.283);x.fill();x.fillStyle=rgba(c,.8);x.beginPath();x.arc(qx,qy,1.8+Math.sin(t*2+i)*.5,0,6.283);x.fill()})}
 }
 
 /* ---------- waveform ---------- */
@@ -377,7 +378,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ra]");if(!
   if(b.dataset.ra==="again"){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t);if(m)core.replay(m.t)}
   else{P.rate=SPEEDS.find(v=>v>+P.rate+.001)??SPEEDS[0];sync();save();render()}});
 /* Picture cards beside the O for the weather, times and places Orion mentions (ui/mention-cards.js). */
-const CARD_ICONS={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',cloud:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',rain:'<path d="M7 15h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 6.5 4.3 4.3 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',snow:'<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01"/>',wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/>',storm:'<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M12 14l-2 4h4l-2 4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};let cardsKey="";
+const CARD_ICONS={...WEATHER_ICONS,clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};let cardsKey="";
 function setCards(list){const k=JSON.stringify(list);if(k===cardsKey)return;cardsKey=k;
   $("pcards").innerHTML=list.map(c=>`<div class="pcard ${c.kind}"><svg class="i" viewBox="0 0 24 24">${CARD_ICONS[c.icon]||""}</svg><div><b>${esc(c.label)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:""}</div></div>`).join("")}
 /* The caption with the word being spoken glowing. */
@@ -517,7 +518,9 @@ function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsi
   const ch=$("chip");ch.style.left=ch.style.right="";ch.style[c[1]==="r"?"right":"left"]=(s-4)+"px";
   const b=$("bub");b.style.cssText="";b.style[c[0]==="b"?"bottom":"top"]=(s-6)+"px";b.style[c[1]==="r"?"right":"left"]=(s*.2)+"px"}
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
-const clock=()=>{const d=new Date();if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+/* the weather symbol beside the temperature: from the description, with the moon at night */
+const paintWeather=d=>{const el=$("wxi");if(el)el.innerHTML=weatherIcon(conditionOf($("wxd").textContent),isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
+const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   $("rDate").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(clock,15000);addEventListener("online",clock);addEventListener("offline",clock);

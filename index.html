@@ -48,16 +48,16 @@
       </div>
       <svg class="wmb" id="wmb" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg>
       <canvas class="wave" id="wave"></canvas>
-      <div class="status" id="status"></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
     </div>
     <div class="panels" id="panels">
       <div class="col">
-        <article class="pn"><h3>Weather</h3><div class="big">12°</div><p>Clear, light wind. Low of 6° tonight.</p></article>
-        <article class="pn"><h3>Next up</h3><ul><li><b>2:00</b>Design review</li><li><b>3:30</b>Call with Sam</li><li><b>5:00</b>Q1 notes due</li></ul></article>
+        <article class="pn" tabindex="0"><h3>Weather</h3><div class="big wx"><svg class="wxi" id="wxi" viewBox="0 0 24 24" aria-hidden="true"></svg>12°</div><p id="wxd">Clear, light wind. Low of 6° tonight.</p></article>
+        <article class="pn" tabindex="0"><h3>Next up</h3><ul><li><b>2:00</b>Design review</li><li><b>3:30</b>Call with Sam</li><li><b>5:00</b>Q1 notes due</li></ul></article>
       </div>
       <div class="col">
-        <article class="pn"><h3>Tasks</h3><ul class="tk"><li>Finish the Q1 notes</li><li>Reply to the vendor</li><li>Book the review</li></ul></article>
-        <article class="pn"><h3>Inbox</h3><div class="big">3</div><p>Unread, one from Sam marked important.</p></article>
+        <article class="pn" tabindex="0"><h3>Tasks</h3><ul class="tk"><li>Finish the Q1 notes</li><li>Reply to the vendor</li><li>Book the review</li></ul></article>
+        <article class="pn" tabindex="0"><h3>Inbox</h3><div class="big">3</div><p>Unread, one from Sam marked important.</p></article>
       </div>
     </div>
     <div class="convo" id="convo"></div>

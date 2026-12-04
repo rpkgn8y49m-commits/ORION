@@ -36,6 +36,8 @@ export const SCHEMA = [
   { path: "timeouts.launchSoundGraceMs", env: "ORION_PUBLIC_TIMEOUT_LAUNCH_SOUND_GRACE_MS", type: "int", min: 0, default: 8000, doc: "If the browser holds back the launch sound, still play it on a first click this soon after launch" },
   { path: "timeouts.startFadeMs", env: "ORION_PUBLIC_TIMEOUT_START_FADE_MS", type: "int", min: 0, default: 600, doc: "How long the start screen takes to fade after the first click" },
   { path: "timeouts.holdToTalkMs", env: "ORION_PUBLIC_TIMEOUT_HOLD_TO_TALK_MS", type: "int", min: 100, default: 350, doc: "Holding the mic (or the space bar) at least this long means hold to talk: letting go sends" },
+  { path: "ui.nightFromHour", env: "ORION_PUBLIC_UI_NIGHT_FROM_HOUR", type: "int", min: 0, max: 23, default: 19, doc: "Weather symbols show the moon from this hour" },
+  { path: "ui.nightToHour", env: "ORION_PUBLIC_UI_NIGHT_TO_HOUR", type: "int", min: 0, max: 23, default: 6, doc: "…until this hour" },
   { path: "ui.swipePx", env: "ORION_PUBLIC_UI_SWIPE_PX", type: "int", min: 20, default: 60, doc: "How far a swipe must travel on a phone to open or close the conversation" },
   { path: "timeouts.wordmarkHoldMs", env: "ORION_PUBLIC_TIMEOUT_WORDMARK_HOLD_MS", type: "int", min: 0, default: 1400, doc: "How long the wordmark stays inside the O after its last letter at launch, before it fades" },
   { path: "timeouts.orbEaseMs", env: "ORION_PUBLIC_TIMEOUT_ORB_EASE_MS", type: "int", min: 1, default: 750, doc: "When the space for the O changes, it grows or shrinks to its new size over about this long" },
