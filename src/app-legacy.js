@@ -21,6 +21,10 @@ const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",liste
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
+/* Layout trial (?layout=orb|split|minimal): the three simpler assistant pages, until one is chosen. */
+const LAYOUTS={"":{r:[.26,.22],y:.38},orb:{r:[.34,.3],y:.47},split:{r:[.3,.27],y:.47},minimal:{r:[.34,.29],y:.5}};
+const LAY=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
+if(LAY)document.body.classList.add("lay","lay-"+LAY);
 try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
 P=migrateThemeSettings(P);
 P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
@@ -95,7 +99,7 @@ const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* Draw the current state everywhere it shows. Safe to call any time. */
 function renderState(){const s=S,k=stateColour(s);$("status").textContent=statusOverride||lab(s);$("status").style.color=s==="idle"?"":`rgb(${k})`;
   const r=document.documentElement.style;r.setProperty("--glow",`rgba(${k},${s==="sleeping"?.25:.55})`);r.setProperty("--st",k.join(","));
-  document.body.classList.toggle("asleep",s==="sleeping");
+  document.body.classList.toggle("asleep",s==="sleeping");document.body.dataset.st=s;
   document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
   const ch=$("chip");ch.textContent=lab(s);ch.classList.toggle("show",s!=="idle");
   $("sleep").classList.toggle("on",s==="sleeping");$("mic").disabled=s==="sleeping";
@@ -263,11 +267,12 @@ msgs=SAMPLE_ON?SAMPLE:[];
 try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps"&&(SAMPLE_ON||!isSample(x)))}catch(e){}
 const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
-function render(){$("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map(m=>{
-  if(m.w==="me")return `<div class="msg me">${esc(m.t)}</div>`;
-  if(m.w==="steps")return `<div class="steps">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
-  if(m.w==="ask")return `<div class="ask"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
-  return `<div class="msg or"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p></div>`}).join("");
+function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me");document.body.classList.toggle("has-convo",msgs.length>0);
+  $("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
+  if(m.w==="me")return `<div class="msg me${o}">${esc(m.t)}</div>`;
+  if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
+  if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
+  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p></div>`}).join("");
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
 /* What the assistant core asks the screen to do. Drawing only: no decisions here. */
@@ -318,6 +323,8 @@ function listenStart(){
   setState("listening");if(S!=="listening")return;
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
   listener.start()}
+$("hist").onclick=()=>{const on=document.body.classList.toggle("show-all");$("hist").setAttribute("aria-pressed",on);if(on)$("convo").scrollTop=1e6};
+$("kbd").onclick=()=>{const on=document.body.classList.toggle("typing");if(on)$("q").focus()};
 $("mic").onclick=()=>{
   if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return}
   if(!REC)return notice(LISTEN_MESSAGES.unsupported);
@@ -446,7 +453,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
-  if(V==="assistant"){drawBg(now/1000,dt);orb(big,Math.min(big.W*.26,big.H*.22)*P.size,t,false,.38);drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+  if(V==="assistant"){drawBg(now/1000,dt);orb(big,Math.min(big.W*LAYOUTS[LAY].r[0],big.H*LAYOUTS[LAY].r[1])*P.size,t,false,LAYOUTS[LAY].y);drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}
