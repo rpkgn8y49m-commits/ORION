@@ -33,6 +33,7 @@ export const SCHEMA = [
   { path: "timeouts.speakingMs", env: "ORION_PUBLIC_TIMEOUT_SPEAKING_MS", type: "int", min: 1000, default: 120000, doc: "Speaking one reply" },
   { path: "timeouts.confirmMs", env: "ORION_PUBLIC_TIMEOUT_CONFIRM_MS", type: "int", min: 1000, default: 120000, doc: "Waiting for your OK before treating it as Not now" },
   { path: "timeouts.afterSpeakingMs", env: "ORION_PUBLIC_TIMEOUT_AFTER_SPEAKING_MS", type: "int", min: 0, default: 600, doc: "Stay in Speaking this long after a reply ends" },
+  { path: "timeouts.launchSoundGraceMs", env: "ORION_PUBLIC_TIMEOUT_LAUNCH_SOUND_GRACE_MS", type: "int", min: 0, default: 8000, doc: "If the browser holds back the launch sound, still play it on a first click this soon after launch" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
   // ---- tools ----

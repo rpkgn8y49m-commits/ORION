@@ -4,8 +4,15 @@
 #cv{position:absolute;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
 .wmb{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);height:clamp(30px,11%,56px);aspect-ratio:4.2;width:auto;max-width:80%;filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 14px var(--glow));transition:filter .6s,opacity .6s}
-.wmb.boot{animation:flick 1.4s steps(1) both}
-@keyframes flick{0%{opacity:0}20%{opacity:.7}26%{opacity:.1}38%{opacity:.9}44%{opacity:.3}56%,100%{opacity:1}}
+/* wordmark letters (src/ui/wordmark.js): launch animation, and a highlight and lift that follow the pointer */
+.wl{transform-box:fill-box;transform-origin:50% 72%;translate:0 calc(var(--lift,0) * -4px);transition:translate .24s cubic-bezier(.2,.8,.2,1)}
+.wsh{opacity:calc(var(--shine,0) * .65);transition:opacity .25s;pointer-events:none}
+.wmb.launch .wsh,.wms.launch .wsh{transition:none}
+.wmb.hov,.wms.hov{filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 22px var(--glow))}
+.wmb.launch{animation:wm-in .5s ease-out both}
+.wmb.launch .wl{animation:wl-pop .56s cubic-bezier(.3,.7,.3,1) calc(var(--start) + var(--i) * var(--gap)) backwards}
+@keyframes wm-in{from{opacity:0;scale:.97}}
+@keyframes wl-pop{0%{scale:1;opacity:.45}36%{scale:1.2;opacity:1}100%{scale:1;opacity:1}}
 body.asleep .wmb{opacity:.35}
 .wave{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(460px,76%);height:30px}
 .status{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:14px;color:var(--mute);transition:color .4s}
@@ -179,4 +186,4 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   input[type=range]{width:120px}
   .mode{padding:0 9px}
 }
-@media(prefers-reduced-motion:reduce){.msg.or p,.bub.open,.pn,.pn::before,.wmb.boot{animation:none}}
+@media(prefers-reduced-motion:reduce){.msg.or p,.bub.open,.pn,.pn::before,.wmb.launch .wl{animation:none}.wl{transition:none}}

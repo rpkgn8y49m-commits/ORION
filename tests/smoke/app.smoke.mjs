@@ -138,6 +138,23 @@ try {
   await d.waitForTimeout(400);
   check((await d.textContent("#status")) === idleLabel, "Stop returns to idle");
 
+  // the wordmark: drawn as separate letters, reacts to the pointer
+  check(await d.evaluate(() => document.querySelectorAll("#wmb .wl").length === 10), "wordmark is drawn as separate letters");
+  const wb = await d.locator("#wmb").boundingBox();
+  await d.mouse.move(wb.x + wb.width * 0.4, wb.y + wb.height * 0.5, { steps: 4 });
+  await d.waitForTimeout(300);
+  check(await d.evaluate(() => document.getElementById("wmb").classList.contains("hov")), "wordmark reacts when the pointer is over it");
+  await shot(d, "wordmark-hover");
+  await d.mouse.move(2, 2);
+
+  // launch sound settings: three versions; picking one is saved
+  await open(d, "controls");
+  check((await d.$$("[data-ls]")).length === 3, "three launch sounds to choose from");
+  await d.click('[data-ls="horizon"]');
+  check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).launch.sound === "horizon", DEFAULTS.storage.settingsKey), "choosing a launch sound is saved");
+  await d.selectOption("#lwhen", "always");
+  check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).launch.when === "always", DEFAULTS.storage.settingsKey), "when to play the launch sound is saved");
+
   // briefing on phone
   await open(m, "assistant");
   await m.click("#brief");

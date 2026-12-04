@@ -10,15 +10,18 @@ import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
+import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
+import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey } from "./audio/launch.js";
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
 try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
 P=migrateThemeSettings(P);
+P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
 const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k;
@@ -108,14 +111,23 @@ addEventListener("unhandledrejection",()=>{if(S!=="idle"&&S!=="sleeping")M.fail(
 window.orion={setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))}};
 
 /* ---------- wordmark styles ---------- */
-const WM={A:{L:"A",n:"Gold chrome",d:"Gold chrome with sunset stripes",f:"Audiowide",g:"G",m:"S",sk:-10,streak:0},
-  D:{L:"B",n:"Ice blade",d:"Icy blade with one diagonal cut",f:"Russo One",g:"I",m:"L",sk:-14,streak:1},
-  F:{L:"C",n:"Gold and ice",d:"Gold on top, ice below, with the light streak",f:"Audiowide",g:"F",m:"S",sk:-10,streak:1},
-  L:{L:"E",n:"Dark gold",d:"Deep gold for light backdrops",f:"Audiowide",g:"D",m:"S",sk:-10,streak:0},
-  N:{L:"F",n:"Deep ink",d:"Deep navy for bright daylight backdrops",f:"Audiowide",g:"N",m:"S",sk:-10,streak:0},
-  G:{L:"D",n:"Ice sunset",d:"Icy blade with sunset stripes",f:"Russo One",g:"I",m:"S",sk:-14,streak:1}};
-const wmInner=(k,pv)=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return (pv&&w.streak?`<rect x="0" y="48" width="420" height="2.5" fill="url(#stk)"/>`:"")+`<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
-function applyWM(){$("wms").innerHTML=$("wmb").innerHTML=wmInner(wmKey())}
+const WM=WORDMARKS;
+const wmInner=(k,pv)=>wordmarkMarkup(k,{streak:pv});
+const mark=createWordmark([{el:$("wmb"),id:"wshB",hover:true,launch:true},{el:$("wms"),id:"wshS",hover:true}],{reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
+function applyWM(){mark.set(wmKey())}
+
+/* ---------- launch sound ---------- */
+const launchTiming=()=>LAUNCH_SOUNDS[P.launch.sound].timing;
+/* Play the launch chord now, with the letters. Browsers hold sound back until the first click or key
+ * press; if that comes soon after launch, play it then, and replay the letters so the two stay together. */
+function playLaunch({force=false,key=P.launch.sound}={}){
+  if(!force&&!shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()}))return;
+  const go=()=>{scheduleLaunch(AC,OUT,key,{volume:P.vol});if(!force){P.launch.last=dayKey();save()}};
+  const a=ac();if(a&&a.state==="running"){go();return}
+  const t0=performance.now(),once=()=>{removeEventListener("pointerdown",once,true);removeEventListener("keydown",once,true);
+    if(performance.now()-t0>config.timeouts.launchSoundGraceMs)return;const c=ac();if(!c)return;
+    c.resume().then(()=>{if(c.state==="running"){mark.launch(LAUNCH_SOUNDS[key].timing);go()}}).catch(()=>{})};
+  addEventListener("pointerdown",once,true);addEventListener("keydown",once,true)}
 
 /* ---------- canvases ---------- */
 function mk(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0};const fit=()=>{const d=Math.min(devicePixelRatio||1,2);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.max(1,o.W*d);cv.height=Math.max(1,o.H*d);o.ctx.setTransform(d,0,0,d,0,0)};o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
@@ -294,8 +306,8 @@ $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)
 
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
-function runBoot(quiet){bootT=performance.now();boot=0;const w=$("wmb");w.classList.remove("boot");void w.offsetWidth;w.classList.add("boot");
-  statusOverride=quiet?null:greet();setState("idle");sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
+function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();boot=0;mark.launch(launchTiming());
+  statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
 function wakeUp(quiet){runBoot(quiet)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
@@ -327,10 +339,12 @@ const AB=[["calendar","Calendar","Read and add events"],["files","Files","Find a
 $("abil").innerHTML=AB.map(([k,n,d])=>`<div class="row"><span class="ic"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><div class="tx"><div>${n}</div><small>${d}</small></div><button class="sw" role="switch" data-a="${k}" aria-label="${n}"></button></div>`).join("");
 $("thopts").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="op" data-th="${k}"><span class="thumb"><canvas data-th="${k}"></canvas><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wordmark)}</svg></span><div>${t.name}${t.mockup?'<span class="tag">Mockup</span>':""}</div><small>${t.desc}</small></button>`).join("");
 {const opts=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join("");$("autoday").innerHTML=$("autonight").innerHTML=opts}
-$("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.entries(WM).map(([k,w])=>`<option value="${k}">${w.n}</option>`).join("");
+$("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.entries(WM).map(([k,w])=>`<option value="${k}">${w.name}</option>`).join("");
 $("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
 $("sdopts").innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<div class="op" data-sd="${k}" role="button" tabindex="0"><div>${s.n}</div><small>${s.d}</small>${k==="off"?"":`<button class="play" data-try="${k}" aria-label="Play ${s.n}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`}</div>`).join("");
+$("lsopts").innerHTML=Object.entries(LAUNCH_SOUNDS).map(([k,s])=>`<div class="op" data-ls="${k}" role="button" tabindex="0"><div>${s.name}</div><small>${s.desc}</small><button class="play" data-lstry="${k}" aria-label="Play ${s.name}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button></div>`).join("");
+$("lwhen").innerHTML=Object.entries(LAUNCH_WHEN).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
@@ -345,6 +359,7 @@ function sync(){
   $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
   document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
+  document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));$("lwhen").value=P.launch.when;
   $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
   $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
@@ -361,6 +376,9 @@ $("letter").onchange=e=>{P.letter=e.target.value;sync();save()};
 $("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
 document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
 document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
+document.querySelectorAll("[data-ls]").forEach(b=>{const pick=()=>{P.launch.sound=b.dataset.ls;sync();save()};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
+document.querySelectorAll("[data-lstry]").forEach(b=>b.onclick=()=>{const k=b.dataset.lstry;mark.launch(LAUNCH_SOUNDS[k].timing);playLaunch({force:true,key:k})});
+$("lwhen").onchange=e=>{P.launch.when=e.target.value;save()};
 document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.dataset.try;ac();setTimeout(()=>{sfx("wake",k);setTimeout(()=>sfx("done",k),900)},60)});
 document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
 $("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
@@ -385,7 +403,7 @@ $("dsl").innerHTML=DS.map(([k,l,a,b,s])=>`<label class="sl">${l}<input type="ran
 document.querySelectorAll("#dsl input").forEach(i=>i.oninput=()=>{bgDirty=true;P[i.dataset.k]=+i.value;i.nextElementSibling.textContent=i.value;save()});
 const dev=o=>$("dev").classList.toggle("open",o);
 $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
-$("boot").onclick=()=>{dev(false);show("assistant");runBoot()};
+$("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else{dev(false);$("bub").classList.remove("open")}}});
@@ -407,5 +425,5 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}
-render();sync();show(location.hash.slice(1)||"assistant");runBoot();requestAnimationFrame(frame);
+render();sync();show(location.hash.slice(1)||"assistant");runBoot(false,{launch:true});requestAnimationFrame(frame);
 }

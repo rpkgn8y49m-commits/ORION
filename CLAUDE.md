@@ -9,7 +9,8 @@ The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
 with dev/theme-gallery.html), AI client and prompts in src/ai/ (preview backend only so far),
-tools in src/tools/, and the conversation logic in src/core/assistant.js.
+tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
+src/ui/wordmark.js and the launch sound in src/audio/launch.js.
 Still to move: src/app-legacy.js holds the rest of the original script (drawing, sounds, voice,
 settings, views); its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
@@ -37,6 +38,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Themes: one list in ui/backdrop/themes.js. Bright themes set `light: "warm"|"cool"`, which switches
   the interface to light mode (styles/light.css). Automatic (on by default, 09:00 to 17:00) picks a
   daytime and an evening theme; choosing a theme by hand turns it off.
+- Launch: the wordmark's letters grow in turn while the launch sound (audio/launch.js: Choir,
+  Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
+  The sound plays on the first launch of the day by default. Browsers hold sound back until a
+  click or key press; within config.timeouts.launchSoundGraceMs it plays then, with the letters.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -45,7 +50,7 @@ index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
 src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
-     audio/sounds.js  voice/speak.js  ui/ (dom, orb, wordmark, waveform, backdrop/, views, panels)
+     audio/{sounds,launch}.js  voice/speak.js  ui/ (dom, orb, wordmark, waveform, backdrop/, views, panels)
 ```
 
 ## Config and secrets
@@ -81,6 +86,7 @@ npm run smoke             # Playwright: every theme and view; fails on any conso
 npm run smoke:reference   # refresh tests/smoke/reference/ (only after an approved visual change)
 npm run check             # test + smoke: run before every commit
 npm run env:example       # regenerate .env.example from the config schema
+npm run sounds:render     # render the launch sounds to test-output/sounds/*.wav
 ```
 The smoke test needs Playwright with Chromium. Compare test-output/smoke/ with
 tests/smoke/reference/ after any change that could affect what you see.

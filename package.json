@@ -4,13 +4,16 @@
   "private": true,
   "description": "Orion, a personal AI assistant",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test \"tests/unit/*.test.js\"",
     "smoke": "node tests/smoke/app.smoke.mjs",
     "smoke:reference": "node tests/smoke/app.smoke.mjs --reference",
     "check": "npm test && npm run smoke",
-    "env:example": "node scripts/env-example.mjs"
+    "env:example": "node scripts/env-example.mjs",
+    "sounds:render": "node dev/render-launch-sounds.mjs"
   }
 }

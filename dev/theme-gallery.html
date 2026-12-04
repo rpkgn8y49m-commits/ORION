@@ -107,12 +107,12 @@ body.gal #hero,body.gal .glass,body.gal #desc{display:none}
 import SHADER_COMMON from "../src/ui/backdrop/shaders/common.js";
 import SHADER_SOFT from "../src/ui/backdrop/shaders/soft.js";
 import SHADER_SHARP from "../src/ui/backdrop/shaders/sharp.js";
+import { wordmarkMarkup } from "../src/ui/wordmark.js";
 import { THEMES, LIGHT_TONES } from "../src/ui/backdrop/themes.js";
 import { STATES, statusText } from "../src/state/states.js";
 {
 const $=id=>document.getElementById(id);
-const WM={A:{f:"Audiowide",g:"G",m:"S",sk:-10},D:{f:"Russo One",g:"I",m:"L",sk:-14},F:{f:"Audiowide",g:"F",m:"S",sk:-10},G:{f:"Russo One",g:"I",m:"S",sk:-14},L:{f:"Audiowide",g:"D",m:"S",sk:-10},N:{f:"Audiowide",g:"N",m:"S",sk:-10}};
-const wmInner=k=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return `<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
+const wmInner=k=>wordmarkMarkup(k);
 /* ss: soft-layer scale (0 = none), ks: soft-layer brightness range */
 /* the shared theme list, in the shape this page uses */
 const TH=Object.entries(THEMES).map(([k,t])=>({k,id:t.id,n:t.name,mock:!!t.mockup,d:t.desc,wm:t.wordmark,ss:t.soft,ks:t.range,light:t.light||"",idle:t.idle,sw:t.swatch}));
