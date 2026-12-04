@@ -193,7 +193,7 @@ vec4 ivoryS(vec2 u){
   col=mix(col,col*vec3(1.,.93,.82),(1.-smoothstep(.4,.85,d))*.5);
   float s=fract(T*.025)*4.-2.;
   float sweep=exp(-pow((u.x*.85+u.y*.5-s)/.16,2.));
-  col=mix(col,col*vec3(1.,.86,.6)+vec3(.08,.05,0.),sweep*.75*(.3+.7*d));
+  col=mix(col,col*vec3(1.,.9,.72)+vec3(.05,.035,0.),sweep*.5*(.3+.7*d));
   return vec4(clamp(col,0.,1.),1.);
 }
 vec4 dawnS(vec2 u,vec2 oc){
