@@ -38,6 +38,8 @@ export const SCHEMA = [
   { path: "timeouts.holdToTalkMs", env: "ORION_PUBLIC_TIMEOUT_HOLD_TO_TALK_MS", type: "int", min: 100, default: 350, doc: "Holding the mic (or the space bar) at least this long means hold to talk: letting go sends" },
   { path: "ui.nightFromHour", env: "ORION_PUBLIC_UI_NIGHT_FROM_HOUR", type: "int", min: 0, max: 23, default: 19, doc: "Weather symbols show the moon from this hour" },
   { path: "ui.nightToHour", env: "ORION_PUBLIC_UI_NIGHT_TO_HOUR", type: "int", min: 0, max: 23, default: 6, doc: "…until this hour" },
+  { path: "ui.slowFrameMs", env: "ORION_PUBLIC_UI_SLOW_FRAME_MS", type: "int", min: 10, default: 26, doc: "Performance: a frame slower than this on average counts as slow (26 ms is about 38 frames a second)" },
+  { path: "ui.slowForSeconds", env: "ORION_PUBLIC_UI_SLOW_FOR_SECONDS", type: "int", min: 1, default: 6, doc: "Performance: on Automatic, draw less once frames have been slow for this many seconds running" },
   { path: "ui.swipePx", env: "ORION_PUBLIC_UI_SWIPE_PX", type: "int", min: 20, default: 60, doc: "How far a swipe must travel on a phone to open or close the conversation" },
   { path: "timeouts.wordmarkHoldMs", env: "ORION_PUBLIC_TIMEOUT_WORDMARK_HOLD_MS", type: "int", min: 0, default: 1400, doc: "How long the wordmark stays inside the O after its last letter at launch, before it fades" },
   { path: "timeouts.orbEaseMs", env: "ORION_PUBLIC_TIMEOUT_ORB_EASE_MS", type: "int", min: 1, default: 750, doc: "When the space for the O changes, it grows or shrinks to its new size over about this long" },

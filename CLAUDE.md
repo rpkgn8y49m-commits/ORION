@@ -82,6 +82,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Under the latest answer: Again (core/assistant.js replay; nothing is sent) and a speed button.
 - Voice: voice/speak.js plays your voice (pieces of the answer from scripts/voice-proxy.mjs, which
   holds the ElevenLabs key), keeping the caption in time; if it fails, the device voice finishes.
+- Performance (Settings → Look; ui/speed.js): the assistant page measures how smoothly it draws and says so
+  in Settings. Lighter draws fewer sparkles and less mist, the soft nebula layer at lower detail and the
+  backdrop at most 30 times a second; Automatic (default) switches to it for the visit once frames stay
+  slower than config.ui.slowFrameMs for config.ui.slowForSeconds.
 - Settings: five groups (General, Voice, Look, Sounds, Privacy) in a side menu; on a phone the list
   first, then a group with a way back. ?menu=tabs or ?menu=tiles shows the other styles. Look starts
   with a live preview of the backdrop and the O.

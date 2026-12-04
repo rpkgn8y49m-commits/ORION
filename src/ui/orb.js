@@ -5,6 +5,7 @@
  * createOrbPainter(get) → { draw(canvas, R, t, small, cf), steps(canvas, R, cf, now, prog) }
  *   get() returns this frame's view of the app: { P (settings), cur (eased state values), boot (0..1),
  *   S (state), stg (when it changed), mouse, breath, light, tone, streak, speakRing, reduce }.
+ *   lite: draw less (fewer sparkles and less mist) on a machine that is struggling.
  *   cur.face (0..1) is how much the clock shows in the O; the line across the O fades with it.
  *   canvas is a fitCanvas(); cf is where the centre sits, as a fraction of the height. */
 import { rgba, rnd } from "./draw.js";
@@ -16,7 +17,7 @@ import { ringSegments } from "./progress-ring.js";
 export const O_OUTER=1.6;
 
 export function createOrbPainter(get){
-let RM=false;
+let RM=false,LITE=false;
 const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
 const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
 /* Steps drawn on the O (ui/progress-ring.js): finished arcs bright, the current one breathing. */
@@ -56,7 +57,7 @@ function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
 function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
   const line=()=>{x.beginPath();for(let i=0;i<=120;i++){const th=i/120*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath()};
   for(const[w,al]of[[.08,.16],[.18,.095],[.32,.055]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
-  const n=RM?0:900;
+  const n=RM?0:LITE?300:900;
   for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
     const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
     const al=Math.sin(Math.PI*life)*(.34+.6*f)*a;if(al<.01)continue;
@@ -64,7 +65,7 @@ function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
 /* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
 function orb(o,R,t,small,cf){
-  const{P,cur,boot,S,stg,mouse,breath,light,tone,streak,speakRing,reduce}=get();RM=reduce;
+  const{P,cur,boot,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite}=get();RM=reduce;LITE=!!lite;
   const LT=light&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
   if(!small){
@@ -88,7 +89,7 @@ function orb(o,R,t,small,cf){
       x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
     const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
     [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
-  const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
+  const n=Math.floor((small?70:LITE?Math.min(P.halo,150):P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
   /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
   const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
   x.save();x.translate(pl.sparks[0],pl.sparks[1]);

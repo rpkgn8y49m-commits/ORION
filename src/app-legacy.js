@@ -32,6 +32,7 @@ import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { timeParts, dateParts, uses12Hour, segments } from "./ui/clock-face.js";
+import { createSpeedMeter } from "./ui/speed.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -103,7 +104,7 @@ const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
 // anything that throws while Orion is busy ends in error, then idle
 addEventListener("error",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
 addEventListener("unhandledrejection",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
-window.orion={setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))}};
+window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:lite()}},setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))}};
 
 /* ---------- wordmark styles ---------- */
 const WM=WORDMARKS;
@@ -129,7 +130,7 @@ const mk=fitCanvas;
 const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
 let boot=1,bootT=0,panelsOpen=false;
 
-const painter=createOrbPainter(()=>({P,cur,boot,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches}));
+const painter=createOrbPainter(()=>({P,cur,boot,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -150,11 +151,21 @@ const mouse={x:0,y:0,tx:0,ty:0};
 addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1)});
 const bgS={e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
 let bgDirty=true;
+/* Performance (ui/speed.js): how smoothly the assistant page draws here. Lighter draws fewer sparkles and
+ * less mist (the backdrop already adjusts its own detail); Automatic switches to it if frames stay slow. */
+const speed=createSpeedMeter({slowMs:config.ui.slowFrameMs,slowForS:config.ui.slowForSeconds});
+const lite=()=>P.perf==="light"||(P.perf==="auto"&&speed.lighter);
+const PERF_WORD={smooth:"smooth",ok:"a little uneven",struggling:"struggling"};
+function perfText(){const now=lite()?"Drawing less to keep things smooth.":"Full detail.";
+  const m=speed.fps?`On this computer Orion is running at ${speed.fps} frames a second: ${PERF_WORD[speed.verdict]}. `:"Open the assistant page for a few seconds to measure this computer. ";
+  return m+(P.perf==="auto"?"Automatic draws less if frames stay slow. ":"")+now}
 function drawBg(now,dt){
   if(!bgGL)return;
   const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
   const still=!P.drift||reduce.matches;
   if(still){if(!bgDirty&&now-bgS.lastT<.25)return}else bgS.tf+=dt;
+  /* Lighter: the soft nebula layer at lower detail (it is blurred anyway) and the backdrop redrawn at most 30 times a second */
+  if(lite()){bgS.a1=Math.min(bgS.a1,.55);if(!bgDirty&&now-bgS.lastT<.032)return}
   bgDirty=false;bgS.lastT=now;
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
@@ -186,7 +197,7 @@ const INSIDE_DESC={glow:"A soft light in the O, in the colour of what Orion is d
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
 function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
 function show(v){if(!VIEWS[v])v="assistant";V=v;for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
-  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls")requestAnimationFrame(paintThumbs)}
+  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls"){$("perfdesc").textContent=perfText();requestAnimationFrame(paintThumbs)}}
 /* no top bar: the gear opens Settings and Done (or Escape) comes back. The desktop app view shows by itself
  * in the desktop app; in a browser it is a preview, from the foot of Settings. */
 $("setb").onclick=()=>show("controls");$("setx").onclick=()=>show("assistant");$("deskprev").onclick=()=>show("desktop");
@@ -374,7 +385,7 @@ function paintFace(d){const tp=timeParts(d,{hour12:hour12()}),dp=dateParts(d,LOC
 const paintWeather=d=>{const el=$("wxi");if(el)el.innerHTML=weatherIcon(conditionOf($("wxd").textContent),isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
 const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
-clock();setInterval(clock,5000);addEventListener("online",clock);addEventListener("offline",clock);
+clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
 
 /* ---------- settings ---------- */
 const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Quick and private tasks stay on this machine. Heavy reasoning, long documents and live data go to the cloud.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
@@ -396,6 +407,7 @@ function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
   document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
+  document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
   document.querySelectorAll("#clockfmt button").forEach(b=>b.classList.toggle("on",b.dataset.cf===P.hour24));$("cfdesc").textContent=P.hour24==="auto"?`Follows this device: ${uses12Hour(LOCALE)?"12-hour":"24-hour"}`:P.hour24==="12"?"12-hour, with AM and PM":"24-hour";$("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
   $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
@@ -419,6 +431,7 @@ function sync(){
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
+document.querySelectorAll("#perf button").forEach(b=>b.onclick=()=>{P.perf=b.dataset.pf;bgDirty=true;sync();save()});
 document.querySelectorAll("#clockfmt button").forEach(b=>b.onclick=()=>{P.hour24=b.dataset.cf;sync();save()});
 document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
@@ -471,7 +484,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin(u*.61+1)+.75)*3));
   const sy=.5+.5*(.5*Math.sin(u*9.1)+.3*Math.sin(u*14.3+1)+.2*Math.sin(u*5.3+2));return ph*(.25+.75*sy)};
 let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
-function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
+function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
