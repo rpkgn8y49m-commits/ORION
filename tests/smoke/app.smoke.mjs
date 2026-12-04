@@ -147,6 +147,19 @@ try {
   await d.waitForTimeout(400);
   check((await d.textContent("#status")) === idleLabel, "Stop returns to idle");
 
+  // the clock in the O: shown while resting, stepping back while listening; 12-hour by default
+  const faceOn = () => d.evaluate(() => +getComputedStyle(document.getElementById("face")).opacity > 0.5);
+  await d.waitForTimeout(800);
+  check(await faceOn(), "the clock shows in the O while Orion rests");
+  check(/^(AM|PM)$/.test(await d.textContent("#fap")), "the clock says AM or PM");
+  check(await d.evaluate(() => document.querySelectorAll("#ftime polygon").length >= 21), "the time is drawn in segments");
+  await d.evaluate(() => window.orion.setState("listening"));
+  await d.waitForTimeout(800);
+  check(!(await faceOn()), "the clock steps back while Orion listens");
+  await d.evaluate(() => window.orion.setState("idle"));
+  await d.waitForTimeout(800);
+  check(await faceOn(), "the clock comes back when Orion rests again");
+
   // the wordmark: drawn as separate letters, reacts to the pointer
   check(await d.evaluate(() => document.querySelectorAll("#wmb .wl").length === 10), "wordmark is drawn as separate letters");
   check(await d.evaluate(() => document.querySelectorAll("#wms .wl").length === 10), "the top bar wordmark is drawn as separate letters too");

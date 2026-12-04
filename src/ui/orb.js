@@ -5,6 +5,7 @@
  * createOrbPainter(get) → { draw(canvas, R, t, small, cf), steps(canvas, R, cf, now, prog) }
  *   get() returns this frame's view of the app: { P (settings), cur (eased state values), boot (0..1),
  *   S (state), stg (when it changed), mouse, breath, light, tone, streak, speakRing, reduce }.
+ *   cur.face (0..1) is how much the clock shows in the O; the line across the O fades with it.
  *   canvas is a fitCanvas(); cf is where the centre sits, as a fraction of the height. */
 import { rgba, rnd } from "./draw.js";
 import { stage, parallax, clockMarks, sparkFlow } from "./motion.js";
@@ -70,7 +71,8 @@ function orb(o,R,t,small,cf){
     if(P.theme==="constellation"){const s=Math.min(o.W*.5,o.H*1.05),ox=cx-s*.6,oy=cy-s*.5;x.strokeStyle=rgba(c,.07*B);x.lineWidth=1;x.beginPath();
     ORL.forEach(([i,j])=>{x.moveTo(ox+ORI[i][0]*s*1.2,oy+ORI[i][1]*s);x.lineTo(ox+ORI[j][0]*s*1.2,oy+ORI[j][1]*s)});x.stroke();
     ORI.forEach(([u,v],i)=>{x.fillStyle=rgba([235,238,255],(.25+.2*Math.sin(t*1.3+i))*B);x.beginPath();x.arc(ox+u*s*1.2,oy+v*s,i>2&&i<6?1.8:1.4,0,6.283);x.fill()})}
-    if(streak&&!LT&&S!=="sleeping"){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
+    const sa=1-Math.min(1,cur.face||0);/* the line fades while the clock shows in the O */
+    if(streak&&!LT&&S!=="sleeping"&&sa>.01){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm*sa})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B*sa;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
   }
   const sg=small||RM?stage(99):stage(performance.now()/1000-stg.at),pl=small||RM?parallax(0,0,R):parallax(mouse.x,-mouse.y,R);
   const br=(1+.012*Math.sin(t*1.3)+a*.03)*sg.ring;

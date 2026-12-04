@@ -29,7 +29,8 @@
     <div class="stage" id="stage">
       <canvas id="cv" aria-label="Orion. Tap to stop or wake"></canvas>
       <div class="pcards" id="pcards" aria-hidden="true"></div>
-      <div class="ro l"><div class="logo" id="logo"><svg class="lring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/></svg><svg class="wms" id="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg><svg class="lring front" viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50A44 44 0 0 0 94 50"/></svg></div><b id="rTime"></b><span id="rDate"></span></div>
+      <div class="face" id="face" role="img" aria-label=""><div class="ftime"><svg id="ftime" viewBox="0 0 10 104" aria-hidden="true"></svg><span class="fap" id="fap"></span></div><div class="fdate" aria-hidden="true"><span id="fwd"></span><svg id="fdate" viewBox="0 0 10 104"></svg></div></div>
+      <div class="ro l"><div class="logo" id="logo"><svg class="lring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/></svg><svg class="wms" id="wms" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg><svg class="lring front" viewBox="0 0 100 100" aria-hidden="true"><path d="M6 50A44 44 0 0 0 94 50"/></svg></div></div>
       <div class="ro r">
         <div class="tools">
           <button class="tb" id="brief" aria-label="Briefing" title="Briefing"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
@@ -144,6 +145,11 @@
         <div class="row"><div class="tx"><div>Lettering</div><small>Match the theme, or pick any style</small></div><select class="txt" id="letter" aria-label="Lettering"></select></div>
         <div class="row"><div class="tx"><div>Backdrop strength</div></div><input type="range" id="bgs" min="0" max="1" step=".05" aria-label="Backdrop strength"><span class="val" id="bgsv"></span></div>
         <div class="row"><div class="tx"><div>Living motion</div><small>Let the backdrop move. Turn off to save battery</small></div><button class="sw" role="switch" data-p="drift" aria-label="Living motion"></button></div>
+      </div></div>
+      <div class="grp"><h2>The clock</h2><div class="card">
+        <div class="row"><div class="tx"><div>Time in the O</div><small>The time and date in the middle of the O while Orion is resting. It steps back while Orion listens, thinks, works or talks</small></div><button class="sw" role="switch" data-p="faceClock" aria-label="Time in the O"></button></div>
+        <div class="seg" id="clockfmt" aria-label="Clock"><button data-cf="auto">Automatic</button><button data-cf="12">12-hour</button><button data-cf="24">24-hour</button></div>
+        <p class="bd" id="cfdesc"></p>
       </div></div>
       <div class="grp"><h2>Around the O</h2><div class="card">
         <div class="row"><div class="tx"><div>Clock ticks</div><small>The ticks around the O show the time: the hour and the minute picked out quietly. Off, they slowly turn</small></div><button class="sw" role="switch" data-p="clockTicks" aria-label="Clock ticks"></button></div>

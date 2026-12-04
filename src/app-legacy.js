@@ -31,6 +31,7 @@ import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
+import { timeParts, dateParts, uses12Hour, segments } from "./ui/clock-face.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -72,7 +73,7 @@ const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
 let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
-const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1};
+const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1,face:0};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* Draw the current state everywhere it shows. Safe to call any time. */
 function renderState(){const s=S,k=stateColour(s);$("status").textContent=statusOverride||lab(s);$("status").style.color=s==="idle"?"":`rgb(${k})`;
@@ -342,7 +343,7 @@ $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
 let launchT=0;
 function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();boot=0;mark.launch(launchTiming());
-  document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
+  if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
 function wakeUp(quiet){runBoot(quiet)}
@@ -361,12 +362,19 @@ function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsi
   const ch=$("chip");ch.style.left=ch.style.right="";ch.style[c[1]==="r"?"right":"left"]=(s-4)+"px";
   const b=$("bub");b.style.cssText="";b.style[c[0]==="b"?"bottom":"top"]=(s-6)+"px";b.style[c[1]==="r"?"right":"left"]=(s*.2)+"px"}
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
+/* The clock in the O (ui/clock-face.js): the time in seven-segment digits and the date small underneath.
+ * It shows while Orion rests; styles/layouts.css fades it back for every other state and during the launch. */
+const LOCALE=navigator.language||"en-GB",hour12=()=>P.hour24==="auto"?uses12Hour(LOCALE):P.hour24==="12";let faceKey="";
+function paintFace(d){const tp=timeParts(d,{hour12:hour12()}),dp=dateParts(d,LOCALE),k=tp.text+tp.ampm+dp.text+P.faceClock;
+  document.body.classList.toggle("noface",!P.faceClock);if(k===faceKey)return;faceKey=k;
+  const t=segments(tp.text),dd=segments(dp.text);$("ftime").setAttribute("viewBox",`-6 -2 ${t.width+12} 106`);$("ftime").innerHTML=t.svg;
+  $("fdate").setAttribute("viewBox",`-6 -2 ${dd.width+12} 106`);$("fdate").innerHTML=dd.svg;$("fap").textContent=tp.ampm;$("fwd").textContent=dp.weekday;
+  $("face").setAttribute("aria-label",d.toLocaleString(LOCALE,{hour:"numeric",minute:"2-digit",hour12:hour12(),weekday:"long",day:"numeric",month:"long"}))}
 /* the weather symbol beside the temperature: from the description, with the moon at night */
 const paintWeather=d=>{const el=$("wxi");if(el)el.innerHTML=weatherIcon(conditionOf($("wxd").textContent),isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
-const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  $("rDate").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});const on=navigator.onLine&&!offline;
+const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
-clock();setInterval(clock,15000);addEventListener("online",clock);addEventListener("offline",clock);
+clock();setInterval(clock,5000);addEventListener("online",clock);addEventListener("offline",clock);
 
 /* ---------- settings ---------- */
 const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Quick and private tasks stay on this machine. Heavy reasoning, long documents and live data go to the cloud.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
@@ -387,7 +395,8 @@ $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["con
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
-  document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));$("indesc").textContent=INSIDE_DESC[P.inside]||"";
+  document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
+  document.querySelectorAll("#clockfmt button").forEach(b=>b.classList.toggle("on",b.dataset.cf===P.hour24));$("cfdesc").textContent=P.hour24==="auto"?`Follows this device: ${uses12Hour(LOCALE)?"12-hour":"24-hour"}`:P.hour24==="12"?"12-hour, with AM and PM":"24-hour";$("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
   $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
@@ -410,6 +419,7 @@ function sync(){
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
+document.querySelectorAll("#clockfmt button").forEach(b=>b.onclick=()=>{P.hour24=b.dataset.cf;sync();save()});
 document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
 document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});
@@ -465,7 +475,7 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
-  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
+  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));

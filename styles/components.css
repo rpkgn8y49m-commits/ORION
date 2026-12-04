@@ -222,7 +222,6 @@ input[type=range]{width:150px;accent-color:var(--acc)}
   .wms{height:20px;width:84px}
 
   .stage{flex-basis:clamp(260px,46%,380px)}
-  .ro.l b{font-size:14px}
   .row{flex-wrap:wrap}
   input[type=range]{width:120px}
   .mode{padding:0 9px}
