@@ -115,6 +115,19 @@ try {
   await shot(d, "flow-approval");
   await d.click(".ask .btn.pri");
   await d.waitForTimeout(2500);
+  check((await d.textContent("#convo")).includes("nothing was actually sent"), "approving completes the action and Orion says so");
+
+  // offline: Orion says it can't reach the model, shows the error state, then rests
+  await d.evaluate(() => document.getElementById("offl").click());
+  await d.fill("#q", "hello");
+  await d.press("#q", "Enter");
+  await d.waitForTimeout(400);
+  check((await d.textContent("#status")) === "Can't reach the model", "offline shows the error state");
+  check((await d.textContent("#convo")).includes("can't reach the model"), "offline explains itself in the conversation");
+  await shot(d, "flow-offline");
+  await d.evaluate(() => document.getElementById("offl").click());
+  await d.waitForTimeout(LIMITS.errorRecoveryMs + 300);
+  check((await d.textContent("#status")) === idleLabel, "after offline, back to idle by itself");
 
   // a longer question shows steps; Stop returns to idle
   await d.click("text=Research a new laptop");

@@ -22,6 +22,8 @@ export const SCHEMA = [
   { path: "ai.endpoints.local", env: "ORION_PUBLIC_ENDPOINT_LOCAL", type: "string", default: "http://localhost:11434", doc: "Local model server" },
   { path: "ai.maxTokens", env: "ORION_PUBLIC_AI_MAX_TOKENS", type: "int", min: 1, default: 1024, doc: "Longest reply, in tokens" },
   { path: "ai.requestTimeoutMs", env: "ORION_PUBLIC_AI_TIMEOUT_MS", type: "int", min: 1000, default: 30000, doc: "Give up on a model request after this long" },
+  { path: "ai.maxToolRounds", env: "ORION_PUBLIC_AI_MAX_TOOL_ROUNDS", type: "int", min: 1, max: 20, default: 5, doc: "Most times one answer may use tools before it must finish" },
+  { path: "ai.previewPace", env: "ORION_PUBLIC_AI_PREVIEW_PACE", type: "int", min: 0, max: 400, default: 100, doc: "Preview brain speed, in percent of a realistic pace (0 = instant)" },
 
   // ---- state time limits: any state that overruns falls back to idle ----
   { path: "timeouts.listeningMs", env: "ORION_PUBLIC_TIMEOUT_LISTENING_MS", type: "int", min: 1000, default: 10000, doc: "Listening with no speech" },
@@ -30,6 +32,7 @@ export const SCHEMA = [
   { path: "timeouts.workingHarderMs", env: "ORION_PUBLIC_TIMEOUT_WORKING_HARDER_MS", type: "int", min: 1000, default: 120000, doc: "Working harder on a long task" },
   { path: "timeouts.speakingMs", env: "ORION_PUBLIC_TIMEOUT_SPEAKING_MS", type: "int", min: 1000, default: 120000, doc: "Speaking one reply" },
   { path: "timeouts.confirmMs", env: "ORION_PUBLIC_TIMEOUT_CONFIRM_MS", type: "int", min: 1000, default: 120000, doc: "Waiting for your OK before treating it as Not now" },
+  { path: "timeouts.afterSpeakingMs", env: "ORION_PUBLIC_TIMEOUT_AFTER_SPEAKING_MS", type: "int", min: 0, default: 600, doc: "Stay in Speaking this long after a reply ends" },
   { path: "timeouts.errorRecoveryMs", env: "ORION_PUBLIC_TIMEOUT_ERROR_RECOVERY_MS", type: "int", min: 0, default: 4000, doc: "Show an error this long, then return to idle" },
 
   // ---- tools ----

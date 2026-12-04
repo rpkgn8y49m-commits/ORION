@@ -8,8 +8,10 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
-with dev/theme-gallery.html).
-Still to move: src/app-legacy.js holds the rest of the original script.
+with dev/theme-gallery.html), AI client and prompts in src/ai/ (preview backend only so far),
+tools in src/tools/, and the conversation logic in src/core/assistant.js.
+Still to move: src/app-legacy.js holds the rest of the original script (drawing, sounds, voice,
+settings, views); its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
 Keep the app looking and behaving the same until the restructure is reviewed.
 
@@ -20,9 +22,13 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - ui/ renders only. It never calls ai/, tools/, platform/ or storage directly.
 - ai/client.js is the only way to reach a model. Backends in ai/backends/
   (preview, claude, local, cloud) share one interface:
-  ask({messages, depth, tone, signal}) → async stream of {type: "text"|"tool_call"|"done"|"error"}.
+  ask({messages, system, depth, signal}) → async stream of
+  {type: "progress"|"text"|"tool_call"|"done"|"error"}. The client adds the system prompt
+  (ai/prompts.js), enforces config.ai.requestTimeoutMs and always ends with one done or error.
+- core/assistant.js runs a turn: it moves the state machine, loops tool results back to the model
+  (up to config.ai.maxToolRounds) and drives the screen through a small ui adapter.
 - tools/: one file per capability: {name, description, input schema, needsApproval,
-  run(input, ctx) → {ok, data|error}}. Registered in tools/registry.js, which validates
+  run(input, ctx) → data}. registry.run always returns {ok: true, data} or {ok: false, error}. Registered in tools/registry.js, which validates
   input, applies config.tools.timeoutMs and requests approval before anything that sends,
   buys or deletes.
 - platform/: adapters for everything the host provides (Claude page abilities: ask Claude,

@@ -1,9 +1,15 @@
 /* Temporary: the rest of the original app script. Later restructure steps move each part
- * into its own module, then delete this file. Done so far: shaders, state machine, themes and backdrop renderer. */
+ * into its own module, then delete this file. Done so far: shaders, state machine, themes, backdrop renderer,
+ * and the conversation logic (now src/core/assistant.js; this file only draws it). */
 import { THEMES, LIGHT_TONES, DEFAULT_AUTO, activeTheme, migrateThemeSettings } from "./ui/backdrop/themes.js";
 import { createBackdropRenderer } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
+import { DEPTHS, TONES } from "./ai/prompts.js";
+import { createAIClient } from "./ai/client.js";
+import { createPreviewBackend } from "./ai/backends/preview.js";
+import { createDefaultTools } from "./tools/index.js";
+import { createAssistant } from "./core/assistant.js";
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
@@ -78,7 +84,7 @@ function say(text,onWord,onEnd,force){if(!SY||(!P.speak&&!force))return false;SY
 let micT=0;
 const ST=STATES;
 const M=createStateMachine({config});
-let S=M.state,ext=null,statusOverride=null,busy=false,run=0;
+let S=M.state,ext=null,statusOverride=null,busy=false;
 const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* Draw the current state everywhere it shows. Safe to call any time. */
@@ -94,9 +100,6 @@ function renderState(){const s=S,k=stateColour(s);$("status").textContent=status
 function setState(s){if(!M.go(s))renderState()}
 M.on(({from,to,reason})=>{S=to;
   if(from==="listening"){clearTimeout(micT);$("mic").classList.remove("live");$("hint").textContent=""}
-  // a time limit or a failure ends whatever was running, so nothing carries on in the background
-  if(reason==="timeout"||reason==="default"||reason==="speaking-timeout")abortRun();
-  if(reason==="confirm-timeout"){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res="Not now";render()}}
   renderState();
   if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error")});
 // anything that throws while Orion is busy ends in error, then idle
@@ -250,40 +253,34 @@ function render(){$("convo").innerHTML=`<p class="note">Preview. Orion isn't con
   return `<div class="msg or"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p></div>`}).join("");
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
-const DEPTH={quick:{n:"Quick",full:"Quick response",d:"Short, direct answers straight away. Best for facts, timers and quick questions."},
-  delve:{n:"Delve",full:"Delve deeper",d:"Checks a few sources and explains the reasoning. A good everyday default."},
-  deep:{n:"Deep",full:"Deep exploration",d:"Breaks the question down, researches widely, compares options and returns a structured answer. Takes longer."}};
-const TONE={calm:"Warm and unhurried, with plain words",bright:"Upbeat and encouraging, a little more personality",precise:"Crisp and factual, no small talk"};
-const REPLIES=[
-  [/day|plate|today|schedule|briefing|weather/i,{quick:"Design review at 2:00, Sam at 3:30, Q1 notes due by 5. Clear and 12° outside.",delve:"Your afternoon has three fixed points: the design review at 2:00, a call with Sam at 3:30 and the Q1 notes due by 5. It's clear and 12°, so a walk between the two meetings would fit. I've put the details on the briefing cards.",deep:"Here's the full picture. Fixed: design review 2:00, Sam 3:30, Q1 notes due 5:00. Open: 2:45 to 3:30 and after 4:15. The notes are the risk, so I'd use the 2:45 gap for them. Weather is clear, 12°, dropping to 6° tonight. Three unread emails, one from Sam marked important. Details are on the briefing cards."},1],
-  [/research|laptop|compare|best/i,{quick:"For most people: a 14-inch with 16 GB of memory and a recent chip. Want me to compare models?",delve:"Start with how you'll use it. For travel and writing, a light 13 to 14-inch with 16 GB of memory is the sweet spot. For video or games, go 16-inch with a stronger graphics chip. I can shortlist three in your budget.",deep:"I'd weigh four things: weight, battery, screen and performance. For mostly travel and writing, light 14-inch models win on weight and battery. For creative work, 16-inch models win on screen and power but cost more and weigh about a kilo more. Tell me your budget and I'll build a side-by-side shortlist with the trade-offs."}],
-  [/can you|what do you|help/i,{quick:"Answer questions, take notes, set reminders, look things up and handle tasks with your OK.",delve:"Once connected I'll answer questions, take notes, set reminders, look things up, work with your files and calendar, and ask before doing anything that sends, buys or deletes.",deep:"Once connected I'll work in three modes. Quick for fast answers, Delve deeper for reasoned answers, and Deep exploration for research. I can use your calendar, files and the web, and I'll always ask your OK before I send, buy or delete anything."}]];
-const DEFAULT={quick:"I'm not connected to a model yet, so this is a sample quick answer.",delve:"I'm not connected to a model yet. In Delve deeper mode I'd check a couple of sources and explain my reasoning.",deep:"I'm not connected to a model yet. In Deep exploration mode I'd break your question down, research it from several angles and come back with a structured answer and the trade-offs."};
-const STEPS={quick:[],delve:["Understanding the question","Checking your notes and calendar","Writing the answer"],deep:["Breaking the question into parts","Searching the web","Reading 4 sources","Comparing what they say","Writing it up"]};
-const later=(id,ms,f)=>setTimeout(()=>{if(id===run)f()},ms);
-function finishIdle(id){busy=false;renderState();later(id,600,()=>{if(S==="speaking")setState("idle")})}
-function speak(id,text,mode,after){setState("speaking");msgs=[...msgs,{w:"or",t:"",done:false}];render();
-  const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
-  const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
-    const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6};
-  const end=()=>{if(ended||id!==run)return;ended=true;showTo(words.length);msgs[msgs.length-1].done=true;sfx("done");save();if(after)after();finishIdle(id)};
-  const voiced=say(text,ch=>{if(id!==run)return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
-  if(!voiced){const tick=()=>{if(id!==run)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
-  let last=0,stall=0;const guard=()=>{if(id!==run||ended)return;if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
-  later(id,words.length*700+4000,end)}
-function runSteps(id,list,done){if(!list.length)return done();const m={w:"steps",items:list,at:0};msgs=[...msgs,m];render();setState("working");
-  const step=()=>{m.at++;if(m.at>=Math.ceil(list.length/2)&&list.length>3&&S!=="working_harder")setState("working_harder");render();if(m.at<list.length)later(id,850,step);else later(id,300,()=>{msgs=msgs.filter(x=>x!==m);done()})};later(id,850,step)}
-function send(text){text=text.trim();if(!text)return;if(busy||S==="speaking")stop();if(S==="sleeping")wakeUp(true);
-  const id=++run;busy=true;msgs=[...msgs,{w:"me",t:text}];render();save();setState("thinking");
-  if((offline||!navigator.onLine)&&P.brain!=="local"){later(id,700,()=>{busy=false;setState("error");msgs=[...msgs,{w:"or",t:"I can't reach the model right now. Check your connection, or switch the brain to Local in Settings."}];render();save()});return}
-  if(/send|email|delete|book|buy|post|message/i.test(text)&&!/what|can you/i.test(text)){later(id,800,()=>{busy=false;setState("confirm");msgs=[...msgs,{w:"ask",t:`Go ahead with this: “${text}”?`}];render()});return}
-  const mode=P.depth,hit=REPLIES.find(([re])=>re.test(text)),r=(hit?hit[1]:DEFAULT)[mode];
-  later(id,mode==="quick"?600:900,()=>runSteps(id,STEPS[mode],()=>speak(id,r,mode,()=>{if(hit&&hit[2])panels(true)})))}
-function answerAsk(yes){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(!a)return;a.res=yes?"Approved":"Declined";const id=++run;busy=true;render();
-  if(yes)runSteps(id,["Doing it"],()=>speak(id,"Done. This is a preview, so nothing was actually sent.","quick"));else later(id,300,()=>speak(id,"Okay, I won't.","quick"))}
-/* End the current answer without changing state. */
-function abortRun(){run++;busy=false;if(SY)SY.cancel();const last=msgs[msgs.length-1];msgs=msgs.filter(m=>m.w!=="steps");if(last&&last.w==="or"&&last.done===false)last.stopped=1;render();save()}
-function stop(){if(!busy&&S!=="speaking")return;abortRun();setState("idle")}
+/* What the assistant core asks the screen to do. Drawing only: no decisions here. */
+const ui={
+  addUser(t){msgs=[...msgs,{w:"me",t}];render();save()},
+  addOrion(t){msgs=[...msgs,{w:"or",t}];render();save()},
+  showSteps(items,at){let m=msgs.find(x=>x.w==="steps");if(!m){m={w:"steps",items,at};msgs=[...msgs,m]}m.items=items;m.at=at;render()},
+  clearSteps(){if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
+  askApproval(t){msgs=[...msgs,{w:"ask",t}];render()},
+  settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save()}},
+  speak(text,{mode,signal}={}){return new Promise(resolve=>{msgs=[...msgs,{w:"or",t:"",done:false}];render();
+    const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
+    const off=()=>signal&&signal.aborted;
+    const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
+      const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6};
+    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;sfx("done");save()}resolve()};
+    if(signal)signal.addEventListener("abort",end,{once:true});
+    const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
+    if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
+    let last=0,stall=0;const guard=()=>{if(off()||ended)return;if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
+    setTimeout(end,words.length*700+4000)})},
+  stopSpeaking(){if(SY)SY.cancel()},
+  markStopped(){const last=msgs[msgs.length-1];if(last&&last.w==="or"&&last.done===false){last.stopped=1;render();save()}},
+  showBriefing(){panels(true)},
+  setBusy(b){busy=b;renderState()},
+  wake(){wakeUp(true)},
+};
+const ai=createAIClient({config,backends:{preview:createPreviewBackend()},isOnline:()=>navigator.onLine&&!offline});
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
+const send=t=>{core.send(t)},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value=""};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -292,8 +289,8 @@ $("cv").onclick=()=>{if(S==="sleeping")wakeUp();else if(busy||S==="speaking")sto
 $("mic").onclick=()=>{clearTimeout(micT);if(S==="listening"){setState("idle");$("mic").classList.remove("live");$("hint").textContent="";return}
   if(busy||S==="speaking")stop();setState("listening");$("mic").classList.add("live");$("hint").textContent="This shows the listening state. Real voice input comes in the next step.";
   micT=setTimeout(()=>{if(S==="listening")setState("idle");$("mic").classList.remove("live");$("hint").textContent=""},5000)};
-const syncMode=()=>{$("mode").textContent=DEPTH[P.depth].n;$("mode").setAttribute("aria-label","Answer depth: "+DEPTH[P.depth].full)};
-$("mode").onclick=()=>{const k=Object.keys(DEPTH);P.depth=k[(k.indexOf(P.depth)+1)%3];sync();save()};
+const syncMode=()=>{$("mode").textContent=DEPTHS[P.depth].label;$("mode").setAttribute("aria-label","Answer depth: "+DEPTHS[P.depth].full)};
+$("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)+1)%3];sync();save()};
 
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
@@ -337,8 +334,8 @@ $("sdopts").innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<div class="op" data-
 $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
-  document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTH[P.depth].d;
-  $("tone").value=P.tone;$("tdesc").textContent=TONE[P.tone];$("callme").value=P.callme;
+  document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
+  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
   curTheme=activeTheme(P);document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===curTheme));
