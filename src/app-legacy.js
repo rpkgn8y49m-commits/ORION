@@ -1,7 +1,9 @@
-/* Temporary: the rest of the original app script. Later restructure steps move each part
- * into its own module, then delete this file. Done so far: shaders, state machine, themes, backdrop renderer,
- * and the conversation logic (now src/core/assistant.js; this file only draws it). */
-import { THEMES, LIGHT_TONES, DEFAULT_AUTO, activeTheme, migrateThemeSettings } from "./ui/backdrop/themes.js";
+/* Temporary: the rest of the original app script, now mostly wiring. Later restructure steps move each part
+ * into its own module, then delete this file. Moved out so far: shaders, state machine, themes, backdrop
+ * renderer, the conversation logic (core/assistant.js), settings (settings.js), sounds (audio/sounds.js),
+ * the device voice (voice/device-voice.js), drawing the O (ui/orb.js), the waveform (ui/waveform.js)
+ * and the Settings menu (ui/settings-menu.js). */
+import { THEMES, LIGHT_TONES, activeTheme } from "./ui/backdrop/themes.js";
 import { createBackdropRenderer, INSIDE } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
@@ -11,25 +13,28 @@ import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
-import { stage, parallax, clockMarks, sparkFlow } from "./ui/motion.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
+import { createDeviceVoice } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
-import { ringSegments } from "./ui/progress-ring.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
-import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
+import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
+import { createSounds, SOUNDS } from "./audio/sounds.js";
+import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
+import { $, esc } from "./ui/dom.js";
+import { rgba, lerp, fitCanvas } from "./ui/draw.js";
+import { createOrbPainter, O_OUTER } from "./ui/orb.js";
+import { WAVES, drawWave } from "./ui/waveform.js";
+import { createSettingsMenu } from "./ui/settings-menu.js";
 
 export function startLegacyApp(config){
-const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",clockTicks:true,uiSounds:true,ownVoice:true,layout:"minimal",speakRing:"blend",
-  wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
-  abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
-let P=structuredClone(DEF),msgs=[];
+const DEF=DEFAULT_SETTINGS;
+let P=loadSettings(localStorage,config.storage.settingsKey),msgs=[];
 /* Layout trial (?layout=orb|split|minimal): the three simpler assistant pages, until one is chosen. */
 /* Assistant page layout (styles/layouts.css): Minimal by default, or the conversation in a pane on
  * the right (Split, wide screens only). ?layout= overrides it for development. */
@@ -40,93 +45,26 @@ const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
   b.add("lay");b.toggle("lay-minimal",LAY==="minimal");b.toggle("lay-split",LAY==="split");if(LAY==="split")b.remove("show-all","typing");
   document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%")}
-try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
-P=migrateThemeSettings(P);
-if(!LAYOUTS[P.layout])P.layout=DEF.layout;
-/* How the ring moves while Orion speaks: sharp (smooth waves, crisp line), particles (a band of light that
- * spreads with the voice) or ripples (a steady circle sending out soft rings). ?ring= overrides it. */
-const SPEAK_RINGS=["natural","blend","sharp","particles","ripples"],RING_URL=new URLSearchParams(location.search).get("ring");
-if(!SPEAK_RINGS.includes(P.speakRing))P.speakRing=DEF.speakRing;
+const RING_URL=new URLSearchParams(location.search).get("ring");
 const speakRing=()=>SPEAK_RINGS.includes(RING_URL)?RING_URL:P.speakRing;
-P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
-const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
-const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let offline=false;
 
 /* ---------- sounds (synthesised, no files) ---------- */
-let AC=null,OUT=null,REV=null,NOISE=null;
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
-  const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(AC.destination);OUT=AC.createGain();OUT.connect(comp);
-  const len=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,len,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
-  const cv=AC.createConvolver();cv.buffer=ir;const pre=AC.createBiquadFilter();pre.type="highpass";pre.frequency.value=300;pre.connect(cv);cv.connect(OUT);REV=pre;
-  NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const nd=NOISE.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}catch(e){AC=null}}
-  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
-function bus(t0,dur,v,att,pan,rev){const a=AC,g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(.0002,v*P.vol),t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-  let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan||0;g.connect(p);n=p}n.connect(OUT);if(rev){const s=a.createGain();s.gain.value=rev;n.connect(s);s.connect(REV)}return g}
-function osc(type,f,t0,dur,dest,det){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(dest);o.start(t0);o.stop(t0+dur+.1);return o}
-const VO={
-  bell(f,t,o){[[1,1,1],[2,.45,.7],[2.76,.32,.5],[4.07,.14,.35],[5.4,.08,.25]].forEach(([m,a,d])=>osc("sine",f*m,t,o.dur*d,bus(t,o.dur*d,o.v*a,.004,o.pan,o.rev)))},
-  pluck(f,t,o){osc(o.wave||"triangle",f,t,o.dur,bus(t,o.dur,o.v,.003,o.pan,o.rev));osc("sine",f*2,t,o.dur*.3,bus(t,o.dur*.3,o.v*.25,.003,-(o.pan||0),o.rev))},
-  fm(f,t,o){const g=bus(t,o.dur,o.v,.003,o.pan,o.rev),c=osc("sine",f,t,o.dur,g),m=AC.createOscillator(),mg=AC.createGain();m.frequency.value=f*3.5;mg.gain.setValueAtTime(f*2.4,t);mg.gain.exponentialRampToValueAtTime(1,t+o.dur);m.connect(mg);mg.connect(c.frequency);m.start(t);m.stop(t+o.dur)},
-  pad(f,t,o){const g=bus(t,o.dur,o.v,.35,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.frequency.setValueAtTime(500,t);l.frequency.linearRampToValueAtTime(1600,t+o.dur*.5);l.Q.value=.7;l.connect(g);[-9,0,8].forEach(d=>osc("sawtooth",f,t,o.dur,l,d))},
-  kalimba(f,t,o){osc("sine",f,t,o.dur,bus(t,o.dur,o.v,.002,o.pan,o.rev));osc("sine",f*5.4,t,.12,bus(t,.12,o.v*.2,.001,o.pan,o.rev));const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;bp.type="bandpass";bp.frequency.value=f*2;bp.Q.value=4;n.connect(bp);bp.connect(bus(t,.05,o.v*.5,.001,o.pan,0));n.start(t);n.stop(t+.06)},
-  marimba(f,t,o){osc("sine",f,t,o.dur,bus(t,o.dur,o.v,.002,o.pan,o.rev));osc("sine",f*4,t,o.dur*.18,bus(t,o.dur*.18,o.v*.35,.001,o.pan,o.rev));osc("sine",f*10,t,.03,bus(t,.03,o.v*.1,.001,o.pan,0))},
-  air(f,t,o){const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;n.loop=true;bp.type="bandpass";bp.frequency.value=f;bp.Q.value=18;n.connect(bp);bp.connect(bus(t,o.dur,o.v*3,o.dur*.35,o.pan,o.rev));n.start(t);n.stop(t+o.dur+.1);osc("sine",f,t,o.dur,bus(t,o.dur,o.v*.35,o.dur*.3,-(o.pan||0),o.rev))},
-  analog(f,t,o){const g=bus(t,o.dur,o.v,.004,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=6;l.frequency.setValueAtTime(5000,t);l.frequency.exponentialRampToValueAtTime(400,t+o.dur*.6);l.connect(g);osc("sawtooth",f,t,o.dur,l,-6);osc("sawtooth",f,t,o.dur,l,7)},
-  blip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),s=osc("sine",f,t,o.dur,g);s.frequency.setValueAtTime(f*1.02,t);s.frequency.exponentialRampToValueAtTime(f,t+.04)}
-};
-/* Interface sounds: a soft settle as the ring locks into a new state, a faint rising air while Orion starts
- * thinking, a tiny tick as a briefing card comes forward. Quiet under the chimes; Settings → Sounds turns them off. */
-function uiSound(kind){if(!P.uiSounds||P.sound==="off"||reduce.matches)return;const a=AC;if(!a||a.state!=="running")return;const t0=a.currentTime+.02;
-  const thock=(at,f,v)=>{const g=bus(at,.32,v,.004,0,.12),o=osc("sine",f,at,.32,g);o.frequency.setValueAtTime(f*1.6,at);o.frequency.exponentialRampToValueAtTime(f,at+.07)};
-  const air=(at,f0,f1,dur,v)=>{const n=a.createBufferSource(),bp=a.createBiquadFilter();n.buffer=NOISE;n.loop=true;bp.type="bandpass";bp.Q.value=4;bp.frequency.setValueAtTime(f0,at);bp.frequency.exponentialRampToValueAtTime(f1,at+dur);
-    n.connect(bp);bp.connect(bus(at,dur,v,dur*.45,0,.3));n.start(at);n.stop(at+dur+.05)};
-  if(kind==="thinking"){air(t0,500,2400,.55,.05);thock(t0+.18,92,.16)}
-  else if(kind==="speaking"||kind==="confirm"){thock(t0+.16,110,.14)}
-  else if(kind==="listening"){thock(t0+.1,130,.08)}
-  else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
-const EV={wake:[0,4,7,11,14],listen:[12,19],done:[7,12,16],confirm:[0,5,9],error:[6,1],sleep:[14,11,7,4,0]};
-const SOUNDS={
-  chimes:{n:"Soft chimes",d:"Bell tones with a long soft tail",v:"bell",base:784,gap:.12,dur:1.8,vol:.11,rev:.35},
-  spangly:{n:"Spangly chords",d:"Fast sparkling arpeggio, wide and bright",v:"pluck",base:659,gap:.045,dur:1.1,vol:.08,rev:.5,spread:.7,sparkle:1},
-  glass:{n:"Glass",d:"Crystal bell, clear and high",v:"fm",base:1046,gap:.1,dur:1.1,vol:.07,rev:.45},
-  starlight:{n:"Starlight",d:"Airy shimmer that rises like a breath",v:"air",base:1318,gap:.09,dur:1.6,vol:.06,rev:.7,spread:.5},
-  musicbox:{n:"Music box",d:"Tiny high plucks, delicate and sweet",v:"pluck",wave:"sine",base:1568,gap:.09,dur:.9,vol:.08,rev:.3},
-  kalimba:{n:"Kalimba",d:"Warm thumb-piano plucks",v:"kalimba",base:523,gap:.1,dur:.9,vol:.12,rev:.25},
-  marimba:{n:"Marimba",d:"Soft wooden mallets",v:"marimba",base:392,gap:.08,dur:.7,vol:.14,rev:.2},
-  pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
-  retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
-  minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
-  off:{n:"Off",d:"No sounds"}
-};
-function sfx(ev,set){const k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;
-  const t=a.currentTime+.03,notes=EV[ev].slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
-  notes.forEach((s,i)=>{const f=Z.base*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:Z.dur,v:Z.vol*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
-    VO[Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
+const sounds=createSounds({get:()=>P,reduceMotion:()=>reduce.matches});
+const ac=()=>sounds.ac(),sfx=(e,k)=>sounds.sfx(e,k),uiSound=k=>sounds.uiSound(k);
 
 /* ---------- voice (built-in device voices) ---------- */
-const SY=window.speechSynthesis||null;let voices=[],vAmp=0;
-function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v=>/^en/i.test(v.lang));if(!voices.length)voices=all;
-  voices.sort((a,b)=>(b.localService-a.localService)||a.name.localeCompare(b.name));const sel=$("voice");
-  sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):`<option value="">No voices found</option>`;
-  if(P.voice&&voices.some(v=>v.name===P.voice))sel.value=P.voice;else{const pref=voices.find(v=>/premium|enhanced|natural|neural|siri|samantha|daniel|google uk|aria|jenny|sonia/i.test(v.name));if(pref)sel.value=pref.name}}
-if(SY){loadVoices();SY.onvoiceschanged=loadVoices}
-addEventListener("pointerdown",()=>{ac();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
-const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96]};
+const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=>ac()}),SY=dvoice.available?window.speechSynthesis:null;
 /* Your own voice (ElevenLabs, through the Orion server) when it is set up and the brain isn't Local;
  * otherwise, or if it fails part-way, the device voice says the rest. */
 const cloudVoice=createCloudVoice({config});
 const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local";
 function say(text,onWord,onEnd,force){if(!P.speak&&!force)return false;
-  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:Math.min(1,.4+P.vol),onWord:i=>{vAmp=1;onWord(i)},onEnd,
+  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:Math.min(1,.4+P.vol),onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);if(!sayDevice(text.slice(from),i=>onWord(from+i),onEnd))onEnd()}});return true}
   return sayDevice(text,onWord,onEnd)}
-function sayDevice(text,onWord,onEnd){if(!SY)return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
-  const v=voices.find(x=>x.name===$("voice").value),tv=TV[P.tone]||TV.calm;
-  parts.forEach(pt=>{const u=new SpeechSynthesisUtterance(pt.trim()),base=off;let fin=false;if(v)u.voice=v;u.rate=tv[0]*P.rate;u.pitch=tv[1]*P.pitch;u.volume=Math.min(1,.4+P.vol);
-    u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
+const sayDevice=(text,onWord,onEnd)=>dvoice.say(text,onWord,onEnd);
 
 /* ---------- states ---------- */
 let listener=null,noticeT=0,prog=null,convo=false,autoHeard=false;
@@ -178,7 +116,7 @@ const launchTiming=()=>LAUNCH_SOUNDS[P.launch.sound].timing;
  * press; if that comes soon after launch, play it then, and replay the letters so the two stay together. */
 function playLaunch({force=false,key=P.launch.sound}={}){
   if(!force&&!shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()}))return;
-  const go=()=>{scheduleLaunch(AC,OUT,key,{volume:P.vol});if(!force){P.launch.last=dayKey();save()}};
+  const go=()=>{scheduleLaunch(sounds.ctx,sounds.out,key,{volume:P.vol});if(!force){P.launch.last=dayKey();save()}};
   const a=ac();if(a&&a.state==="running"){go();return}
   const t0=performance.now(),once=()=>{removeEventListener("pointerdown",once,true);removeEventListener("keydown",once,true);
     if(performance.now()-t0>config.timeouts.launchSoundGraceMs)return;const c=ac();if(!c)return;
@@ -186,149 +124,15 @@ function playLaunch({force=false,key=P.launch.sound}={}){
   addEventListener("pointerdown",once,true);addEventListener("keydown",once,true)}
 
 /* ---------- canvases ---------- */
-function mk(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0};const fit=()=>{const d=Math.min(devicePixelRatio||1,2);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.max(1,o.W*d);cv.height=Math.max(1,o.H*d);o.ctx.setTransform(d,0,0,d,0,0)};o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
+const mk=fitCanvas;
 const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
-const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
-const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
-const bg=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:rnd(.3,1.1),p:rnd(0,6.28)}));
 let boot=1,bootT=0,panelsOpen=false;
 
-/* Steps drawn on the O (ui/progress-ring.js): finished arcs bright, the current one breathing. */
-function ring(o,R,cf,now){const x=o.ctx,cx=o.W/2,cy=o.H*cf,c=isLight()?cur.c.map(v=>v*.6):cur.c,r=R*1.17;
-  x.save();x.globalCompositeOperation="source-over";x.lineCap="round";x.lineWidth=Math.max(2,R*.026);
-  for(const g of ringSegments(prog.n,prog.at)){x.strokeStyle=rgba(c,g.state==="done"?.9:g.state==="now"?.35+.5*Math.sin(now/280)**2:.14);x.beginPath();x.arc(cx,cy,r,g.from,g.to);x.stroke()}
-  x.restore()}
-/* The natural wave: waves of different sizes moving at uneven speeds, each swelling and fading on
- * its own, plus one slow swell that travels round, so the shape never repeats. Off for reduced motion. */
-const NW=[[2,.31,.26,.9],[3,-.53,.3,1.7],[5,.97,.2,2.9],[7,-1.41,.13,4.1],[11,2.3,.07,5.3]];
-function naturalWave(th,t){let v=0;for(const[k,sp,w,ph]of NW)v+=w*(.45+.55*Math.sin(t*.43*Math.sqrt(k)+ph))*Math.sin(k*th+sp*t+ph);
-  const d=Math.atan2(Math.sin(th-t*.6),Math.cos(th-t*.6));return v+.35*Math.exp(-d*d*2.2)*Math.sin(t*2.3)}
-/* how thick the line is at each point: fuller on the crests, finer in the dips */
-const naturalWidth=(th,t,a)=>Math.max(.25,1+a*(1.1*naturalWave(th,t+.15)+.4*Math.sin(3*th-t*.8+1)));
-/* a soft ring sent out each time Orion starts speaking again after a pause (Combined) */
-const rip={list:[],low:true};
-/* While Orion speaks (a = how strongly): the extra layer for the chosen speaking ring. */
-function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
-  if(SR==="natural"||SR==="blend"){
-    if(SR==="blend"){mist(x,R,ringR,a,c,t,LC);
-      if(a<.14)rip.low=true;else if(rip.low&&a>.32&&!reduce.matches){rip.low=false;rip.list.push(t)}
-      rip.list=rip.list.filter(t0=>t-t0<1.8);x.globalCompositeOperation=LC;
-      for(const t0 of rip.list){const ph=(t-t0)/1.8;x.strokeStyle=rgba(c,.6*Math.pow(1-ph,1.5));x.lineWidth=Math.max(1,R*.022*(1-ph*.7));x.beginPath();x.arc(0,0,R*(1.03+ph*.45),0,6.283);x.stroke()}}
-    if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.45*a})`;x.lineWidth=Math.max(1,R*.008);x.beginPath();
-    for(let i=0;i<=200;i++){const th=-1.5708+i/200*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke();
-    x.globalCompositeOperation="source-over";return}
-  if(SR==="sharp"){if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.5*a})`;x.lineWidth=Math.max(1,R*.009);x.beginPath();
-    for(let i=0;i<=160;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke()}
-  else if(SR==="particles"){x.globalCompositeOperation=LC;const n=460;
-    for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
-      const th=i/n*6.283+t*.05,d=Math.sin(t*(1.1+f*2)+f2*6.283)*.5+.5,off=(f2-.5)*2*R*(.015+.15*a*d),r=ringR(th)+off,al=Math.max(0,1-Math.abs(off)/(R*.19));
-      x.fillStyle=rgba(c,(.3+.6*f)*(.35+.65*a)*al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.8,R*(.005+.007*f)),0,6.283);x.fill()}}
-  else{x.globalCompositeOperation=LC;for(let k=0;k<3;k++){const ph=(t*.45+k/3)%1;x.strokeStyle=rgba(c,.9*Math.pow(1-ph,1.4)*a);x.lineWidth=Math.max(1.2,R*.028*(1-ph*.6));x.beginPath();x.arc(0,0,R*(1.04+ph*.5),0,6.283);x.stroke()}}
-  x.globalCompositeOperation="source-over"}
-/* Mist (Combined): a soft haze along the line and many faint specks that drift out from it and fade,
- * spreading further when Orion speaks louder. */
-function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
-  const line=()=>{x.beginPath();for(let i=0;i<=120;i++){const th=i/120*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath()};
-  for(const[w,al]of[[.08,.16],[.18,.095],[.32,.055]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
-  const n=reduce.matches?0:900;
-  for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
-    const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
-    const al=Math.sin(Math.PI*life)*(.34+.6*f)*a;if(al<.01)continue;
-    x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
-/* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
- * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
-const O_OUTER=1.6;
-function orb(o,R,t,small,cf){
-  const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
-  x.clearRect(0,0,o.W,o.H);
-  if(!small){
-    if(P.theme==="constellation"){const s=Math.min(o.W*.5,o.H*1.05),ox=cx-s*.6,oy=cy-s*.5;x.strokeStyle=rgba(c,.07*B);x.lineWidth=1;x.beginPath();
-    ORL.forEach(([i,j])=>{x.moveTo(ox+ORI[i][0]*s*1.2,oy+ORI[i][1]*s);x.lineTo(ox+ORI[j][0]*s*1.2,oy+ORI[j][1]*s)});x.stroke();
-    ORI.forEach(([u,v],i)=>{x.fillStyle=rgba([235,238,255],(.25+.2*Math.sin(t*1.3+i))*B);x.beginPath();x.arc(ox+u*s*1.2,oy+v*s,i>2&&i<6?1.8:1.4,0,6.283);x.fill()})}
-    if(WM[wmKey()].streak&&!LT&&S!=="sleeping"){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
-  }
-  const sg=small||reduce.matches?stage(99):stage(performance.now()/1000-stg.at),pl=small||reduce.matches?parallax(0,0,R):parallax(mouse.x,-mouse.y,R);
-  const br=(1+.012*Math.sin(t*1.3)+a*.03)*sg.ring;
-  x.save();x.translate(cx,cy);x.scale(br,br);
-  x.save();x.translate(pl.glow[0],pl.glow[1]);
-  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B*sg.glow));glow.addColorStop(1,rgba(c,0));
-  x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);x.restore();
-  x.globalCompositeOperation=LC;
-  if(!small&&P.hud){x.save();x.translate(pl.ticks[0],pl.ticks[1]);const ha=.32*B*cur.gm*sg.tickAlpha,tr=R*1.3*sg.tickScale,rot=(P.clockTicks?-1.5708:t*.03)+sg.tickTurn;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
-    for(let i=0;i<120;i++){const an=rot+i/120*6.283,l=i%30===0?R*.09:i%10===0?R*.05:R*.025;x.moveTo(Math.cos(an)*tr,Math.sin(an)*tr);x.lineTo(Math.cos(an)*(tr+l),Math.sin(an)*(tr+l))}x.stroke();
-    /* clock: the hour and the minute picked out on the ticks, quietly */
-    if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
-      x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
-    const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
-    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
-  const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
-  /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
-  const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
-  x.save();x.translate(pl.sparks[0],pl.sparks[1]);
-  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,fl=sparkFlow(t,p,inF,outF),r=R*(1.3+p.o*(.07+a*.08+wk*.05)+fl.dr+sg.burst*(.4+p.o*.3)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
-    x.fillStyle=rgba(c,.55*tw*fl.al);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
-  x.restore();
-  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke();
-    /* listening: a small mic in the middle of the O, so you can always see it is hearing you */
-    const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.listen)*(.75+.15*Math.sin(t*2.6));x.strokeStyle=LT?rgba(c,1):"#fff";
-    x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9);x.shadowBlur=s*.6;x.lineWidth=Math.max(1.5,s*.15);x.lineCap="round";
-    x.beginPath();x.roundRect(-s*.3,-s*.95,s*.6,s*1.15,s*.3);x.stroke();x.beginPath();x.arc(0,-s*.12,s*.58,.12,Math.PI-.12);x.stroke();
-    x.beginPath();x.moveTo(0,s*.46);x.lineTo(0,s*.82);x.stroke();x.restore()}
-  if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
-  const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
-  if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?tone().hi:"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?tone().lo:"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
-  x.globalCompositeOperation="source-over";
-  const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
-  x.globalAlpha=(.35+.65*cur.gm)*fl;
-  x.shadowColor=LT?tone().shadow:rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
-  x.strokeStyle=cg||rgba(c,1);/* the ring's shape: one function, so the line and its highlight always agree */
-  const SR=small?"sharp":speakRing(),NAT=SR==="natural"||SR==="blend",sw=reduce.matches?0:SR==="natural"?a*R*.075:SR==="blend"?a*R*.06:SR==="sharp"?a*R*.032:SR==="particles"?a*R*.01:0;
-  const ringR=NAT?th=>R+sw*naturalWave(th,t)
-    :SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
-    :SR==="particles"?th=>R+sw*(Math.sin(th*4+t*3)*.6+Math.sin(th*7-t*4)*.4):()=>R*(1+.018*a);
-  if(SR==="particles")x.globalAlpha*=1-.6*a;
-  x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
-  if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
-  const seg=Math.max(2,Math.round(160*B));x.beginPath();
-  if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!reduce.matches){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
-    x.fillStyle=x.strokeStyle;x.beginPath();for(let i=0;i<=N;i++){const[u,v]=pt(i,1);i?x.lineTo(u,v):x.moveTo(u,v)}x.closePath();
-    for(let i=N;i>=0;i--){const[u,v]=pt(i,-1);i===N?x.moveTo(u,v):x.lineTo(u,v)}x.closePath();x.fill("evenodd")}
-  else{for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
-  if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
-  if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
-  x.globalCompositeOperation=LC;
-  x.save();x.translate(pl.inner[0],pl.inner[1]);
-  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm*sg.innerAlpha);
-  if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
-  x.beginPath();x.arc(0,0,R*.8*sg.inner,0,6.283);x.stroke();x.setLineDash([]);
-  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think*sg.innerAlpha);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68*sg.inner,0,6.283);x.stroke();x.setLineDash([])}
-  x.restore();
-  if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
-    x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
-    for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
-  /* a soft white light that travels round the ring with a short fading tail; it steps back while Orion speaks */
-  if(B>=1&&cur.gm>.5){const ha=t*.7*Math.max(cur.spin,.3),hl=small?1:1-.8*Math.min(1,breath*1.8);if(hl>.03){x.globalCompositeOperation=LT?"source-over":"lighter";
-    for(let j=6;j>=0;j--){const th=ha-j*.045,r=ringR(th),px=Math.cos(th)*r,py=Math.sin(th)*r,s=Math.max(2.5,R*(.085-j*.008)),al=(j?.32*(1-j/7):.9)*hl;
-      const g=x.createRadialGradient(px,py,0,px,py,s);g.addColorStop(0,`rgba(255,255,255,${al})`);g.addColorStop(.35,`rgba(255,255,255,${al*.45})`);g.addColorStop(1,"rgba(255,255,255,0)");
-      x.fillStyle=g;x.fillRect(px-s,py-s,s*2,s*2)}x.globalCompositeOperation="source-over"}}
-  x.restore();
-}
+const painter=createOrbPainter(()=>({P,cur,boot,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches}));
+const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
-const WV={bars:{n:"Mirrored bars",d:"Clean bars that open from the centre line"},silk:{n:"Silk lines",d:"Three soft lines weaving together"},stars:{n:"Star dots",d:"A row of stars that brighten with the voice"},spark:{n:"Spark burst",d:"A flat line that bursts in the middle"},spec:{n:"Spectrum",d:"Equaliser bars rising from a baseline"},off:{n:"Off",d:"No waveform"}};
-function drawWave(o,style,t,amp,c){const x=o.ctx,W=o.W,H=o.H,m=H/2;x.clearRect(0,0,W,H);if(style==="off"||!W)return;
-  const lv=.07+amp*.93,env=u=>Math.sin(Math.PI*u)**1.3,nz=(i,k)=>Math.abs(Math.sin(i*.7+t*9)*.5+Math.sin(i*1.3-t*6.3)*.3+Math.sin(i*.23+t*3.1+k)*.2);
-  if(style==="bars"){const N=Math.max(16,Math.floor(W/9)),w=W/N;x.lineCap="round";x.lineWidth=Math.max(2,w*.45);
-    for(let i=0;i<N;i++){const u=(i+.5)/N,h=Math.max(1,env(u)*nz(i,0)*lv*m*.95);x.strokeStyle=rgba(c,.35+.65*env(u));x.beginPath();x.moveTo(u*W,m-h);x.lineTo(u*W,m+h);x.stroke()}}
-  else if(style==="silk"){x.shadowColor=rgba(c,.8);x.shadowBlur=8;for(let k=0;k<3;k++){x.strokeStyle=k?rgba(c,.55-k*.15):"rgba(255,255,255,.9)";x.lineWidth=k?1.2:1.6;x.beginPath();
-    for(let i=0;i<=80;i++){const u=i/80,y=m+Math.sin(u*(6+k*2)*Math.PI+t*(3+k*1.7)+k)*env(u)*lv*m*(.9-k*.2);i?x.lineTo(u*W,y):x.moveTo(u*W,y)}x.stroke()}x.shadowBlur=0}
-  else if(style==="stars"){const N=Math.max(14,Math.floor(W/14));for(let i=0;i<N;i++){const u=(i+.5)/N,b=env(u)*nz(i,1)*lv,y=m+Math.sin(i*.8+t*4)*b*m*.5;
-    x.fillStyle=rgba(c,.25+.75*b);x.beginPath();x.arc(u*W,y,1+b*3.2,0,6.283);x.fill();if(b>.35){x.fillStyle="rgba(255,255,255,.9)";x.beginPath();x.arc(u*W,y,1,0,6.283);x.fill()}}}
-  else if(style==="spark"){x.shadowColor=rgba(c,.9);x.shadowBlur=6;x.strokeStyle="rgba(255,255,255,.9)";x.lineWidth=1.3;x.beginPath();
-    for(let i=0;i<=160;i++){const u=i/160,bu=Math.exp(-(((u-.5)/.14)**2))+.45*Math.exp(-(((u-.24)/.06)**2))+.45*Math.exp(-(((u-.76)/.06)**2)),y=m+Math.sin(i*1.9+t*17)*Math.sin(i*.37-t*5)*bu*lv*m*.95;i?x.lineTo(u*W,y):x.moveTo(u*W,y)}x.stroke();x.shadowBlur=0;
-    x.strokeStyle=rgba(c,.35);x.beginPath();x.moveTo(0,m);x.lineTo(W,m);x.stroke()}
-  else if(style==="spec"){const N=Math.max(16,Math.floor(W/10)),w=W/N;for(let i=0;i<N;i++){const h=Math.max(2,(.2+.8*nz(i,2))*lv*H*.95),lg=x.createLinearGradient(0,H-h,0,H);lg.addColorStop(0,"rgba(255,255,255,.95)");lg.addColorStop(1,rgba(c,.25));x.fillStyle=lg;x.fillRect(i*w+w*.2,H-h,w*.6,h)}}
-}
+const WV=WAVES;
 
 /* ---------- themes: live WebGL backdrops ---------- */
 /* the theme showing now: the chosen one, or the scheduled one when Automatic is on */
@@ -367,24 +171,7 @@ function paintThumbs(){
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
 
 /* ---------- settings menu: five groups (side menu; ?menu=tabs or tiles shows the other styles) ---------- */
-const SGROUPS=[["general","General","Brain, answers and tone",'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'],
-  ["voice","Voice","Your voice, listening and speaking",'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
-  ["look","Look","Theme, inside the O, layout",'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>'],
-  ["sounds","Sounds","Launch sound and chimes",'<path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>'],
-  ["privacy","Privacy","What Orion can do and keep",'<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>']];
-const MENU=["side","tabs","tiles"].includes(new URLSearchParams(location.search).get("menu"))?new URLSearchParams(location.search).get("menu"):"side";
-const narrowSet=matchMedia("(max-width:760px)");
-let sg="general",sgInside=false;
-$("snav").innerHTML=SGROUPS.map(([k,n,d,ic])=>`<button type="button" data-sg="${k}"><svg class="i" viewBox="0 0 24 24">${ic}</svg><span>${n}<small>${d}</small></span></button>`).join("");
-function setGroup(k,inside=true){sg=k;sgInside=inside;const set=$("v-ctrl").querySelector(".set");set.className="set menu-"+MENU+(inside?" inside":"");
-  document.querySelectorAll("#snav button").forEach(b=>{const on=b.dataset.sg===k&&(inside||(MENU!=="tiles"&&!narrowSet.matches));b.classList.toggle("on",on);b.setAttribute("aria-current",on?"true":"false")});
-  document.querySelectorAll(".spane").forEach(p=>p.classList.toggle("on",p.dataset.g===k));
-  if(k==="look")requestAnimationFrame(paintThumbs)}
-document.querySelectorAll("#snav button").forEach(b=>b.onclick=()=>{setGroup(b.dataset.sg,true);$("v-ctrl").scrollTop=0});
-$("sback").onclick=()=>{setGroup(sg,false);$("v-ctrl").scrollTop=0};
-const homeFirst=()=>MENU==="tiles"||(MENU==="side"&&narrowSet.matches);
-narrowSet.addEventListener("change",()=>setGroup(sg,!homeFirst()||sgInside));
-setGroup("general",!homeFirst());
+const smenu=createSettingsMenu({$,menu:new URLSearchParams(location.search).get("menu"),onLook:()=>paintThumbs()});
 /* live preview in Look: the backdrop and the O as they are now, drawn small */
 let pvGL=null,pvO=null;
 function drawPreview(t){const bg=$("lpbg"),W=bg.clientWidth,H=bg.clientHeight;if(!W)return;
@@ -679,10 +466,10 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
-  vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.08+.92*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
+  dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
-  if(V==="controls"&&sg==="look"&&sgInside)drawPreview(t);
+  if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1],Math.min(big.H*L.y,big.H*(1-L.y),big.W/2)/O_OUTER)*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}

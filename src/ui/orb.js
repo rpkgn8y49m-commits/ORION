@@ -1,0 +1,142 @@
+/* Drawing the O on a 2D canvas: the glow, the clock ticks and arcs, the sparkles, the ring (and how it
+ * moves while Orion speaks), the inner rings, the working and thinking marks, the light that travels
+ * round it, and the steps of a task drawn on it.
+ *
+ * createOrbPainter(get) → { draw(canvas, R, t, small, cf), steps(canvas, R, cf, now, prog) }
+ *   get() returns this frame's view of the app: { P (settings), cur (eased state values), boot (0..1),
+ *   S (state), stg (when it changed), mouse, breath, light, tone, streak, speakRing, reduce }.
+ *   canvas is a fitCanvas(); cf is where the centre sits, as a fraction of the height. */
+import { rgba, rnd } from "./draw.js";
+import { stage, parallax, clockMarks, sparkFlow } from "./motion.js";
+import { ringSegments } from "./progress-ring.js";
+
+/* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
+ * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
+export const O_OUTER=1.6;
+
+export function createOrbPainter(get){
+let RM=false;
+const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
+const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
+/* Steps drawn on the O (ui/progress-ring.js): finished arcs bright, the current one breathing. */
+function ring(o,R,cf,now,prog){const{cur,light}=get(),x=o.ctx,cx=o.W/2,cy=o.H*cf,c=light?cur.c.map(v=>v*.6):cur.c,r=R*1.17;
+  x.save();x.globalCompositeOperation="source-over";x.lineCap="round";x.lineWidth=Math.max(2,R*.026);
+  for(const g of ringSegments(prog.n,prog.at)){x.strokeStyle=rgba(c,g.state==="done"?.9:g.state==="now"?.35+.5*Math.sin(now/280)**2:.14);x.beginPath();x.arc(cx,cy,r,g.from,g.to);x.stroke()}
+  x.restore()}
+/* The natural wave: waves of different sizes moving at uneven speeds, each swelling and fading on
+ * its own, plus one slow swell that travels round, so the shape never repeats. Off for reduced motion. */
+const NW=[[2,.31,.26,.9],[3,-.53,.3,1.7],[5,.97,.2,2.9],[7,-1.41,.13,4.1],[11,2.3,.07,5.3]];
+function naturalWave(th,t){let v=0;for(const[k,sp,w,ph]of NW)v+=w*(.45+.55*Math.sin(t*.43*Math.sqrt(k)+ph))*Math.sin(k*th+sp*t+ph);
+  const d=Math.atan2(Math.sin(th-t*.6),Math.cos(th-t*.6));return v+.35*Math.exp(-d*d*2.2)*Math.sin(t*2.3)}
+/* how thick the line is at each point: fuller on the crests, finer in the dips */
+const naturalWidth=(th,t,a)=>Math.max(.25,1+a*(1.1*naturalWave(th,t+.15)+.4*Math.sin(3*th-t*.8+1)));
+/* a soft ring sent out each time Orion starts speaking again after a pause (Combined) */
+const rip={list:[],low:true};
+/* While Orion speaks (a = how strongly): the extra layer for the chosen speaking ring. */
+function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
+  if(SR==="natural"||SR==="blend"){
+    if(SR==="blend"){mist(x,R,ringR,a,c,t,LC);
+      if(a<.14)rip.low=true;else if(rip.low&&a>.32&&!RM){rip.low=false;rip.list.push(t)}
+      rip.list=rip.list.filter(t0=>t-t0<1.8);x.globalCompositeOperation=LC;
+      for(const t0 of rip.list){const ph=(t-t0)/1.8;x.strokeStyle=rgba(c,.6*Math.pow(1-ph,1.5));x.lineWidth=Math.max(1,R*.022*(1-ph*.7));x.beginPath();x.arc(0,0,R*(1.03+ph*.45),0,6.283);x.stroke()}}
+    if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.45*a})`;x.lineWidth=Math.max(1,R*.008);x.beginPath();
+    for(let i=0;i<=200;i++){const th=-1.5708+i/200*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke();
+    x.globalCompositeOperation="source-over";return}
+  if(SR==="sharp"){if(LT)return;x.globalCompositeOperation="lighter";x.strokeStyle=`rgba(255,255,255,${.5*a})`;x.lineWidth=Math.max(1,R*.009);x.beginPath();
+    for(let i=0;i<=160;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath();x.stroke()}
+  else if(SR==="particles"){x.globalCompositeOperation=LC;const n=460;
+    for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
+      const th=i/n*6.283+t*.05,d=Math.sin(t*(1.1+f*2)+f2*6.283)*.5+.5,off=(f2-.5)*2*R*(.015+.15*a*d),r=ringR(th)+off,al=Math.max(0,1-Math.abs(off)/(R*.19));
+      x.fillStyle=rgba(c,(.3+.6*f)*(.35+.65*a)*al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.8,R*(.005+.007*f)),0,6.283);x.fill()}}
+  else{x.globalCompositeOperation=LC;for(let k=0;k<3;k++){const ph=(t*.45+k/3)%1;x.strokeStyle=rgba(c,.9*Math.pow(1-ph,1.4)*a);x.lineWidth=Math.max(1.2,R*.028*(1-ph*.6));x.beginPath();x.arc(0,0,R*(1.04+ph*.5),0,6.283);x.stroke()}}
+  x.globalCompositeOperation="source-over"}
+/* Mist (Combined): a soft haze along the line and many faint specks that drift out from it and fade,
+ * spreading further when Orion speaks louder. */
+function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
+  const line=()=>{x.beginPath();for(let i=0;i<=120;i++){const th=i/120*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}x.closePath()};
+  for(const[w,al]of[[.08,.16],[.18,.095],[.32,.055]]){x.strokeStyle=rgba(c,al*a);x.lineWidth=R*w*(.7+.6*a);line();x.stroke()}
+  const n=RM?0:900;
+  for(let i=0;i<n;i++){const h=Math.sin(i*12.9898)*43758.5453,f=h-Math.floor(h),h2=Math.sin(i*78.233)*12345.678,f2=h2-Math.floor(h2);
+    const life=(t*(.18+.22*f)+f2)%1,th=i/n*6.283+f*.05+t*.02*(f2-.5),dir=f2<.5?-1:1,off=dir*life*R*(.04+.3*a*(.5+f)),r=ringR(th)+off;
+    const al=Math.sin(Math.PI*life)*(.34+.6*f)*a;if(al<.01)continue;
+    x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
+/* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
+ * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
+function orb(o,R,t,small,cf){
+  const{P,cur,boot,S,stg,mouse,breath,light,tone,streak,speakRing,reduce}=get();RM=reduce;
+  const LT=light&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
+  x.clearRect(0,0,o.W,o.H);
+  if(!small){
+    if(P.theme==="constellation"){const s=Math.min(o.W*.5,o.H*1.05),ox=cx-s*.6,oy=cy-s*.5;x.strokeStyle=rgba(c,.07*B);x.lineWidth=1;x.beginPath();
+    ORL.forEach(([i,j])=>{x.moveTo(ox+ORI[i][0]*s*1.2,oy+ORI[i][1]*s);x.lineTo(ox+ORI[j][0]*s*1.2,oy+ORI[j][1]*s)});x.stroke();
+    ORI.forEach(([u,v],i)=>{x.fillStyle=rgba([235,238,255],(.25+.2*Math.sin(t*1.3+i))*B);x.beginPath();x.arc(ox+u*s*1.2,oy+v*s,i>2&&i<6?1.8:1.4,0,6.283);x.fill()})}
+    if(streak&&!LT&&S!=="sleeping"){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
+  }
+  const sg=small||RM?stage(99):stage(performance.now()/1000-stg.at),pl=small||RM?parallax(0,0,R):parallax(mouse.x,-mouse.y,R);
+  const br=(1+.012*Math.sin(t*1.3)+a*.03)*sg.ring;
+  x.save();x.translate(cx,cy);x.scale(br,br);
+  x.save();x.translate(pl.glow[0],pl.glow[1]);
+  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B*sg.glow));glow.addColorStop(1,rgba(c,0));
+  x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);x.restore();
+  x.globalCompositeOperation=LC;
+  if(!small&&P.hud){x.save();x.translate(pl.ticks[0],pl.ticks[1]);const ha=.32*B*cur.gm*sg.tickAlpha,tr=R*1.3*sg.tickScale,rot=(P.clockTicks?-1.5708:t*.03)+sg.tickTurn;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
+    for(let i=0;i<120;i++){const an=rot+i/120*6.283,l=i%30===0?R*.09:i%10===0?R*.05:R*.025;x.moveTo(Math.cos(an)*tr,Math.sin(an)*tr);x.lineTo(Math.cos(an)*(tr+l),Math.sin(an)*(tr+l))}x.stroke();
+    /* clock: the hour and the minute picked out on the ticks, quietly */
+    if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
+      x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
+    const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
+    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
+  const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
+  /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
+  const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
+  x.save();x.translate(pl.sparks[0],pl.sparks[1]);
+  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,fl=sparkFlow(t,p,inF,outF),r=R*(1.3+p.o*(.07+a*.08+wk*.05)+fl.dr+sg.burst*(.4+p.o*.3)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
+    x.fillStyle=rgba(c,.55*tw*fl.al);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
+  x.restore();
+  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke();
+    /* listening: a small mic in the middle of the O, so you can always see it is hearing you */
+    const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.listen)*(.75+.15*Math.sin(t*2.6));x.strokeStyle=LT?rgba(c,1):"#fff";
+    x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9);x.shadowBlur=s*.6;x.lineWidth=Math.max(1.5,s*.15);x.lineCap="round";
+    x.beginPath();x.roundRect(-s*.3,-s*.95,s*.6,s*1.15,s*.3);x.stroke();x.beginPath();x.arc(0,-s*.12,s*.58,.12,Math.PI-.12);x.stroke();
+    x.beginPath();x.moveTo(0,s*.46);x.lineTo(0,s*.82);x.stroke();x.restore()}
+  if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
+  const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
+  if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?tone.hi:"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?tone.lo:"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
+  x.globalCompositeOperation="source-over";
+  const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
+  x.globalAlpha=(.35+.65*cur.gm)*fl;
+  x.shadowColor=LT?tone.shadow:rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
+  x.strokeStyle=cg||rgba(c,1);/* the ring's shape: one function, so the line and its highlight always agree */
+  const SR=small?"sharp":speakRing,NAT=SR==="natural"||SR==="blend",sw=RM?0:SR==="natural"?a*R*.075:SR==="blend"?a*R*.06:SR==="sharp"?a*R*.032:SR==="particles"?a*R*.01:0;
+  const ringR=NAT?th=>R+sw*naturalWave(th,t)
+    :SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
+    :SR==="particles"?th=>R+sw*(Math.sin(th*4+t*3)*.6+Math.sin(th*7-t*4)*.4):()=>R*(1+.018*a);
+  if(SR==="particles")x.globalAlpha*=1-.6*a;
+  x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
+  if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
+  const seg=Math.max(2,Math.round(160*B));x.beginPath();
+  if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!RM){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
+    x.fillStyle=x.strokeStyle;x.beginPath();for(let i=0;i<=N;i++){const[u,v]=pt(i,1);i?x.lineTo(u,v):x.moveTo(u,v)}x.closePath();
+    for(let i=N;i>=0;i--){const[u,v]=pt(i,-1);i===N?x.moveTo(u,v):x.lineTo(u,v)}x.closePath();x.fill("evenodd")}
+  else{for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
+  if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
+  if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
+  x.globalCompositeOperation=LC;
+  x.save();x.translate(pl.inner[0],pl.inner[1]);
+  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm*sg.innerAlpha);
+  if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
+  x.beginPath();x.arc(0,0,R*.8*sg.inner,0,6.283);x.stroke();x.setLineDash([]);
+  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think*sg.innerAlpha);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68*sg.inner,0,6.283);x.stroke();x.setLineDash([])}
+  x.restore();
+  if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
+    x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
+    for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
+  /* a soft white light that travels round the ring with a short fading tail; it steps back while Orion speaks */
+  if(B>=1&&cur.gm>.5){const ha=t*.7*Math.max(cur.spin,.3),hl=small?1:1-.8*Math.min(1,breath*1.8);if(hl>.03){x.globalCompositeOperation=LT?"source-over":"lighter";
+    for(let j=6;j>=0;j--){const th=ha-j*.045,r=ringR(th),px=Math.cos(th)*r,py=Math.sin(th)*r,s=Math.max(2.5,R*(.085-j*.008)),al=(j?.32*(1-j/7):.9)*hl;
+      const g=x.createRadialGradient(px,py,0,px,py,s);g.addColorStop(0,`rgba(255,255,255,${al})`);g.addColorStop(.35,`rgba(255,255,255,${al*.45})`);g.addColorStop(1,"rgba(255,255,255,0)");
+      x.fillStyle=g;x.fillRect(px-s,py-s,s*2,s*2)}x.globalCompositeOperation="source-over"}}
+  x.restore();
+}
+return {draw:orb,steps:ring};
+}

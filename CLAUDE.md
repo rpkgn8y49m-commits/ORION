@@ -13,8 +13,11 @@ Claude Haiku 5.5 through the server proxy scripts/ai-proxy.mjs; local comes with
 tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
 src/ui/wordmark.js, the launch sound in src/audio/launch.js and voice typing in src/voice/listen.js
 (browser speech recognition; the wake word comes with the desktop app).
-Still to move: src/app-legacy.js holds the rest of the original script (drawing, sounds, voice,
-settings, views); its `ui` object is the adapter core/assistant.js talks to.
+Also moved: settings (src/settings.js), the chimes and interface sounds (src/audio/sounds.js), the
+computer's voices (src/voice/device-voice.js), drawing the O (src/ui/orb.js), the waveform
+(src/ui/waveform.js), the Settings menu (src/ui/settings-menu.js) and small helpers (ui/dom.js, ui/draw.js).
+Still to move: src/app-legacy.js holds the rest (the conversation on screen, settings controls, views,
+the backdrop loop, mic and keys), now mostly wiring; its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
 Keep the app looking and behaving the same until the restructure is reviewed.
 
