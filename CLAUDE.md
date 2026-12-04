@@ -50,6 +50,12 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   The sound plays on the first launch of the day by default. Browsers hold sound back until a
   click or key press, so when the launch will play a start screen ("Click anywhere to begin")
   takes that click first; the desktop app will not need it.
+- Assistant page (styles/layouts.css, chosen in Settings → Layout; \ switches): Minimal by
+  default (the O and a mic; the current exchange as a caption that fades when Orion is done;
+  start typing anywhere; the conversation button or a swipe up opens every message), or
+  Conversation pane (the O left, the conversation right; wide screens only). While Orion speaks
+  the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
+  Tap the mic to start and again to send, or hold it (or the space bar) while talking.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
@@ -58,7 +64,8 @@ index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
 src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
-     audio/{sounds,launch}.js  voice/speak.js  ui/ (dom, orb, wordmark, waveform, backdrop/, views, panels)
+     audio/{sounds,launch}.js  voice/{listen,speak}.js
+     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, backdrop/, views, panels)
 ```
 
 ## Config and secrets

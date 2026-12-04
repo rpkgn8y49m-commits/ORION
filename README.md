@@ -33,7 +33,10 @@ Claude is paid per use from prepaid credit. Haiku 5.5 costs well under a penny p
      `ORION_PUBLIC_AI_BACKEND=cloud` in `.env`
 4. Restart `npm run dev`. The note above the conversation names the model in use.
 
-To talk instead of typing, tap the mic. The first time, Orion explains that the browser's speech
+To talk, tap the mic (or hold it, or hold the space bar, while you speak). To type, just start
+typing. Settings → Layout switches to a conversation pane on the right; `\` switches too.
+
+The first time you tap the mic, Orion explains that the browser's speech
 service turns your voice into text, and asks before using it.
 
 The key stays on that machine. The browser never sees it, and the server never logs it or what

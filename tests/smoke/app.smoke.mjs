@@ -91,8 +91,8 @@ try {
   check(await d.isVisible("#autofrom"), "Automatic shows its time and theme settings when on");
   await shot(d, "settings-automatic");
 
-  // every state renders
-  await open(d, "assistant");
+  // every state renders; the flows below run in the conversation pane layout, where every message shows
+  await open(d, "assistant", { layout: "split" });
   const idleLabel = await d.textContent("#status");
   const states = await d.$$eval("#dst button[data-s]", (bs) => bs.map((b) => b.dataset.s));
   check(states.length >= 6, `states found: ${states.join(", ")}`);
@@ -133,7 +133,8 @@ try {
   check((await d.textContent("#status")) === idleLabel, "after offline, back to idle by itself");
 
   // a longer question shows steps; Stop returns to idle
-  await d.click("text=Research a new laptop");
+  await d.fill("#q", "Research a new laptop");
+  await d.press("#q", "Enter");
   await d.waitForTimeout(2600);
   check(await d.isVisible(".steps"), "working steps appear");
   await shot(d, "flow-steps");
@@ -143,10 +144,11 @@ try {
 
   // the wordmark: drawn as separate letters, reacts to the pointer
   check(await d.evaluate(() => document.querySelectorAll("#wmb .wl").length === 10), "wordmark is drawn as separate letters");
-  const wb = await d.locator("#wmb").boundingBox();
+  check(await d.evaluate(() => document.querySelectorAll("#wms .wl").length === 10), "the top bar wordmark is drawn as separate letters too");
+  const wb = await d.locator("#wms").boundingBox();
   await d.mouse.move(wb.x + wb.width * 0.4, wb.y + wb.height * 0.5, { steps: 4 });
   await d.waitForTimeout(300);
-  check(await d.evaluate(() => document.getElementById("wmb").classList.contains("hov")), "wordmark reacts when the pointer is over it");
+  check(await d.evaluate(() => document.getElementById("wms").classList.contains("hov")), "wordmark reacts when the pointer is over it");
   await shot(d, "wordmark-hover");
   await d.mouse.move(2, 2);
 
@@ -173,6 +175,51 @@ try {
   await d.click("#mic");
   check(/On Local/.test(await d.textContent("#hint")) || /isn't available/.test(await d.textContent("#hint")), "Local never uses the browser's voice typing");
 
+  // Minimal (the default): the O and a mic; start typing anywhere; the answer shows under the O
+  await open(d, "assistant");
+  check(await d.evaluate(() => document.body.classList.contains("lay-minimal")), "Minimal is the default layout");
+  check(!(await d.isVisible("#q")) && (await d.isVisible("#mic")) && (await d.isVisible("#sugg")), "Minimal shows the mic and suggestions, no text box");
+  await shot(d, "minimal-empty");
+  await d.keyboard.type("Email Sam the Q1 notes");
+  check((await d.inputValue("#q")) === "Email Sam the Q1 notes", "typing anywhere goes into the message box");
+  await d.keyboard.press("Enter");
+  await d.waitForTimeout(1500);
+  check(await d.isVisible(".ask .btn.pri"), "Minimal: the approval shows as one card");
+  check(!(await d.isVisible("#q")), "after sending, back to the mic");
+  await shot(d, "minimal-approval");
+  await d.click(".ask .btn.pri");
+  await d.waitForTimeout(2500);
+  check(!(await d.isVisible("#sugg")), "suggestions hide after the first message");
+  await d.click("#hist"); await d.waitForTimeout(300);
+  check(await d.evaluate(() => document.body.classList.contains("show-all")) && (await d.isVisible(".msg.me")), "the conversation button shows every message");
+  await d.keyboard.press("Escape"); await d.waitForTimeout(200);
+  check(!(await d.evaluate(() => document.body.classList.contains("show-all"))), "Escape closes the conversation");
+  await d.keyboard.press("Backslash"); await d.waitForTimeout(300);
+  check(await d.evaluate((k) => document.body.classList.contains("lay-split") && JSON.parse(localStorage.getItem(k)).layout === "split", DEFAULTS.storage.settingsKey), "\\ switches to the conversation pane, and it is saved");
+  await shot(d, "split-after-shortcut");
+  await d.keyboard.press("Backslash"); await d.waitForTimeout(300);
+  // steps are drawn on the O, the current one named under it
+  await d.keyboard.type("Research a new laptop"); await d.keyboard.press("Enter");
+  await d.waitForTimeout(2200);
+  check(!(await d.isVisible(".steps")) && (await d.textContent("#status")) !== "Working", "Minimal: steps on the O, the current step named under it");
+  await shot(d, "minimal-steps");
+  await d.keyboard.press("Escape");
+  // phones: swipe up for the conversation, down to close it
+  await open(m, "assistant");
+  await m.evaluate((k) => localStorage.setItem(k, JSON.stringify([{ w: "me", t: "Hello" }, { w: "or", t: "Hi there." }])), DEFAULTS.storage.historyKey);
+  await m.reload(); await m.waitForTimeout(SETTLE);
+  const swipe = (dy) => m.evaluate((dy) => {
+    const el = document.getElementById("v-chat"), mk = (y) => new Touch({ identifier: 1, target: el, clientX: 200, clientY: y });
+    el.dispatchEvent(new TouchEvent("touchstart", { touches: [mk(600)], changedTouches: [mk(600)], bubbles: true }));
+    el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: [mk(600 + dy)], bubbles: true }));
+  }, dy);
+  await swipe(-150); await m.waitForTimeout(300);
+  check(await m.evaluate(() => document.body.classList.contains("show-all")), "swipe up opens the conversation on a phone");
+  await shot(m, "minimal-drawer-phone");
+  await swipe(150); await m.waitForTimeout(300);
+  check(!(await m.evaluate(() => document.body.classList.contains("show-all"))), "swipe down closes it");
+  await shot(m, "minimal-reply-phone");
+
   // voice typing end to end, with a stand-in for the browser's speech recognition
   const v = await page("desktop");
   await v.addInitScript(() => {
@@ -191,6 +238,21 @@ try {
   check(await v.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "What can you do?")), "what you said is sent as your message");
   check(await v.evaluate((k) => JSON.parse(localStorage.getItem(k)).voiceOK === true, DEFAULTS.storage.settingsKey), "the yes is remembered");
   await v.close();
+  const h = await page("desktop");
+  await h.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { window.__rec = this; setTimeout(() => this.onresult({ results: [Object.assign([{ transcript: "What can you do?" }], { isFinal: true })] }), 100); }
+      stop() { setTimeout(() => this.onend(), 50); } abort() { this.onend(); } };
+  });
+  await open(h, "assistant", { voiceOK: true });
+  await h.mouse.click(5, 300); // focus the page, not a control
+  await h.keyboard.down(" ");
+  await h.waitForTimeout(600);
+  check((await h.evaluate(() => window.orion.state)) === "listening", "holding the space bar listens");
+  await h.keyboard.up(" ");
+  await h.waitForTimeout(600);
+  check(await h.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "What can you do?")), "letting go sends what was heard");
+  await h.close();
 
   // launch sound settings: three versions; picking one is saved
   await open(d, "controls");

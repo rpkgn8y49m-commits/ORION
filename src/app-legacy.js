@@ -10,23 +10,32 @@ import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
+import { captionAt } from "./ui/caption.js";
+import { ringSegments } from "./ui/progress-ring.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
-import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey } from "./audio/launch.js";
+import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,layout:"minimal",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
 /* Layout trial (?layout=orb|split|minimal): the three simpler assistant pages, until one is chosen. */
-const LAYOUTS={"":{r:[.26,.22],y:.38},orb:{r:[.34,.3],y:.47},split:{r:[.3,.27],y:.47},minimal:{r:[.34,.29],y:.5}};
-const LAY=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
-if(LAY)document.body.classList.add("lay","lay-"+LAY);
+/* Assistant page layout (styles/layouts.css): Minimal by default, or the conversation in a pane on
+ * the right (Split, wide screens only). ?layout= overrides it for development. */
+const LAYOUTS={minimal:{r:[.34,.29],y:.5,name:"Minimal",desc:"The O and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
+  split:{r:[.3,.27],y:.47,name:"Conversation pane",desc:"The O on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
+const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
+const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
+function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
+  b.add("lay");b.toggle("lay-minimal",LAY==="minimal");b.toggle("lay-split",LAY==="split");if(LAY==="split")b.remove("show-all","typing");
+  document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%")}
 try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
 P=migrateThemeSettings(P);
+if(!LAYOUTS[P.layout])P.layout=DEF.layout;
 P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
 const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
@@ -90,7 +99,7 @@ function say(text,onWord,onEnd,force){if(!SY||(!P.speak&&!force))return false;SY
     u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
 
 /* ---------- states ---------- */
-let listener=null,noticeT=0;
+let listener=null,noticeT=0,prog=null;
 const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
@@ -143,6 +152,11 @@ const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86]
 const bg=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:rnd(.3,1.1),p:rnd(0,6.28)}));
 let boot=1,bootT=0,panelsOpen=false;
 
+/* Steps drawn on the O (ui/progress-ring.js): finished arcs bright, the current one breathing. */
+function ring(o,R,cf,now){const x=o.ctx,cx=o.W/2,cy=o.H*cf,c=isLight()?cur.c.map(v=>v*.6):cur.c,r=R*1.17;
+  x.save();x.globalCompositeOperation="source-over";x.lineCap="round";x.lineWidth=Math.max(2,R*.026);
+  for(const g of ringSegments(prog.n,prog.at)){x.strokeStyle=rgba(c,g.state==="done"?.9:g.state==="now"?.35+.5*Math.sin(now/280)**2:.14);x.beginPath();x.arc(cx,cy,r,g.from,g.to);x.stroke()}
+  x.restore()}
 function orb(o,R,t,small,cf){
   const LT=isLight()&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
@@ -262,9 +276,11 @@ $("brief").onclick=()=>panels(!panelsOpen);
 
 /* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
-const SAMPLE_ON=config.ai.backend==="preview",isSample=m=>SAMPLE.some(x=>x.w===m.w&&x.t===m.t);
-msgs=SAMPLE_ON?SAMPLE:[];
-try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps"&&(SAMPLE_ON||!isSample(x)))}catch(e){}
+/* The old sample chat is no longer shown; drop it from saved history too. */
+const isSample=m=>SAMPLE.some(x=>x.w===m.w&&x.t===m.t);
+msgs=[];
+try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps"&&!isSample(x))}catch(e){}
+document.body.classList.toggle("preview",config.ai.backend==="preview");
 const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
 function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me");document.body.classList.toggle("has-convo",msgs.length>0);
@@ -272,22 +288,24 @@ function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me");document.body.cla
   if(m.w==="me")return `<div class="msg me${o}">${esc(m.t)}</div>`;
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
-  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p></div>`}).join("");
+  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span></div>`}).join("");
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
 /* What the assistant core asks the screen to do. Drawing only: no decisions here. */
 const ui={
   addUser(t){msgs=[...msgs,{w:"me",t}];render();save()},
   addOrion(t){msgs=[...msgs,{w:"or",t}];render();save()},
-  showSteps(items,at){let m=msgs.find(x=>x.w==="steps");if(!m){m={w:"steps",items,at};msgs=[...msgs,m]}m.items=items;m.at=at;render()},
-  clearSteps(){if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
+  showSteps(items,at){let m=msgs.find(x=>x.w==="steps");if(!m){m={w:"steps",items,at};msgs=[...msgs,m]}m.items=items;m.at=at;prog={n:items.length,at};
+    if(LAY==="minimal"){statusOverride=items[at]||null;renderState()}render()},
+  clearSteps(){prog=null;if(statusOverride&&LAY==="minimal"){statusOverride=null;renderState()}if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
   askApproval(t){msgs=[...msgs,{w:"ask",t}];render()},
   settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save()}},
   speak(text,{mode,signal}={}){return new Promise(resolve=>{msgs=[...msgs,{w:"or",t:"",done:false}];render();
     const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
     const off=()=>signal&&signal.aborted;
     const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
-      const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6};
+      const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
+      const cap=$("convo").querySelector(".msg.or:last-child .cap");if(cap)cap.textContent=captionAt(text,m.t.length)};
     const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;sfx("done");save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
@@ -303,7 +321,7 @@ const ui={
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
 const send=t=>{core.send(t)},stop=()=>core.stop(),answerAsk=yes=>core.answerApproval(yes);
-$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value=""};
+$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
@@ -323,22 +341,48 @@ function listenStart(){
   setState("listening");if(S!=="listening")return;
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
   listener.start()}
-$("hist").onclick=()=>{const on=document.body.classList.toggle("show-all");$("hist").setAttribute("aria-pressed",on);if(on)$("convo").scrollTop=1e6};
-$("kbd").onclick=()=>{const on=document.body.classList.toggle("typing");if(on)$("q").focus()};
-$("mic").onclick=()=>{
-  if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return}
-  if(!REC)return notice(LISTEN_MESSAGES.unsupported);
-  if(P.brain==="local")return notice(LISTEN_MESSAGES.local);
-  if(!P.voiceOK)return notice("Voice typing uses your browser's speech service (Apple in Safari, Google in Chrome): what you say is sent there to be turned into text. ",
-    '<span class="hact"><button type="button" class="btn pri" id="vok">Use voice typing</button><button type="button" class="btn" id="vno">Not now</button></span>');
-  listenStart()};
+const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show-all",o);$("hist").setAttribute("aria-pressed",o);if(o)$("convo").scrollTop=1e6};
+$("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
+const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus()};
+$("kbd").onclick=()=>setTyping(true);
+$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
+/* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
+function micPress(){
+  if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return "finish"}
+  if(!REC){notice(LISTEN_MESSAGES.unsupported);return "no"}
+  if(P.brain==="local"){notice(LISTEN_MESSAGES.local);return "no"}
+  if(!P.voiceOK){notice("Voice typing uses your browser's speech service (Apple in Safari, Google in Chrome): what you say is sent there to be turned into text. ",
+    '<span class="hact"><button type="button" class="btn pri" id="vok">Use voice typing</button><button type="button" class="btn" id="vno">Not now</button></span>');return "no"}
+  listenStart();return S==="listening"?"start":"no"}
+let press=null;
+const pressDown=()=>{const r=micPress();press=r==="start"?performance.now():null};
+const pressUp=()=>{if(press!==null&&performance.now()-press>=config.timeouts.holdToTalkMs&&listener&&listener.active)listener.finish();press=null};
+$("mic").addEventListener("pointerdown",e=>{if(e.button!==0)return;e.preventDefault();pressDown()});
+$("mic").addEventListener("pointerup",pressUp);$("mic").addEventListener("pointercancel",pressUp);
+$("mic").addEventListener("contextmenu",e=>e.preventDefault());
+$("mic").onclick=e=>{if(e.detail===0)micPress()}; // keyboard: Enter on the focused button
+const typingIn=t=>/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
+addEventListener("keydown",e=>{
+  if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
+  if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
+  if(e.key==="\\"){e.preventDefault();P.layout=P.layout==="split"?"minimal":"split";applyLayout();sync();save();return}
+  if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing"))setTyping(true); // the key goes into the box
+});
+addEventListener("keyup",e=>{if(e.key===" ")pressUp()});
+/* Phones: swipe up for the whole conversation, down to close it. */
+let swipe=null;
+$("v-chat").addEventListener("touchstart",e=>{const t=e.touches[0];swipe=e.touches.length===1&&!typingIn(e.target)?{x:t.clientX,y:t.clientY,top:$("convo").scrollTop}:null},{passive:true});
+$("v-chat").addEventListener("touchend",e=>{if(!swipe)return;const t=e.changedTouches[0],dx=t.clientX-swipe.x,dy=t.clientY-swipe.y,open=document.body.classList.contains("show-all");
+  if(Math.abs(dy)>config.ui.swipePx&&Math.abs(dx)<Math.abs(dy)*.6){if(dy<0&&!open&&document.body.classList.contains("has-convo"))drawer(true);else if(dy>0&&open&&swipe.top<=0)drawer(false)}swipe=null},{passive:true});
 document.addEventListener("click",e=>{if(e.target.id==="vok"){P.voiceOK=true;save();sync();listenStart()}else if(e.target.id==="vno")notice("")});
 const syncMode=()=>{$("mode").textContent=DEPTHS[P.depth].label;$("mode").setAttribute("aria-label","Answer depth: "+DEPTHS[P.depth].full)};
 $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)+1)%3];sync();save()};
 
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
+let launchT=0;
 function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();boot=0;mark.launch(launchTiming());
+  document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
 function wakeUp(quiet){runBoot(quiet)}
@@ -381,6 +425,7 @@ $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["con
 function sync(){
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
+  document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
   $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
@@ -400,6 +445,7 @@ function sync(){
   applyWM();place();syncMode();clock();renderState()}
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
+document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
 document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});
 $("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
@@ -438,7 +484,8 @@ $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
 $("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
-  if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening")setState("idle");else{dev(false);$("bub").classList.remove("open")}}});
+  if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening")setState("idle");else if(document.body.classList.contains("show-all"))drawer(false);
+    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 
@@ -453,10 +500,11 @@ function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=redu
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));
-  if(V==="assistant"){drawBg(now/1000,dt);orb(big,Math.min(big.W*LAYOUTS[LAY].r[0],big.H*LAYOUTS[LAY].r[1])*P.size,t,false,LAYOUTS[LAY].y);drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+  if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],R=Math.min(big.W*L.r[0],big.H*L.r[1])*P.size;orb(big,R,t,false,L.y);if(prog)ring(big,R,L.y,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
   requestAnimationFrame(frame)}
+applyLayout();WIDE.addEventListener("change",applyLayout);
 render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
 /* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
  * so the letters and the chord always arrive together. */
