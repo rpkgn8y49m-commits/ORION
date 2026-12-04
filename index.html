@@ -252,6 +252,7 @@ body.shade-wm .wmb{filter:drop-shadow(0 2px 4px rgba(40,20,50,.5)) drop-shadow(0
         <div class="tools">
           <button class="tb" id="brief" aria-label="Briefing" title="Briefing"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
           <button class="tb" id="sleep" aria-label="Sleep" title="Sleep, microphone off"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+          <button class="tb" id="fs" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
         <span id="rBrain"></span><br><span id="rNet"></span>
       </div>
@@ -1035,6 +1036,12 @@ function runBoot(quiet){bootT=performance.now();boot=0;const w=$("wmb");w.classL
 function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
 function wakeUp(quiet){runBoot(quiet)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
+$("fs").onclick=()=>{const d=document;
+  if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+  const el=d.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  const no=()=>{$("hint").textContent=/Mac/.test(navigator.platform)?"Full screen isn't allowed in this preview. Press Control-Command-F, or open Orion in its own tab.":"Full screen isn't allowed in this preview. Press F11, or open Orion in its own tab."};
+  if(!rq)return no();try{const r=rq.call(el);if(r&&r.catch)r.catch(no)}catch(e){no()}};
+document.addEventListener("fullscreenchange",()=>{$("fs").classList.toggle("on",!!document.fullscreenElement);bgDirty=true});
 
 /* ---------- floating O ---------- */
 function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsize*.2);
