@@ -26,6 +26,10 @@ body.light .btn.on{background:rgba(176,132,52,.14);border-color:rgba(154,114,48,
 #hero svg{height:clamp(40px,6.4vw,62px);width:auto;aspect-ratio:4.2;filter:drop-shadow(0 0 16px rgba(232,207,150,.3))}
 body.shade #status,body.shade #desc{color:rgba(36,20,44,.82);text-shadow:0 0 10px rgba(255,220,200,.35)!important}
 body.shade #hero svg{filter:drop-shadow(0 2px 4px rgba(40,20,50,.5)) drop-shadow(0 4px 18px rgba(30,15,50,.6))}
+body.light.cool{--ink:#0e1828;--dim:#4a5668;--gold:#2a62c9;--glass:rgba(255,255,255,.62);--line:rgba(30,60,110,.16);--panel:rgba(255,255,255,.55);--me:rgba(20,45,90,.06)}
+body.light.cool .btn.on{background:rgba(42,98,201,.12);border-color:rgba(42,98,201,.55)}
+body.light.cool #hero svg{filter:drop-shadow(0 2px 6px rgba(20,45,90,.22))}
+.tag{display:inline-block;font-size:10px;font-weight:500;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.18);margin-left:6px;vertical-align:2px}
 body.light #hero svg{filter:drop-shadow(0 2px 6px rgba(120,85,30,.25))}
 #status{font-size:14px;color:var(--dim);margin-top:4px;min-height:20px}
 .glass{position:fixed;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 28px));z-index:2;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;backdrop-filter:blur(18px) saturate(1.15);-webkit-backdrop-filter:blur(18px) saturate(1.15)}
@@ -62,6 +66,7 @@ body.gal #hero,body.gal .glass,body.gal #desc{display:none}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="wgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#b8863a"/><stop offset=".75" stop-color="#e9c77e"/><stop offset="1" stop-color="#fff1cf"/></linearGradient>
   <linearGradient id="wgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#6f9fe0"/><stop offset=".75" stop-color="#bcdcff"/><stop offset="1" stop-color="#f0f6ff"/></linearGradient>
+  <linearGradient id="wgN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0e6"/><stop offset=".47" stop-color="#2f5597"/><stop offset=".52" stop-color="#0d1f3f"/><stop offset=".78" stop-color="#1e3c72"/><stop offset="1" stop-color="#5a7fc0"/></linearGradient>
   <linearGradient id="wgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4f0ff"/><stop offset="1" stop-color="#8fbaff"/></linearGradient>
   <linearGradient id="wgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9e"/><stop offset=".47" stop-color="#d4a95a"/><stop offset=".52" stop-color="#7d561a"/><stop offset=".78" stop-color="#b48330"/><stop offset="1" stop-color="#e6c577"/></linearGradient>
   <mask id="mS" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><rect y="56" width="420" height="1.8" fill="#000"/><rect y="62.5" width="420" height="2.6" fill="#000"/><rect y="70" width="420" height="3.4" fill="#000"/></mask>
@@ -99,19 +104,18 @@ body.gal #hero,body.gal .glass,body.gal #desc{display:none}
 import SHADER_COMMON from "../src/ui/backdrop/shaders/common.js";
 import SHADER_SOFT from "../src/ui/backdrop/shaders/soft.js";
 import SHADER_SHARP from "../src/ui/backdrop/shaders/sharp.js";
+import { THEMES, LIGHT_TONES } from "../src/ui/backdrop/themes.js";
+import { STATES, statusText } from "../src/state/states.js";
 {
 const $=id=>document.getElementById(id);
-const WM={A:{f:"Audiowide",g:"G",m:"S",sk:-10},D:{f:"Russo One",g:"I",m:"L",sk:-14},F:{f:"Audiowide",g:"F",m:"S",sk:-10},G:{f:"Russo One",g:"I",m:"S",sk:-14},L:{f:"Audiowide",g:"D",m:"S",sk:-10}};
+const WM={A:{f:"Audiowide",g:"G",m:"S",sk:-10},D:{f:"Russo One",g:"I",m:"L",sk:-14},F:{f:"Audiowide",g:"F",m:"S",sk:-10},G:{f:"Russo One",g:"I",m:"S",sk:-14},L:{f:"Audiowide",g:"D",m:"S",sk:-10},N:{f:"Audiowide",g:"N",m:"S",sk:-10}};
 const wmInner=k=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return `<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
 /* ss: soft-layer scale (0 = none), ks: soft-layer brightness range */
-const TH=[
-  {id:0,k:"nebular",n:"Nebular",d:"The flagship: a living nebula of rose, violet and teal, with glowing dust and newborn stars",wm:"G",ss:.6,ks:4,sw:"linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)"},
-  {id:1,k:"aurora",n:"Aurora",d:"Folding curtains of violet, blue and green over a still mountain lake",wm:"G",ss:1,ks:4,sw:"linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)"},
-  {id:3,k:"ivory",n:"Ivory Gold",d:"Ivory and champagne satin with a sweep of polished gold",wm:"L",ss:.6,ks:1,light:1,sw:"linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)"},
-  {id:4,k:"midnight",n:"Midnight Glass",d:"Muted slate, teal and champagne light behind fluted glass",wm:"F",ss:0,ks:1,sw:"linear-gradient(135deg,#3a4270,#2a5058 50%,#6a5040)"},
-  {id:5,k:"graphite",n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1,sw:"linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)"}];
+/* the shared theme list, in the shape this page uses */
+const TH=Object.entries(THEMES).map(([k,t])=>({k,id:t.id,n:t.name,mock:!!t.mockup,d:t.desc,wm:t.wordmark,ss:t.soft,ks:t.range,light:t.light||"",idle:t.idle,sw:t.swatch}));
 const NT=TH.length;
-const ST={idle:{n:"Idle",c:[232,207,150],e:0,s:"Say “Orion” to wake me"},listening:{n:"Listening",c:[255,246,226],e:.3,s:"Listening…"},thinking:{n:"Thinking",c:[170,146,255],e:.8,s:"Thinking…"},working:{n:"Working",c:[96,214,214],e:1,s:"Working on it"},harder:{n:"Working harder",c:[255,150,80],e:1.5,s:"Working hard on this one"},talking:{n:"Talking",c:[120,182,255],e:.5,tk:1,s:"Talking"},sleeping:{n:"Sleeping",c:[130,140,170],e:0,sl:1,s:"Sleeping · mic off"}};
+const ST=Object.fromEntries(["idle","listening","thinking","working","working_harder","speaking","sleeping"].map(k=>[k,
+  {n:STATES[k].label,c:STATES[k].colour,e:STATES[k].energy,tk:k==="speaking"?1:0,sl:k==="sleeping"?1:0,s:statusText(k)}]));
 const qs=new URLSearchParams(location.search),fixedQ=qs.get("q");
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let th=0,S="idle",gal=false;
@@ -147,14 +151,14 @@ function use(P,t){gl.useProgram(P.p);gl.enableVertexAttribArray(P.a);gl.vertexAt
 /* ---------- UI ---------- */
 $("themes").innerHTML=TH.map((t,i)=>`<button class="btn" data-i="${i}"><span class="sw" style="background:${t.sw}"></span>${t.n}</button>`).join("");
 $("states").insertAdjacentHTML("beforeend",Object.entries(ST).map(([k,s])=>`<button class="btn" data-s="${k}"><span class="sd" style="background:rgb(${s.c})"></span>${s.n}</button>`).join(""));
-$("grid").innerHTML=TH.map((t,i)=>`<button class="tile" data-i="${i}" aria-label="Open ${t.n}"><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wm)}</svg><span class="cap"><b>${t.n}</b><small>${t.d}</small></span></button>`).join("");
+$("grid").innerHTML=TH.map((t,i)=>`<button class="tile" data-i="${i}" aria-label="Open ${t.n}"><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wm)}</svg><span class="cap"><b>${t.n}${t.mock?' <span class="tag">Mockup</span>':""}</b><small>${t.d}</small></span></button>`).join("");
 const tiles=[...document.querySelectorAll(".tile")];
 function sync(){
   document.querySelectorAll("#themes .btn").forEach(b=>b.classList.toggle("on",+b.dataset.i===th&&!gal));
   document.querySelectorAll("#states .btn").forEach(b=>b.classList.toggle("on",b.dataset.s===S));
   $("wms").innerHTML=$("wmb").innerHTML=wmInner(TH[th].wm);
   $("status").textContent=ST[S].s;$("desc").textContent=gal?"":TH[th].d;
-  document.body.classList.toggle("gal",gal);document.body.classList.toggle("light",!gal&&!!TH[th].light);document.body.classList.toggle("shade",!gal&&!!TH[th].shade);
+  document.body.classList.toggle("gal",gal);document.body.classList.toggle("light",!gal&&!!TH[th].light);document.body.classList.toggle("cool",!gal&&TH[th].light==="cool");
   $("galbtn").classList.toggle("on",gal);$("galbtn").setAttribute("aria-pressed",gal);
   history.replaceState(null,"","#"+(gal?"gallery":TH[th].k)+(S!=="idle"?"/"+S:""));
 }
@@ -181,9 +185,10 @@ function drawOrb(x,cx,cy,R,t,mini,light){
   for(let i=0;i<48;i++){const a=i/48*6.283+spin*.2,r1=R*1.45,r2=R*(i%4?1.48:1.52);x.strokeStyle=rgba(c,(i%4?.12:.3)*dim);x.beginPath();x.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);x.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);x.stroke()}
   if(e>.4){for(let i=0;i<3;i++){const a=t*(1.4+e)+i*2.094;x.fillStyle=rgba(c,.9);x.shadowColor=rgba(c,1);x.shadowBlur=8;x.beginPath();x.arc(cx+Math.cos(a)*R*1.1,cy+Math.sin(a)*R*1.1,mini?1.5:2.4,0,6.283);x.fill()}x.shadowBlur=0}
   x.globalCompositeOperation="source-over";
-  x.shadowColor=light?"rgba(120,85,30,.35)":rgba(c,.95*dim);x.shadowBlur=light?R*.15:R*.38*(1+e*.4);if(light)x.shadowOffsetY=R*.03;
+  x.shadowColor=light?LIGHT_TONES[light].shadow:rgba(c,.95*dim);x.shadowBlur=light?R*.15:R*.38*(1+e*.4);if(light)x.shadowOffsetY=R*.03;
   const g=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);
-  if(light){g.addColorStop(0,"#f6e2a8");g.addColorStop(.45,rgba(c,1));g.addColorStop(.55,"#8a6222");g.addColorStop(1,"#e9c87a")}
+  if(light==="cool"){g.addColorStop(0,"#d4e4ff");g.addColorStop(.45,rgba(c,1));g.addColorStop(.55,LIGHT_TONES.cool.lo);g.addColorStop(1,"#8fb0e6")}
+  else if(light){g.addColorStop(0,"#f6e2a8");g.addColorStop(.45,rgba(c,1));g.addColorStop(.55,"#8a6222");g.addColorStop(1,"#e9c87a")}
   else{g.addColorStop(0,"#fff8e8");g.addColorStop(.5,rgba(c,1));g.addColorStop(1,"#ffffff")}
   x.globalAlpha=.85+.15*dim;x.strokeStyle=g;x.lineWidth=Math.max(2,R*.07);x.beginPath();x.arc(cx,cy,R,0,6.283);x.stroke();
   x.shadowBlur=0;x.shadowOffsetY=0;const w=cur.tk*Math.sin(t*13)*R*.035;
@@ -197,7 +202,7 @@ function layout(W,H){const R=Math.max(46,Math.min(92,Math.min(W*.2,H*.11))),cy=H
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   const t=(now-t0)/1000*(reduce?.3:1),s=ST[S],k=1-Math.exp(-dt*3);
-  cur.c=cur.c.map((v,i)=>v+(s.c[i]-v)*k);cur.e+=(s.e-cur.e)*k;cur.tk+=((s.tk||0)-cur.tk)*k;cur.sl+=((s.sl||0)-cur.sl)*k;
+  const sc=S==="idle"&&!gal&&TH[th].idle?TH[th].idle:s.c;cur.c=cur.c.map((v,i)=>v+(sc[i]-v)*k);cur.e+=(s.e-cur.e)*k;cur.tk+=((s.tk||0)-cur.tk)*k;cur.sl+=((s.sl||0)-cur.sl)*k;
   mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
   const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
   if(ov.width!==Math.round(W*dpr)||ov.height!==Math.round(H*dpr)){ov.width=Math.round(W*dpr);ov.height=Math.round(H*dpr)}
@@ -227,7 +232,7 @@ function frame(now){
       gl.viewport(X,Y,Wp,Hp);gl.scissor(X,Y,Wp,Hp);gl.uniform2f(u.R,Wp,Hp);gl.uniform2f(u.OFF,X,Y);gl.uniform3f(u.ORB,v.cx*dq,(v.h-v.cy)*dq,v.R*dq);
       gl.uniform1i(u.TH,TH[v.i].id);gl.uniform1f(u.KS,TH[v.i].ks);gl.uniform4f(u.FR,v.fr[0],v.fr[1],v.fr[2],v.fr[3]);gl.drawArrays(gl.TRIANGLES,0,3)});
   }
-  views.forEach(v=>{ox.save();ox.beginPath();ox.rect(v.x,v.y,v.w,v.h);ox.clip();drawOrb(ox,v.x+v.cx,v.y+v.cy,v.R,t,gal,!!TH[v.i].light);ox.restore()});
+  views.forEach(v=>{ox.save();ox.beginPath();ox.rect(v.x,v.y,v.w,v.h);ox.clip();drawOrb(ox,v.x+v.cx,v.y+v.cy,v.R,t,gal,TH[v.i].light);ox.restore()});
   if(!fixedQ){acc+=dt;n++;if(n>=40){const avg=acc/n;
     if(avg>.026){if(a1>.6)a1*=.85;else if(a2>.5)a2*=.85}
     else if(avg<.013){if(a2<1)a2=Math.min(1,a2*1.08);else if(a1<1)a1=Math.min(1,a1*1.08)}acc=0;n=0}}

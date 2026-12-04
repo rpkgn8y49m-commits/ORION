@@ -15,5 +15,4 @@ float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n3(p);p=p*2.02+vec3(
 float fbm4(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n3(p);p=p*2.03+vec3(3.1,1.7,5.3);a*=.5;}return s;}
 float ridge(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){float n=1.-abs(n3(p)*2.-1.);s+=a*n*n;p=p*2.1+vec3(1.3,4.1,2.2);a*=.5;}return s;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-vec2 lens(vec2 u,vec2 oc,float rs){vec2 d=u-oc;float r=max(length(d),1e-4);vec2 su=u-d/r*(rs*rs*1.5/max(r,rs*.5));return oc+rot(.25*rs/max(r,rs))*(su-oc);}
 `;

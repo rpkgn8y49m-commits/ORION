@@ -47,6 +47,7 @@ const open = async (p, view, settings) => {
   await p.reload();
   await p.waitForTimeout(SETTLE);
 };
+const AUTO_OFF = { on: false, day: "clearsky", night: "nebular", from: "09:00", to: "17:00" };
 const shot = (p, name) => p.screenshot({ path: OUT + name + ".jpg", type: "jpeg", quality: 85 });
 
 try {
@@ -59,18 +60,33 @@ try {
 
   for (const th of themes) {
     for (const [size, p] of [["desktop", d], ["phone", m]]) {
-      await open(p, "assistant", { theme: th });
+      await open(p, "assistant", { theme: th, auto: AUTO_OFF });
       await shot(p, `assistant-${th}-${size}`);
     }
   }
   for (const th of ["nebular", "ivory"].filter((t) => themes.includes(t))) {
-    await open(d, "controls", { theme: th });
+    await open(d, "controls", { theme: th, auto: AUTO_OFF });
     await d.evaluate(() => document.getElementById("thopts").scrollIntoView());
     await d.waitForTimeout(800);
     await shot(d, `settings-${th}-desktop`);
-    await open(d, "desktop", { theme: th });
+    await open(d, "desktop", { theme: th, auto: AUTO_OFF });
     await shot(d, `desktop-${th}-desktop`);
   }
+
+  // Automatic: inside the daytime window the daytime theme shows; picking a theme turns Automatic off
+  await open(d, "controls", { theme: "aurora", auto: { on: true, day: "clearsky", night: "nebular", from: "00:00", to: "23:59" } });
+  const autoNow = await d.evaluate(() => ({ on: document.querySelector("button.op.on")?.dataset.th, cool: document.body.classList.contains("cool") }));
+  const lateNight = new Date().getHours() === 23 && new Date().getMinutes() === 59;
+  check(lateNight || (autoNow.on === "clearsky" && autoNow.cool), `Automatic shows the daytime theme (showing ${autoNow.on})`);
+  await d.click('button.op[data-th="graphite"]');
+  await d.waitForTimeout(300);
+  check((await d.getAttribute("#autoon", "aria-checked")) === "false" && (await d.evaluate(() => document.querySelector("button.op.on")?.dataset.th)) === "graphite",
+    "picking a theme turns Automatic off");
+  await d.evaluate(() => document.getElementById("autoon").scrollIntoView({ block: "center" }));
+  await d.click("#autoon");
+  await d.waitForTimeout(400);
+  check(await d.isVisible("#autofrom"), "Automatic shows its time and theme settings when on");
+  await shot(d, "settings-automatic");
 
   // every state renders
   await open(d, "assistant");

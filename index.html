@@ -16,6 +16,7 @@
   <linearGradient id="wgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fff0cc"/><stop offset=".53" stop-color="#6f9fe0"/><stop offset=".75" stop-color="#bcdcff"/><stop offset="1" stop-color="#f0f6ff"/></linearGradient>
   <linearGradient id="stk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fbaff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#8fbaff" stop-opacity="0"/></linearGradient>
   <linearGradient id="wgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9e"/><stop offset=".47" stop-color="#d4a95a"/><stop offset=".52" stop-color="#7d561a"/><stop offset=".78" stop-color="#b48330"/><stop offset="1" stop-color="#e6c577"/></linearGradient>
+  <linearGradient id="wgN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0e6"/><stop offset=".47" stop-color="#2f5597"/><stop offset=".52" stop-color="#0d1f3f"/><stop offset=".78" stop-color="#1e3c72"/><stop offset="1" stop-color="#5a7fc0"/></linearGradient>
   <linearGradient id="wgI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e4f0ff"/><stop offset="1" stop-color="#8fbaff"/></linearGradient>
   <mask id="mS" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><rect y="56" width="420" height="1.8" fill="#000"/><rect y="62.5" width="420" height="2.6" fill="#000"/><rect y="70" width="420" height="3.4" fill="#000"/></mask>
   <mask id="mL" maskUnits="userSpaceOnUse" x="0" y="0" width="420" height="100"><rect width="420" height="100" fill="#fff"/><polygon points="0,70 420,52 420,56 0,74" fill="#000"/></mask>
@@ -121,6 +122,10 @@
         <div class="row"><div class="tx"><div>Your own voice</div><small>Planned. Apple Personal Voice stays on your Mac and only native apps can ask to use it, so it arrives with the Orion desktop app. A voice cloned from your recordings is the other route.</small></div></div>
       </div></div>
       <div class="grp"><h2>Theme</h2><div class="card"><div class="opts" id="thopts"></div>
+        <div class="row"><div class="tx"><div>Automatic</div><small id="autodesc"></small></div><button class="sw" role="switch" id="autoon" aria-label="Automatic theme"></button></div>
+        <div class="row auto-row"><div class="tx"><div>Daytime hours</div></div><input class="txt tm" type="time" id="autofrom" aria-label="Daytime starts"><span class="to">to</span><input class="txt tm" type="time" id="autoto" aria-label="Daytime ends"></div>
+        <div class="row auto-row"><div class="tx"><div>Daytime theme</div></div><select class="txt" id="autoday" aria-label="Daytime theme"></select></div>
+        <div class="row auto-row"><div class="tx"><div>Evening theme</div></div><select class="txt" id="autonight" aria-label="Evening theme"></select></div>
         <div class="row"><div class="tx"><div>Lettering</div><small>Match the theme, or pick any style</small></div><select class="txt" id="letter" aria-label="Lettering"></select></div>
         <div class="row"><div class="tx"><div>Backdrop strength</div></div><input type="range" id="bgs" min="0" max="1" step=".05" aria-label="Backdrop strength"><span class="val" id="bgsv"></span></div>
         <div class="row"><div class="tx"><div>Living motion</div><small>Let the backdrop move. Turn off to save battery</small></div><button class="sw" role="switch" data-p="drift" aria-label="Living motion"></button></div>

@@ -1,18 +1,18 @@
 /* Temporary: the rest of the original app script. Later restructure steps move each part
- * into its own module, then delete this file. Done so far: shaders, state machine. */
-import SHADER_COMMON from "./ui/backdrop/shaders/common.js";
-import SHADER_SOFT from "./ui/backdrop/shaders/soft.js";
-import SHADER_SHARP from "./ui/backdrop/shaders/sharp.js";
+ * into its own module, then delete this file. Done so far: shaders, state machine, themes and backdrop renderer. */
+import { THEMES, LIGHT_TONES, DEFAULT_AUTO, activeTheme, migrateThemeSettings } from "./ui/backdrop/themes.js";
+import { createBackdropRenderer } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
 try{const s=JSON.parse(localStorage.getItem(config.storage.settingsKey)||"null");if(s)P={...P,...s,abil:{...DEF.abil,...(s.abil||{})}}}catch(e){}
+P=migrateThemeSettings(P);
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
 const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k;
@@ -82,7 +82,7 @@ let S=M.state,ext=null,statusOverride=null,busy=false,run=0;
 const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* Draw the current state everywhere it shows. Safe to call any time. */
-function renderState(){const s=S,k=ST[s].colour;$("status").textContent=statusOverride||lab(s);$("status").style.color=s==="idle"?"":`rgb(${k})`;
+function renderState(){const s=S,k=stateColour(s);$("status").textContent=statusOverride||lab(s);$("status").style.color=s==="idle"?"":`rgb(${k})`;
   const r=document.documentElement.style;r.setProperty("--glow",`rgba(${k},${s==="sleeping"?.25:.55})`);r.setProperty("--st",k.join(","));
   document.body.classList.toggle("asleep",s==="sleeping");
   document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
@@ -109,6 +109,7 @@ const WM={A:{L:"A",n:"Gold chrome",d:"Gold chrome with sunset stripes",f:"Audiow
   D:{L:"B",n:"Ice blade",d:"Icy blade with one diagonal cut",f:"Russo One",g:"I",m:"L",sk:-14,streak:1},
   F:{L:"C",n:"Gold and ice",d:"Gold on top, ice below, with the light streak",f:"Audiowide",g:"F",m:"S",sk:-10,streak:1},
   L:{L:"E",n:"Dark gold",d:"Deep gold for light backdrops",f:"Audiowide",g:"D",m:"S",sk:-10,streak:0},
+  N:{L:"F",n:"Deep ink",d:"Deep navy for bright daylight backdrops",f:"Audiowide",g:"N",m:"S",sk:-10,streak:0},
   G:{L:"D",n:"Ice sunset",d:"Icy blade with sunset stripes",f:"Russo One",g:"I",m:"S",sk:-14,streak:1}};
 const wmInner=(k,pv)=>{const w=WM[k],x=210+82*Math.tan(-w.sk*Math.PI/180);return (pv&&w.streak?`<rect x="0" y="48" width="420" height="2.5" fill="url(#stk)"/>`:"")+`<g mask="url(#m${w.m})"><text x="${x.toFixed(1)}" y="82" text-anchor="middle" textLength="384" lengthAdjust="spacingAndGlyphs" font-family="${w.f},Inter,sans-serif" font-size="84" fill="url(#wg${w.g})" transform="skewX(${w.sk})">ORION</text></g>`};
 function applyWM(){$("wms").innerHTML=$("wmb").innerHTML=wmInner(wmKey())}
@@ -145,11 +146,11 @@ function orb(o,R,t,small,cf){
   if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
   if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
   const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
-  if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?"#f0d48f":"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?"#7d561a":"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
+  if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?tone().hi:"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?tone().lo:"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
   x.globalCompositeOperation="source-over";
   const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
   x.globalAlpha=(.35+.65*cur.gm)*fl;
-  x.shadowColor=LT?"rgba(110,78,25,.35)":rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
+  x.shadowColor=LT?tone().shadow:rgba(c,.9);x.shadowBlur=(LT?8:small?10:34)*g*(1+a*.6);
   x.strokeStyle=cg||rgba(c,1);x.lineWidth=R*(.065+cur.conf*.012*Math.sin(t*5));
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
   const seg=Math.max(2,Math.round(160*B));x.beginPath();
@@ -189,46 +190,15 @@ function drawWave(o,style,t,amp,c){const x=o.ctx,W=o.W,H=o.H,m=H/2;x.clearRect(0
 }
 
 /* ---------- themes: live WebGL backdrops ---------- */
-/* id: shader theme number; ss: soft-layer scale (0 = none); ks: soft-layer brightness range */
-const TH={
-  nebular:{id:0,n:"Nebular",d:"The flagship: a living nebula with glowing dust and newborn stars",wm:"G",ss:.6,ks:4},
-  aurora:{id:1,n:"Aurora",d:"Folding curtains of violet, blue and green over a mountain lake",wm:"G",ss:1,ks:4},
-  ivory:{id:3,n:"Ivory Gold",d:"Ivory and champagne satin with a sweep of polished gold",wm:"L",ss:.6,ks:1,light:1},
-  midnight:{id:4,n:"Midnight Glass",d:"Muted slate, teal and champagne light behind fluted glass",wm:"F",ss:0,ks:1},
-  graphite:{id:5,n:"Graphite",d:"Brushed graphite and a single line of gold",wm:"A",ss:0,ks:1}};
-if(!TH[P.theme])P.theme="nebular";
-const wmKey=()=>P.letter&&P.letter!=="match"&&WM[P.letter]?P.letter:TH[P.theme].wm;
-const isLight=()=>!!TH[P.theme].light;
-const GU=["R","OFF","M","T","E","TK","SL","KS","DP","TH","ORB","SC","G","FR","FS"];
-function makeGL(cv){
-  const gl=cv.getContext("webgl",{antialias:false,alpha:false,powerPreference:"high-performance"});if(!gl)return null;
-  let ok=true;
-  const prog=src=>{const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));ok=false}return o};
-    const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
-    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,SHADER_COMMON+src));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))ok=false;
-    const u={};GU.forEach(k=>u[k]=gl.getUniformLocation(p,k));return{p,u,a:gl.getAttribLocation(p,"p")}};
-  const P1=prog(SHADER_SOFT),P2=prog(SHADER_SHARP);if(!ok)return null;
-  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const tex=gl.createTexture(),fbo=gl.createFramebuffer();let fw=0,fh=0;
-  const size=(w,h)=>{if(w===fw&&h===fh)return;fw=w;fh=h;gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR));[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE));
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0)};
-  const use=(Q,o)=>{gl.useProgram(Q.p);gl.enableVertexAttribArray(Q.a);gl.vertexAttribPointer(Q.a,2,gl.FLOAT,false,0,0);const u=Q.u;
-    gl.uniform1f(u.T,o.t);gl.uniform1f(u.E,o.e);gl.uniform1f(u.TK,o.tk);gl.uniform1f(u.SL,o.sl);gl.uniform3f(u.SC,o.c[0]/255,o.c[1]/255,o.c[2]/255);gl.uniform2f(u.M,o.mx,o.my);return u};
-  /* o: {W,H (css px), dq (screen scale), sq (soft scale), th, cx, cy, R, t, e, tk, sl, c, mx, my} */
-  function draw(o){
-    const T=TH[o.th],bw=Math.round(o.W*o.dq),bh=Math.round(o.H*o.dq);if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
-    size(Math.max(1,Math.ceil(o.W)),Math.max(1,Math.ceil(o.H)));
-    const sc=(T.ss||.5)*o.sq,fr=[0,0,Math.max(1,Math.round(o.W*sc)),Math.max(1,Math.round(o.H*sc))];
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,fw,fh);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
-    if(T.ss){const u=use(P1,o);gl.viewport(0,0,fr[2],fr[3]);gl.uniform2f(u.R,fr[2],fr[3]);gl.uniform2f(u.OFF,0,0);gl.uniform3f(u.ORB,o.cx*sc,(o.H-o.cy)*sc,o.R*sc);
-      gl.uniform1i(u.TH,T.id);gl.uniform1f(u.KS,T.ks);gl.uniform1f(u.DP,sc);gl.drawArrays(gl.TRIANGLES,0,3)}
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,bw,bh);
-    const u=use(P2,o);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(u.G,0);gl.uniform2f(u.FS,fw,fh);gl.uniform1f(u.DP,o.dq);
-    gl.uniform2f(u.R,bw,bh);gl.uniform2f(u.OFF,0,0);gl.uniform3f(u.ORB,o.cx*o.dq,(o.H-o.cy)*o.dq,o.R*o.dq);gl.uniform1i(u.TH,T.id);gl.uniform1f(u.KS,T.ks);
-    gl.uniform4f(u.FR,fr[0],fr[1],fr[2],fr[3]);gl.drawArrays(gl.TRIANGLES,0,3)}
-  return{draw}}
-const bgGL=makeGL($("bg"));
+/* the theme showing now: the chosen one, or the scheduled one when Automatic is on */
+let curTheme=activeTheme(P);
+const THM=()=>THEMES[curTheme];
+const wmKey=()=>P.letter&&P.letter!=="match"&&WM[P.letter]?P.letter:THM().wordmark;
+const isLight=()=>!!THM().light;
+const tone=()=>LIGHT_TONES[THM().light]||LIGHT_TONES.warm;
+/* state colour, with the theme's own idle colour where it has one */
+const stateColour=s=>s==="idle"&&THM().idle?THM().idle:ST[s].colour;
+const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
 const mouse={x:0,y:0,tx:0,ty:0};
 addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1)});
@@ -242,17 +212,17 @@ function drawBg(now,dt){
   bgDirty=false;bgS.lastT=now;
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
-  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:P.theme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+sr.height*.38,R:Math.min(sr.width*.26,sr.height*.22)*P.size,
+  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+sr.height*.38,R:Math.min(sr.width*.26,sr.height*.22)*P.size,
     t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
   if(q||still)return;
   bgS.acc+=dt;bgS.n++;if(bgS.n>=40){const avg=bgS.acc/bgS.n;
     if(avg>.026){if(bgS.a1>.6)bgS.a1*=.85;else if(bgS.a2>.5)bgS.a2*=.85}else if(avg<.013){if(bgS.a2<1)bgS.a2=Math.min(1,bgS.a2*1.08);else if(bgS.a1<1)bgS.a1=Math.min(1,bgS.a1*1.08)}bgS.acc=0;bgS.n=0}}
 let thGL=null;const thCv=document.createElement("canvas");
 function paintThumbs(){
-  if(!thGL)thGL=makeGL(thCv);
-  document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=!!TH[k].light,R=H*.2;
+  if(!thGL)thGL=createBackdropRenderer(thCv);
+  document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=THEMES[k].light,tn=LIGHT_TONES[lt],R=H*.2;
     if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,t:26,e:0,tk:0,sl:0,c:[232,207,150],mx:0,my:0});x.drawImage(thCv,0,0)}
-    x.setTransform(2,0,0,2,0,0);x.strokeStyle=lt?"#a87a2c":"rgba(240,215,160,.95)";x.lineWidth=2;x.shadowColor=lt?"rgba(120,85,30,.3)":"rgba(240,215,160,.8)";x.shadowBlur=8;
+    x.setTransform(2,0,0,2,0,0);x.strokeStyle=lt?tn.thumb:"rgba(240,215,160,.95)";x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:"rgba(240,215,160,.8)";x.shadowBlur=8;
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
 
 /* ---------- views ---------- */
@@ -346,7 +316,7 @@ function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsi
   const ch=$("chip");ch.style.left=ch.style.right="";ch.style[c[1]==="r"?"right":"left"]=(s-4)+"px";
   const b=$("bub");b.style.cssText="";b.style[c[0]==="b"?"bottom":"top"]=(s-6)+"px";b.style[c[1]==="r"?"right":"left"]=(s*.2)+"px"}
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
-const clock=()=>{const d=new Date();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+const clock=()=>{const d=new Date();if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});$("rTime").textContent=d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   $("rDate").textContent=d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long"});const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(clock,15000);addEventListener("online",clock);addEventListener("offline",clock);
@@ -358,7 +328,8 @@ const IC={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3
   code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'};
 const AB=[["calendar","Calendar","Read and add events"],["files","Files","Find and open documents on this machine"],["browser","Browser","Look things up on the web"],["home","Smart home","Lights, heating and plugs"],["code","Code","Explain, write and run code"],["mail","Email","Draft and summarise messages"],["screen","Screen reading","See what's on screen when you ask"]];
 $("abil").innerHTML=AB.map(([k,n,d])=>`<div class="row"><span class="ic"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><div class="tx"><div>${n}</div><small>${d}</small></div><button class="sw" role="switch" data-a="${k}" aria-label="${n}"></button></div>`).join("");
-$("thopts").innerHTML=Object.entries(TH).map(([k,t])=>`<button class="op" data-th="${k}"><span class="thumb"><canvas data-th="${k}"></canvas><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wm)}</svg></span><div>${t.n}</div><small>${t.d}</small></button>`).join("");
+$("thopts").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="op" data-th="${k}"><span class="thumb"><canvas data-th="${k}"></canvas><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wordmark)}</svg></span><div>${t.name}${t.mockup?'<span class="tag">Mockup</span>':""}</div><small>${t.desc}</small></button>`).join("");
+{const opts=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join("");$("autoday").innerHTML=$("autonight").innerHTML=opts}
 $("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.entries(WM).map(([k,w])=>`<option value="${k}">${w.n}</option>`).join("");
 $("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
@@ -370,8 +341,11 @@ function sync(){
   $("tone").value=P.tone;$("tdesc").textContent=TONE[P.tone];$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
-  document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===P.theme));$("letter").value=P.letter;$("bgs").value=P.bgs;$("bgsv").textContent=Math.round(P.bgs*100)+"%";
-  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.classList.toggle("shade-wm",!!TH[P.theme].shade);bgDirty=true;
+  curTheme=activeTheme(P);document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===curTheme));
+  {const A=P.auto;$("autoon").setAttribute("aria-checked",!!A.on);document.querySelectorAll(".auto-row").forEach(r=>r.hidden=!A.on);
+   $("autoday").value=A.day;$("autonight").value=A.night;$("autofrom").value=A.from;$("autoto").value=A.to;
+   $("autodesc").textContent=A.on?`${THEMES[A.day].name} from ${A.from} to ${A.to}, ${THEMES[A.night].name} the rest of the time. Picking a theme above turns this off.`:"A bright theme for the working day and another for the evening"}$("letter").value=P.letter;$("bgs").value=P.bgs;$("bgsv").textContent=Math.round(P.bgs*100)+"%";
+  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
   document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
   $("wave").style.display=P.wave==="off"?"none":"";
@@ -382,8 +356,10 @@ function sync(){
   applyWM();place();syncMode();clock();renderState()}
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
-document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
-document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;bgDirty=true;sync();save()});
+document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
+document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});
+$("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
+[["autoday","day"],["autonight","night"],["autofrom","from"],["autoto","to"]].forEach(([id,k])=>$(id).onchange=e=>{if(e.target.value){P.auto[k]=e.target.value;sync();save()}});
 $("letter").onchange=e=>{P.letter=e.target.value;sync();save()};
 $("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
 document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
@@ -424,7 +400,7 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 let last=performance.now();
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
-  const tg=ST[S];for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tg.colour[i],k);
+  const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   vAmp*=Math.exp(-dt*4.5);let aT=0;if(S==="speaking")aT=ext!=null?ext:SY&&SY.speaking?Math.min(1,.2+.8*vAmp*(.55+.45*Math.abs(Math.sin(now/1000*13)))):Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));

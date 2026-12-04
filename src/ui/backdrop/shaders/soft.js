@@ -57,14 +57,6 @@ vec4 aurS(vec2 u){
   vec3 a=aurora(u);
   return vec4(sky+a,1.-clamp(dot(a,vec3(.33))*1.1,0.,.8));
 }
-vec4 singS(vec2 u,vec2 oc,float orR){
-  vec2 su=lens(u,oc,orR)+M*.01;
-  vec3 p=vec3(su*1.1,T*.006);
-  float q=fbm4(p);float f=fbm(p+vec3(q*2.2,q,0.)+vec3(3.,1.,0.));
-  vec3 col=vec3(.004,.004,.01)+mix(vec3(.22,.24,.75),vec3(.95,.66,.36),smoothstep(.35,.65,q))*pow(f,2.6)*1.1;
-  col*=smoothstep(orR*.98,orR*1.03,length(u-oc));
-  return vec4(col,1.);
-}
 float silkH(vec2 p,vec2 w,float t){return sin(p.x*2.3+p.y*1.2+w.x*3.2+t)+.65*sin(-p.x*1.4+p.y*2.6+w.y*3.+t*1.3)+.3*sin(p.x*4.1-p.y*.7+w.x*2.+t*.7);}
 vec4 ivoryS(vec2 u){
   float t=T*.05*(1.+E);
@@ -86,20 +78,54 @@ vec4 ivoryS(vec2 u){
   col=mix(col,col*vec3(1.02,.88,.6)+vec3(.04,.025,0.),sweep*.55*(.3+.7*d));
   return vec4(clamp(col,0.,1.),1.);
 }
-vec4 dawnS(vec2 u,vec2 oc){
-  float hz=-.1,y=u.y-hz;
-  vec3 sky=mix(vec3(1.,.74,.42),vec3(.93,.5,.5),smoothstep(0.,.16,y));
-  sky=mix(sky,vec3(.38,.3,.56),smoothstep(.1,.42,y));
-  sky=mix(sky,vec3(.05,.07,.2),smoothstep(.38,.85,y));
-  vec2 sp=vec2(oc.x,hz+.015+.008*sin(T*.05));
-  float sd=length((u-sp)*vec2(.75,1.));
-  sky+=vec3(1.,.72,.42)*exp(-sd*4.)*.55+vec3(1.,.92,.75)*exp(-sd*20.)*.9;
-  float cl=fbm(vec3(u.x*1.2+T*.004,y*5.,1.));
-  float band=smoothstep(.04,.1,y)*(1.-smoothstep(.3,.5,y));
-  float cd=smoothstep(.47,.75,cl)*band;
-  vec3 cc=mix(vec3(1.,.66,.5),vec3(.5,.4,.62),smoothstep(.08,.35,y))+vec3(1.,.55,.25)*exp(-sd*3.)*.55;
-  sky=mix(sky,cc,cd*.85);
-  return vec4(sky*(1.+E*.12),smoothstep(.3,.6,y)*(1.-cd));
+/* clear sky: morning sky, soft clouds, sun in the top right corner */
+vec2 sunP(){return vec2(.5*R.x/R.y-.16,.4);}
+vec4 skyS(vec2 u){
+  float t=T*(.008+.01*E),y=u.y;
+  vec3 col=mix(vec3(.95,.97,1.),vec3(.7,.84,.97),smoothstep(-.55,.05,y));
+  col=mix(col,vec3(.38,.62,.92),smoothstep(0.,.6,y));
+  vec2 sp=sunP();float sd=length(u-sp);
+  col=mix(col,vec3(1.,.97,.9),clamp((exp(-sd*2.4)*.42+exp(-sd*9.)*.5)*(1.+TK*.08),0.,1.));
+  vec2 p=u*vec2(1.25,2.6)+vec2(t*1.8,0.);
+  float q=fbm4(vec3(p*.6,t*.4));
+  vec2 w=p+vec2(q*.9,q*.3);
+  float f=fbm(vec3(w,t*.25)),f2=fbm(vec3(w+normalize(sp-u)*vec2(.05,.11),t*.25));
+  float m=smoothstep(-.22,.2,y)*(.55+.45*smoothstep(0.,.45,y));
+  float cl=smoothstep(.44,.74,f)*m,lit=clamp(.6+(f-f2)*6.,0.,1.);
+  col=mix(col,mix(vec3(.78,.84,.93),vec3(1.,.99,.97),lit),cl*.9);
+  float ci=smoothstep(.55,.85,fbm4(vec3(u.x*.9+t,u.y*9.,t*.2)))*smoothstep(.05,.4,y);
+  col=mix(col,vec3(1.),ci*.22);
+  return vec4(clamp(col,0.,1.),1.);
+}
+/* glass studio: daylight moving behind frosted glass */
+vec4 glaS(vec2 u){
+  float t=T*(.05+.06*E);
+  vec3 col=mix(vec3(.86,.9,.93),vec3(.975,.98,.99),smoothstep(-.6,.5,u.y));
+  vec2 d=normalize(vec2(.55,-1.));
+  float sh=pow(.5+.5*sin(dot(u,vec2(-d.y,d.x))*7.+t*.7+2.*fbm4(vec3(u*1.5,t*.2))),3.);
+  col+=vec3(1.,.99,.95)*sh*.12;
+  vec2 p=u*3.;float c=0.;
+  for(int i=0;i<3;i++){float fi=float(i);p+=vec2(sin(p.y*1.3+t+fi),cos(p.x*1.1-t*.8+fi*2.))*.45;c+=.5+.5*sin(p.x+p.y);}
+  c=pow(c/3.,4.);
+  col+=mix(vec3(.75,.92,.9),vec3(.8,.88,1.),.5+.5*sin(u.x*1.3+t*.3))*c*.2;
+  vec2 a=u-vec2(.6,-.2),b=u-vec2(-.7,.3);
+  col=mix(col,vec3(.76,.92,.89),.42*exp(-dot(a,a)*2.));
+  col=mix(col,vec3(.8,.87,.99),.42*exp(-dot(b,b)*2.));
+  return vec4(clamp(col,0.,1.),1.);
+}
+/* fresh paper: a slow watercolour wash, calmer in the middle */
+vec4 papS(vec2 u){
+  float t=T*(.02+.02*E);
+  vec3 col=vec3(.985,.98,.965);
+  vec2 p=u*1.1;
+  float a=fbm(vec3(p+vec2(t,-t*.6),t*.3)),b=fbm(vec3(p*1.3+vec2(-t*.8,t*.5)+7.,t*.25)),c=fbm(vec3(p*.9+vec2(t*.4,t*.7)+13.,t*.2));
+  float k=.55+.45*smoothstep(.2,.8,length(u));
+  float ea=smoothstep(.48,.5,a)-smoothstep(.5,.56,a);
+  col=mix(col,vec3(.76,.91,.86),smoothstep(.46,.62,a)*.6*k);
+  col=mix(col,vec3(.79,.87,.99),smoothstep(.48,.64,b)*.55*k);
+  col=mix(col,vec3(.99,.86,.79),smoothstep(.5,.66,c)*.5*k);
+  col*=1.-ea*.07*k;
+  return vec4(col,1.);
 }
 void main(){
   vec2 fc=gl_FragCoord.xy-OFF;
@@ -108,9 +134,10 @@ void main(){
   vec4 c=vec4(0.,0.,0.,1.);
   if(TH==0)c=nebS(u,oc,orR);
   else if(TH==1)c=aurS(u);
-  else if(TH==2)c=singS(u,oc,orR);
   else if(TH==3)c=ivoryS(u);
-  else if(TH==6)c=dawnS(u,oc);
+  else if(TH==6)c=skyS(u);
+  else if(TH==7)c=glaS(u);
+  else if(TH==8)c=papS(u);
   gl_FragColor=vec4(sqrt(clamp(c.rgb/KS,0.,1.)),c.a);
 }
 `;

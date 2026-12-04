@@ -74,40 +74,6 @@ vec3 aurC(vec2 u){
   vec3 rc=col*.55*exp(-dy*2.5)+vec3(.4,.7,1.)*exp(-dy*R.y/DP*.6)*.06;
   return mix(col,rc,refl);
 }
-/* singularity */
-vec4 disk(float rr,float ang,float cs,float spd){
-  if(rr<1.3||rr>6.)return vec4(0.);
-  float prof=smoothstep(1.3,1.75,rr)*(1.-smoothstep(2.4,6.,rr));
-  float a=ang+T*spd*3./pow(rr,1.5);
-  float s1=n3(vec3(cos(a)*3.,sin(a)*3.,rr*2.5)),s2=n3(vec3(cos(a)*9.,sin(a)*9.,rr*6.));
-  float I=prof*(.5+.6*s1+.3*s2);
-  float hot=1.-smoothstep(1.4,3.6,rr);
-  vec3 c=mix(vec3(.95,.72,.4),vec3(1.,.97,.93),hot);
-  c=mix(c,vec3(.86,.92,1.),max(-cs,0.)*.3*hot);
-  return vec4(c*clamp(1.-.45*cs,.45,1.5)*(1.+hot)*1.15,clamp(I,0.,1.));
-}
-vec3 singC(vec2 u,vec2 oc,float orR){
-  float rs=orR,px=1./R.y;
-  vec2 su=lens(u,oc,rs);
-  vec2 d=u-oc;float r=length(d);
-  float sh=1.-smoothstep(rs-px,rs+px,r);
-  vec3 col=G2(u).rgb+(stars(su,1.)+hero(su,.08,7.))*(1.-sh);
-  vec2 q=rot(.06)*d;
-  float k=.1,X=q.x/rs,Zr=-q.y/(k*rs),rr=length(vec2(X,Zr));
-  float spd=.22*(1.+E*2.2);
-  vec4 dk=disk(rr,atan(Zr,X),X/max(rr,1e-3),spd);
-  if(q.y>=0.)col+=dk.rgb*dk.a*(1.-sh);
-  float ra=r/rs,up=d.y/max(r,1e-4),an=atan(d.y,d.x);
-  float th=mix(.05,.32,smoothstep(-.8,1.,up));
-  float arc=exp(-pow((ra-1.1-th*.5)/(th*.5+.012),2.));
-  float aa=an-T*spd*.45;
-  float at=.55+.45*n3(vec3(cos(aa)*4.,sin(aa)*4.,ra*3.));
-  col+=mix(vec3(1.,.8,.5),vec3(1.,.97,.9),.55)*arc*at*clamp(1.-.4*cos(an),.5,1.5)*(1.-sh)*(1.+TK*.4*sin(T*9.));
-  col+=vec3(1.,.9,.78)*exp(-pow((ra-1.035)/.005,2.))*.7*(1.-sh);
-  col+=vec3(1.,.8,.5)*.07*exp(-abs(q.y)/(rs*.3))*exp(-max(rr-1.5,0.)*.45)*(1.-sh);
-  if(q.y<0.)col=col*(1.-dk.a*.45)+dk.rgb*dk.a;
-  return col;
-}
 /* ivory gold */
 vec3 ivoC(vec2 u){
   vec3 col=G2(u).rgb;
@@ -152,30 +118,37 @@ vec3 graC(vec2 u,vec2 oc,float orR){
   col+=vec3(1.,.9,.7)*exp(-pow((u.x-gx)/.04,2.))*exp(-dy*dy/2.)*fade*1.2;
   return col;
 }
-/* dawn */
-vec3 dawnC(vec2 u,vec2 oc){
-  float hz=-.1,px=1./R.y;
-  float a=smoothstep(hz-px,hz+px,u.y);
-  vec4 g=G2(u);
-  vec3 sky=g.rgb+stars(u,.7)*g.a*.8;
-  float dy=max(hz-u.y,.0006),z=1./dy;
-  vec2 P=vec2(u.x*z,z);
-  float near=smoothstep(.0,.12,dy);
-  float rw=(n3(vec3(P.x*.9,P.y*.55,T*.35))-.5)+.5*(n3(vec3(P.x*2.2,P.y*1.3,T*.6))-.5);
-  vec2 m=vec2(u.x+rw*.012*near,hz+dy*(1.+rw*.55*near));
-  vec3 refl=G2(m).rgb;
-  float fres=.3+.7*pow(1.-clamp(dy*2.6,0.,1.),2.5);
-  vec3 sea=mix(vec3(.05,.045,.1),refl*vec3(.9,.86,.95),fres);
-  sea*=.92+.08*rw;
-  float path=exp(-pow((u.x-oc.x)/(.012+dy*.42),2.));
-  float vis=smoothstep(.012,.05,dy);
-  float f1=smoothstep(.66,.86,n3(vec3(P.x*1.6,P.y*.9,T*.9)));
-  float f2=smoothstep(.7,.9,n3(vec3(P.x*3.4,P.y*2.,T*1.4+4.)));
-  float glint=(f1+f2*.7)*vis*path;
-  sea+=vec3(1.,.86,.62)*glint*(1.1+E*.3)*(1.-dy*1.2);
-  sea+=vec3(1.,.78,.52)*path*.1*exp(-dy*5.);
-  sea+=vec3(1.,.85,.65)*exp(-dy*R.y/DP*.35)*.18*exp(-pow((u.x-oc.x)/.35,2.));
-  return mix(sea,sky,a);
+/* clear sky */
+vec3 skyC(vec2 u){
+  vec3 col=G2(u).rgb;
+  float sd=length(u-vec2(.5*R.x/R.y-.16,.4));
+  return col+vec3(1.,.97,.9)*exp(-sd*40.)*.25;
+}
+/* glass studio: crisp pane edges and frost at full resolution */
+vec3 glaC(vec2 u){
+  float px=DP/R.y,w=.42;
+  float gx=u.x/w+.5,id=floor(gx),fx=fract(gx);
+  float r1=h2(vec2(id,7.)),r2=h2(vec2(id,3.));
+  vec3 col=G2(u+vec2((r1-.5)*.035,(r2-.5)*.02)).rgb;
+  col*=mix(vec3(.985,.99,1.),vec3(1.),r1);
+  col+=(h2(floor(gl_FragCoord.xy))-.5)*.012;
+  float dl=fx*w,dr=(1.-fx)*w;
+  col=mix(col,vec3(1.),exp(-pow(dl/px,2.))*.9);
+  col*=1.-.06*exp(-dr/(px*6.));
+  col*=1.-.05*exp(-pow((dr-px)/(px*.8),2.));
+  float ty=u.y-.22;
+  col=mix(col,vec3(1.),exp(-pow(ty/px,2.))*.8);
+  col*=1.-.05*exp(-max(-ty,0.)/(px*5.))*step(ty,0.);
+  return col;
+}
+/* fresh paper: fine fibre grain */
+vec3 papC(vec2 u){
+  vec3 col=G2(u).rgb;
+  vec2 f=gl_FragCoord.xy/DP;
+  float g=n3(vec3(f.x*.9,f.y*.22,1.))*.6+n3(vec3(f.x*.25,f.y*.9,5.))*.4;
+  col*=1.-(g-.5)*.035;
+  col+=(h2(floor(gl_FragCoord.xy))-.5)*.01;
+  return col;
 }
 void main(){
   vec2 fc=gl_FragCoord.xy-OFF;
@@ -184,18 +157,20 @@ void main(){
   vec3 col;
   if(TH==0)col=nebC(u);
   else if(TH==1)col=aurC(u);
-  else if(TH==2)col=singC(u,oc,orR);
   else if(TH==3)col=ivoC(u);
   else if(TH==4)col=midC(u);
   else if(TH==5)col=graC(u,oc,orR);
-  else col=dawnC(u,oc);
+  else if(TH==6)col=skyC(u);
+  else if(TH==7)col=glaC(u);
+  else col=papC(u);
   float od=length(u-oc);
   float gl=exp(-max(od-orR,0.)*8.)*smoothstep(orR*.85,orR*1.02,od);
   vec2 vv=fc/R-.5;
-  if(TH==3){
+  if(TH==3||TH>=6){
+    bool warm=TH==3;
     col*=mix(.95,1.,smoothstep(orR*.9,orR*1.02,od));
     col=mix(col,SC*.95,.1*(.35+E)*gl);
-    float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*vec3(.78,.7,.58),clamp(vg*.75,0.,.6));
+    float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*(warm?vec3(.78,.7,.58):vec3(.86,.9,.96)),clamp(vg*(warm?.75:.45),0.,.6));
     col=mix(col,vec3(dot(col,vec3(.33)))*.8,SL*.45);
   }else{
     col*=mix(.5,1.,smoothstep(orR*.9,orR*1.02,od));

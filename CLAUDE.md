@@ -6,8 +6,9 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 
 ## Status
 The restructure is in progress on branch `restructure`.
-Done: styles in styles/, shaders in src/ui/backdrop/shaders/ (shared with dev/theme-gallery.html),
-state machine in src/state/.
+Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
+(themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
+with dev/theme-gallery.html).
 Still to move: src/app-legacy.js holds the rest of the original script.
 Each step moves one part into its target module below; when it is empty, delete it.
 Keep the app looking and behaving the same until the restructure is reviewed.
@@ -27,6 +28,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - platform/: adapters for everything the host provides (Claude page abilities: ask Claude,
   dictation, voice, connectors, saved data, desktop install; browser APIs; later desktop
   apps). Backends and tools reach the outside world only through platform/.
+- Themes: one list in ui/backdrop/themes.js. Bright themes set `light: "warm"|"cool"`, which switches
+  the interface to light mode (styles/light.css). Automatic (on by default, 09:00 to 17:00) picks a
+  daytime and an evening theme; choosing a theme by hand turns it off.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
 
