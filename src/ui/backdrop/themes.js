@@ -4,6 +4,7 @@
  * soft: soft-layer scale (0 = the theme has no soft layer); range: soft-layer brightness range
  * wordmark: default wordmark style; light: "warm" or "cool" for bright themes (switches the interface to light mode)
  * idle: orb colour when idle, where the theme needs its own; mockup: a proposal still being chosen
+ * Shader ids are never reused: 2 and 7 belonged to removed themes.
  */
 export const THEMES = {
   nebular: { id: 0, name: "Nebular", desc: "The flagship: a living nebula with glowing dust and newborn stars",
@@ -17,13 +18,10 @@ export const THEMES = {
   graphite: { id: 5, name: "Graphite", desc: "Brushed graphite and a single line of gold",
     wordmark: "A", soft: 0, range: 1, swatch: "linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)" },
   clearsky: { id: 6, name: "Clear Sky", desc: "A bright morning sky, soft high clouds and sunlight from one corner",
-    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [64, 128, 230], mockup: true,
+    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [64, 128, 230],
     swatch: "linear-gradient(160deg,#5b95e6,#bcd8f6 55%,#ffffff)" },
-  glass: { id: 7, name: "Glass Studio", desc: "Frosted glass panes with daylight moving gently through them",
-    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [52, 120, 200], mockup: true,
-    swatch: "linear-gradient(135deg,#ffffff,#e3edf3 50%,#bfe3dc)" },
   paper: { id: 8, name: "Fresh Paper", desc: "Bright paper with a fine grain and a slow wash of soft colour",
-    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [70, 110, 190], mockup: true,
+    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [70, 110, 190],
     swatch: "linear-gradient(135deg,#fbfaf6,#e9f1ee 50%,#f3e6dc)" },
 };
 
@@ -53,7 +51,9 @@ export function isDaytime(auto, date = new Date()) {
   return a < b ? now >= a && now < b : now >= a || now < b;
 }
 
-const valid = (k) => (THEMES[k] ? k : null);
+/* Removed themes and what replaces them, so a saved choice lands somewhere close. */
+const REPLACED = { glass: "clearsky" };
+const valid = (k) => (THEMES[k] ? k : THEMES[REPLACED[k]] ? REPLACED[k] : null);
 
 /* The theme to show now: the chosen theme, or the scheduled one when Automatic is on.
  * Unknown or removed themes fall back to the default, so old saved settings never break. */
@@ -69,8 +69,8 @@ export function activeTheme(settings = {}, date = new Date()) {
 /* Saved settings from older versions: fill in Automatic and drop removed themes. */
 export function migrateThemeSettings(settings = {}) {
   const auto = { ...DEFAULT_AUTO, ...(settings.auto || {}) };
-  if (!valid(auto.day)) auto.day = DEFAULT_AUTO.day;
-  if (!valid(auto.night)) auto.night = DEFAULT_AUTO.night;
+  auto.day = valid(auto.day) || DEFAULT_AUTO.day;
+  auto.night = valid(auto.night) || DEFAULT_AUTO.night;
   if (minutes(auto.from) === null) auto.from = DEFAULT_AUTO.from;
   if (minutes(auto.to) === null) auto.to = DEFAULT_AUTO.to;
   auto.on = !!auto.on;

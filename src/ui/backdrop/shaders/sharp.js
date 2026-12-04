@@ -124,23 +124,6 @@ vec3 skyC(vec2 u){
   float sd=length(u-vec2(.5*R.x/R.y-.16,.4));
   return col+vec3(1.,.97,.9)*exp(-sd*40.)*.25;
 }
-/* glass studio: crisp pane edges and frost at full resolution */
-vec3 glaC(vec2 u){
-  float px=DP/R.y,w=.42;
-  float gx=u.x/w+.5,id=floor(gx),fx=fract(gx);
-  float r1=h2(vec2(id,7.)),r2=h2(vec2(id,3.));
-  vec3 col=G2(u+vec2((r1-.5)*.035,(r2-.5)*.02)).rgb;
-  col*=mix(vec3(.985,.99,1.),vec3(1.),r1);
-  col+=(h2(floor(gl_FragCoord.xy))-.5)*.012;
-  float dl=fx*w,dr=(1.-fx)*w;
-  col=mix(col,vec3(1.),exp(-pow(dl/px,2.))*.9);
-  col*=1.-.06*exp(-dr/(px*6.));
-  col*=1.-.05*exp(-pow((dr-px)/(px*.8),2.));
-  float ty=u.y-.22;
-  col=mix(col,vec3(1.),exp(-pow(ty/px,2.))*.8);
-  col*=1.-.05*exp(-max(-ty,0.)/(px*5.))*step(ty,0.);
-  return col;
-}
 /* fresh paper: fine fibre grain */
 vec3 papC(vec2 u){
   vec3 col=G2(u).rgb;
@@ -161,7 +144,6 @@ void main(){
   else if(TH==4)col=midC(u);
   else if(TH==5)col=graC(u,oc,orR);
   else if(TH==6)col=skyC(u);
-  else if(TH==7)col=glaC(u);
   else col=papC(u);
   float od=length(u-oc);
   float gl=exp(-max(od-orR,0.)*8.)*smoothstep(orR*.85,orR*1.02,od);
@@ -170,7 +152,7 @@ void main(){
     bool warm=TH==3;
     col*=mix(.95,1.,smoothstep(orR*.9,orR*1.02,od));
     col=mix(col,SC*.95,.1*(.35+E)*gl);
-    float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*(warm?vec3(.78,.7,.58):vec3(.86,.9,.96)),clamp(vg*(warm?.75:.45),0.,.6));
+    float vg=pow(length(vv)*1.25,2.2);col=mix(col,col*(warm?vec3(.78,.7,.58):vec3(.86,.9,.96)),clamp(vg*(warm?.75:TH==8?.3:.45),0.,.6));
     col=mix(col,vec3(dot(col,vec3(.33)))*.8,SL*.45);
   }else{
     col*=mix(.5,1.,smoothstep(orR*.9,orR*1.02,od));

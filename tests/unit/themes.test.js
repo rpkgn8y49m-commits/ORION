@@ -17,7 +17,19 @@ test("every theme has a unique shader id, a name, a description and a known ligh
 });
 
 test("removed themes are gone", () => {
-  for (const k of ["dawn", "luna", "singularity", "constellation", "interplanetary"]) assert.equal(THEMES[k], undefined, k);
+  for (const k of ["dawn", "luna", "singularity", "constellation", "interplanetary", "glass"]) assert.equal(THEMES[k], undefined, k);
+});
+
+test("shader ids are unique and never reuse a removed theme's id", () => {
+  const ids = Object.values(THEMES).map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(!ids.includes(2) && !ids.includes(7));
+});
+
+test("a saved Glass Studio choice moves to Clear Sky, not the dark default", () => {
+  const m = migrateThemeSettings({ theme: "glass", auto: { on: true, day: "glass" } });
+  assert.equal(m.theme, "clearsky");
+  assert.equal(m.auto.day, "clearsky");
 });
 
 test("daytime window 9:00 to 17:00 includes the start and excludes the end", () => {

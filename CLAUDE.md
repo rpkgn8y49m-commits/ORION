@@ -1,7 +1,7 @@
 # Orion
 
 Personal AI assistant with its own interface. It is not Jarvis-like and never butler-toned.
-Targets: browser, then desktop apps for Windows (GMKtec mini PC, the always-on hub; OS to confirm)
+Targets: browser, then desktop apps for Windows 11 (GMKtec M6 Ultra mini PC, the always-on hub)
 and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral.
 
 ## Status

@@ -97,22 +97,6 @@ vec4 skyS(vec2 u){
   col=mix(col,vec3(1.),ci*.22);
   return vec4(clamp(col,0.,1.),1.);
 }
-/* glass studio: daylight moving behind frosted glass */
-vec4 glaS(vec2 u){
-  float t=T*(.05+.06*E);
-  vec3 col=mix(vec3(.86,.9,.93),vec3(.975,.98,.99),smoothstep(-.6,.5,u.y));
-  vec2 d=normalize(vec2(.55,-1.));
-  float sh=pow(.5+.5*sin(dot(u,vec2(-d.y,d.x))*7.+t*.7+2.*fbm4(vec3(u*1.5,t*.2))),3.);
-  col+=vec3(1.,.99,.95)*sh*.12;
-  vec2 p=u*3.;float c=0.;
-  for(int i=0;i<3;i++){float fi=float(i);p+=vec2(sin(p.y*1.3+t+fi),cos(p.x*1.1-t*.8+fi*2.))*.45;c+=.5+.5*sin(p.x+p.y);}
-  c=pow(c/3.,4.);
-  col+=mix(vec3(.75,.92,.9),vec3(.8,.88,1.),.5+.5*sin(u.x*1.3+t*.3))*c*.2;
-  vec2 a=u-vec2(.6,-.2),b=u-vec2(-.7,.3);
-  col=mix(col,vec3(.76,.92,.89),.42*exp(-dot(a,a)*2.));
-  col=mix(col,vec3(.8,.87,.99),.42*exp(-dot(b,b)*2.));
-  return vec4(clamp(col,0.,1.),1.);
-}
 /* fresh paper: a slow watercolour wash, calmer in the middle */
 vec4 papS(vec2 u){
   float t=T*(.02+.02*E);
@@ -122,9 +106,9 @@ vec4 papS(vec2 u){
   float k=.55+.45*smoothstep(.2,.8,length(u));
   float ea=smoothstep(.48,.5,a)-smoothstep(.5,.56,a);
   col=mix(col,vec3(.76,.91,.86),smoothstep(.46,.62,a)*.6*k);
-  col=mix(col,vec3(.79,.87,.99),smoothstep(.48,.64,b)*.55*k);
+  col=mix(col,vec3(.82,.89,.99),smoothstep(.48,.64,b)*.5*k);
   col=mix(col,vec3(.99,.86,.79),smoothstep(.5,.66,c)*.5*k);
-  col*=1.-ea*.07*k;
+  col*=1.-ea*.045*k;
   return vec4(col,1.);
 }
 void main(){
@@ -136,7 +120,6 @@ void main(){
   else if(TH==1)c=aurS(u);
   else if(TH==3)c=ivoryS(u);
   else if(TH==6)c=skyS(u);
-  else if(TH==7)c=glaS(u);
   else if(TH==8)c=papS(u);
   gl_FragColor=vec4(sqrt(clamp(c.rgb/KS,0.,1.)),c.a);
 }

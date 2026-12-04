@@ -53,6 +53,9 @@ body.gal #hero,body.gal .glass,body.gal #desc{display:none}
 .tile .cap{position:absolute;left:14px;bottom:10px;right:14px;z-index:1;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 .tile .cap b{display:block;font-weight:600}
 .tile .cap small{color:#d8d4cb;font-size:12px}
+/* bright tiles: dark ink on a pale fade, so captions stay readable */
+.tile.lt{color:#0e1828}.tile.lt::after{background:linear-gradient(180deg,transparent,rgba(255,255,255,.78))}
+.tile.lt .cap{text-shadow:none}.tile.lt .cap small{color:#3a4658}.tile.lt .tag{background:rgba(20,45,90,.1)}
 .tile svg{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:12%;width:auto;aspect-ratio:4.2;z-index:1}
 @media(max-width:760px){
   .top{padding:12px 12px}.top .lbl{display:none}
@@ -151,7 +154,7 @@ function use(P,t){gl.useProgram(P.p);gl.enableVertexAttribArray(P.a);gl.vertexAt
 /* ---------- UI ---------- */
 $("themes").innerHTML=TH.map((t,i)=>`<button class="btn" data-i="${i}"><span class="sw" style="background:${t.sw}"></span>${t.n}</button>`).join("");
 $("states").insertAdjacentHTML("beforeend",Object.entries(ST).map(([k,s])=>`<button class="btn" data-s="${k}"><span class="sd" style="background:rgb(${s.c})"></span>${s.n}</button>`).join(""));
-$("grid").innerHTML=TH.map((t,i)=>`<button class="tile" data-i="${i}" aria-label="Open ${t.n}"><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wm)}</svg><span class="cap"><b>${t.n}${t.mock?' <span class="tag">Mockup</span>':""}</b><small>${t.d}</small></span></button>`).join("");
+$("grid").innerHTML=TH.map((t,i)=>`<button class="tile${t.light?" lt":""}" data-i="${i}" aria-label="Open ${t.n}"><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wm)}</svg><span class="cap"><b>${t.n}${t.mock?' <span class="tag">Mockup</span>':""}</b><small>${t.d}</small></span></button>`).join("");
 const tiles=[...document.querySelectorAll(".tile")];
 function sync(){
   document.querySelectorAll("#themes .btn").forEach(b=>b.classList.toggle("on",+b.dataset.i===th&&!gal));
