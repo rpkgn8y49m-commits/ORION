@@ -11,6 +11,7 @@ import { createPreviewBackend } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
+import { stage, parallax, clockMarks, sparkFlow } from "./ui/motion.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -25,7 +26,7 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN, 
 
 export function startLegacyApp(config){
 const $=id=>document.getElementById(id);
-const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",ownVoice:true,layout:"minimal",speakRing:"blend",
+const DEF={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",clockTicks:true,uiSounds:true,ownVoice:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 let P=structuredClone(DEF),msgs=[];
@@ -76,6 +77,16 @@ const VO={
   analog(f,t,o){const g=bus(t,o.dur,o.v,.004,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=6;l.frequency.setValueAtTime(5000,t);l.frequency.exponentialRampToValueAtTime(400,t+o.dur*.6);l.connect(g);osc("sawtooth",f,t,o.dur,l,-6);osc("sawtooth",f,t,o.dur,l,7)},
   blip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),s=osc("sine",f,t,o.dur,g);s.frequency.setValueAtTime(f*1.02,t);s.frequency.exponentialRampToValueAtTime(f,t+.04)}
 };
+/* Interface sounds: a soft settle as the ring locks into a new state, a faint rising air while Orion starts
+ * thinking, a tiny tick as a briefing card comes forward. Quiet under the chimes; Settings → Sounds turns them off. */
+function uiSound(kind){if(!P.uiSounds||P.sound==="off"||reduce.matches)return;const a=AC;if(!a||a.state!=="running")return;const t0=a.currentTime+.02;
+  const thock=(at,f,v)=>{const g=bus(at,.32,v,.004,0,.12),o=osc("sine",f,at,.32,g);o.frequency.setValueAtTime(f*1.6,at);o.frequency.exponentialRampToValueAtTime(f,at+.07)};
+  const air=(at,f0,f1,dur,v)=>{const n=a.createBufferSource(),bp=a.createBiquadFilter();n.buffer=NOISE;n.loop=true;bp.type="bandpass";bp.Q.value=4;bp.frequency.setValueAtTime(f0,at);bp.frequency.exponentialRampToValueAtTime(f1,at+dur);
+    n.connect(bp);bp.connect(bus(at,dur,v,dur*.45,0,.3));n.start(at);n.stop(at+dur+.05)};
+  if(kind==="thinking"){air(t0,500,2400,.55,.05);thock(t0+.18,92,.16)}
+  else if(kind==="speaking"||kind==="confirm"){thock(t0+.16,110,.14)}
+  else if(kind==="listening"){thock(t0+.1,130,.08)}
+  else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
 const EV={wake:[0,4,7,11,14],listen:[12,19],done:[7,12,16],confirm:[0,5,9],error:[6,1],sleep:[14,11,7,4,0]};
 const SOUNDS={
   chimes:{n:"Soft chimes",d:"Bell tones with a long soft tail",v:"bell",base:784,gap:.12,dur:1.8,vol:.11,rev:.35},
@@ -136,7 +147,8 @@ function renderState(){const s=S,k=stateColour(s);$("status").textContent=status
   g.setAttribute("aria-label",stopping?"Stop":"Send")}
 /* Ask for a state; the machine decides. Always redraws, so it also refreshes the current state. */
 function setState(s){if(!M.go(s))renderState()}
-M.on(({from,to,reason})=>{S=to;
+let stg={at:-9,to:"idle"};
+M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)uiSound(to);
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
   if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
@@ -232,18 +244,27 @@ function orb(o,R,t,small,cf){
     ORI.forEach(([u,v],i)=>{x.fillStyle=rgba([235,238,255],(.25+.2*Math.sin(t*1.3+i))*B);x.beginPath();x.arc(ox+u*s*1.2,oy+v*s,i>2&&i<6?1.8:1.4,0,6.283);x.fill()})}
     if(WM[wmKey()].streak&&!LT&&S!=="sleeping"){const lg=x.createLinearGradient(0,0,o.W,0);lg.addColorStop(0,rgba(c,0));lg.addColorStop(.5,`rgba(255,255,255,${.7*B*cur.gm})`);lg.addColorStop(1,rgba(c,0));x.fillStyle=lg;x.fillRect(o.W*.08,cy-1,o.W*.84,2);x.globalAlpha=.35*B;x.fillRect(0,cy-5,o.W,10);x.globalAlpha=1}
   }
-  const br=1+.012*Math.sin(t*1.3)+a*.03;
+  const sg=small||reduce.matches?stage(99):stage(performance.now()/1000-stg.at),pl=small||reduce.matches?parallax(0,0,R):parallax(mouse.x,-mouse.y,R);
+  const br=(1+.012*Math.sin(t*1.3)+a*.03)*sg.ring;
   x.save();x.translate(cx,cy);x.scale(br,br);
-  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B));glow.addColorStop(1,rgba(c,0));
-  x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);
+  x.save();x.translate(pl.glow[0],pl.glow[1]);
+  const glow=x.createRadialGradient(0,0,R*.5,0,0,R*1.9);glow.addColorStop(0,rgba(c,.16*g*B*sg.glow));glow.addColorStop(1,rgba(c,0));
+  x.fillStyle=glow;x.fillRect(-R*2,-R*2,R*4,R*4);x.restore();
   x.globalCompositeOperation=LC;
-  if(!small&&P.hud){const ha=.32*B*cur.gm,tr=R*1.42,rot=t*.03;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
+  if(!small&&P.hud){x.save();x.translate(pl.ticks[0],pl.ticks[1]);const ha=.32*B*cur.gm*sg.tickAlpha,tr=R*1.42*sg.tickScale,rot=(P.clockTicks?-1.5708:t*.03)+sg.tickTurn;x.strokeStyle=rgba(c,ha);x.lineWidth=1;x.beginPath();
     for(let i=0;i<120;i++){const an=rot+i/120*6.283,l=i%30===0?R*.09:i%10===0?R*.05:R*.025;x.moveTo(Math.cos(an)*tr,Math.sin(an)*tr);x.lineTo(Math.cos(an)*(tr+l),Math.sin(an)*(tr+l))}x.stroke();
+    /* clock: the hour and the minute picked out on the ticks, quietly */
+    if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+1.5708+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
+      x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
     const ar=R*1.62,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
-    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()})}
+    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
   const n=Math.floor((small?70:P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
-  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,r=R*(1.3+p.o*(.07+a*.08+wk*.05)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
-    x.fillStyle=rgba(c,.55*tw);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
+  /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
+  const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
+  x.save();x.translate(pl.sparks[0],pl.sparks[1]);
+  for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,fl=sparkFlow(t,p,inF,outF),r=R*(1.3+p.o*(.07+a*.08+wk*.05)+fl.dr+sg.burst*(.4+p.o*.3)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
+    x.fillStyle=rgba(c,.55*tw*fl.al);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
+  x.restore();
   if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke();
     /* listening: a small mic in the middle of the O, so you can always see it is hearing you */
     const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.listen)*(.75+.15*Math.sin(t*2.6));x.strokeStyle=LT?rgba(c,1):"#fff";
@@ -273,10 +294,12 @@ function orb(o,R,t,small,cf){
   if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;
   if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
   x.globalCompositeOperation=LC;
-  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm);
+  x.save();x.translate(pl.inner[0],pl.inner[1]);
+  x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm*sg.innerAlpha);
   if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
-  x.beginPath();x.arc(0,0,R*.8,0,6.283);x.stroke();x.setLineDash([]);
-  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68,0,6.283);x.stroke();x.setLineDash([])}
+  x.beginPath();x.arc(0,0,R*.8*sg.inner,0,6.283);x.stroke();x.setLineDash([]);
+  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think*sg.innerAlpha);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68*sg.inner,0,6.283);x.stroke();x.setLineDash([])}
+  x.restore();
   if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
     x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
@@ -381,6 +404,7 @@ const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 /* ---------- briefing ---------- */
 function panels(o){panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o)}
 $("brief").onclick=()=>panels(!panelsOpen);
+document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(innerWidth>=1240)uiSound("card")}));
 
 /* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];

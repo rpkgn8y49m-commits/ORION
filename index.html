@@ -151,6 +151,9 @@
         <div class="row"><div class="tx"><div>Backdrop strength</div></div><input type="range" id="bgs" min="0" max="1" step=".05" aria-label="Backdrop strength"><span class="val" id="bgsv"></span></div>
         <div class="row"><div class="tx"><div>Living motion</div><small>Let the backdrop move. Turn off to save battery</small></div><button class="sw" role="switch" data-p="drift" aria-label="Living motion"></button></div>
       </div></div>
+      <div class="grp"><h2>Around the O</h2><div class="card">
+        <div class="row"><div class="tx"><div>Clock ticks</div><small>The ticks around the O show the time: the hour and the minute picked out quietly. Off, they slowly turn</small></div><button class="sw" role="switch" data-p="clockTicks" aria-label="Clock ticks"></button></div>
+      </div></div>
       <div class="grp"><h2>Inside the O</h2><div class="card">
         <div class="seg" id="inside"><button data-in="glow">Glow</button><button data-in="clear">Clear</button><button data-in="lens">Glass</button><button data-in="shadow">Shadow</button><button data-in="react">Thinking</button></div>
         <p class="bd" id="indesc"></p>
@@ -174,6 +177,7 @@
       <div class="grp"><h2>Sounds</h2><div class="card">
         <div class="opts" id="sdopts"></div>
         <div class="evs" id="evs"></div>
+        <div class="row"><div class="tx"><div>Interface sounds</div><small>Quiet, physical sounds as the O changes and a card comes forward</small></div><button class="sw" role="switch" data-p="uiSounds" aria-label="Interface sounds"></button></div>
         <div class="row"><div class="tx"><div>Volume</div></div><input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume"><span class="val" id="volv"></span></div>
       </div></div>
       </div>

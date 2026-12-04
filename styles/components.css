@@ -280,3 +280,10 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .lprev canvas{position:absolute;inset:0;width:100%;height:100%}
 .lprev span{position:absolute;left:12px;bottom:10px;font-size:12px;color:rgba(255,255,255,.75);background:rgba(0,0,0,.35);padding:3px 8px;border-radius:999px}
 @media(prefers-reduced-motion:reduce){.spane.on{animation:none}}
+
+/* one visual language: whatever is chosen, in focus or brought forward is edged and lit in the state colour */
+.snav button.on{border-color:rgba(var(--st),.45);box-shadow:0 0 0 1px rgba(var(--st),.12),0 0 22px rgba(var(--st),.1)}
+.seg button.on{box-shadow:inset 0 0 0 1px rgba(var(--st),.45),0 0 16px rgba(var(--st),.12)}
+.panels.open .col .pn:hover,.panels.open .col .pn:focus-visible{border-color:rgba(var(--st),.55);box-shadow:0 24px 56px rgba(0,0,0,.55),0 0 28px rgba(var(--st),.16)}
+.pcard{border-color:rgba(var(--st),.35)}
+.sw[aria-checked="true"]{box-shadow:0 0 14px rgba(var(--st),.25)}
