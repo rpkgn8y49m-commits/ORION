@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# sign-ins kept by the Orion server (the Outlook connection)
+.orion-*
 
 # dependencies and output
 node_modules/

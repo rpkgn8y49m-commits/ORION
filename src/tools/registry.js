@@ -4,7 +4,8 @@
  *   name, description,
  *   input: { type: "object", properties: { key: { type: "string"|"number"|"boolean" } }, required: [] },
  *   needsApproval: true for anything that sends, buys, books, posts or deletes,
- *   summary(input) → the question shown when asking for approval,
+ *   prepare(input, ctx) → { input } with details filled in (an email address, say) before asking, or { error },
+ *   summary(input) → the question shown when asking for approval (after prepare),
  *   label: what the working step says while it runs (omit for instant, silent tools),
  *   followUp: false when the model has nothing to add after it runs (default true),
  *   run(input, ctx) → data (or throws)
@@ -43,6 +44,12 @@ export function createToolRegistry({ config }) {
     if (!tool) return { ok: false, error: "unknown-tool" };
     const bad = validateInput(tool.input, input);
     if (bad) return { ok: false, error: "invalid-input", message: bad };
+    if (tool.prepare) {
+      let p;
+      try { p = await tool.prepare(input, ctx); } catch (e) { return { ok: false, error: "failed", message: e?.message || String(e) }; }
+      if (p?.error) return { ok: false, error: p.error, ...(p.message ? { message: p.message } : {}) };
+      if (p?.input) input = p.input;
+    }
     if (tool.needsApproval) {
       if (!ctx.requestApproval) return { ok: false, error: "no-approval" };
       const yes = await ctx.requestApproval(tool.summary(input));

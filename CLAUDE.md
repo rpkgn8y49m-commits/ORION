@@ -82,6 +82,17 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   in a second set (#mailp; one set at a time; Escape or the briefing button closes it). Tapping a card
   reads it. "Read Jordan's" brings that card round and marks it. Until Outlook (Microsoft sign-in) and
   the Mac's Messages are connected the source is a sample inbox, each card marked Sample.
+- Outlook (scripts/outlook-proxy.mjs server side, connectors/outlook.js page side): Microsoft's device
+  code sign-in (Settings → Privacy → Connections → Connect shows a code for microsoft.com/link), on the
+  consumers authority with offline_access User.Read Mail.Read Mail.Send. Needs ORION_MS_CLIENT_ID in .env
+  (an app registered at entra.microsoft.com for personal accounts, public client flows on; not a
+  secret). The sign-in lives in .orion-outlook.json beside .env (mode 600, git-ignored; serve.mjs serves
+  no hidden files); the page never sees a token. Once connected, check_email/read_email use the real
+  inbox (on every brain; on Local nothing goes to Claude). send_message has a prepare step (registry: prepare runs before the
+  approval question): ui.prepareSend finds the real address from past mail (or the email being
+  answered, reply_to), so the question reads "Send to Jordan Hale (jordan@…)" or "Reply to …"; no
+  address found means it stops before asking. ui.sendMail sends only after Approve. Texts stay preview.
+  tests/unit/outlook.test.js runs it all against a stand-in Microsoft.
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.
@@ -211,8 +222,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   the one you name), straight from Microsoft or the Mac's Messages, through the Orion server.
   Nothing is copied, stored or remembered: the cards and anything read aloud disappear when the
   conversation is cleared. With Hybrid or Cloud, what Orion reads for a request is part of that
-  conversation and goes to Claude like the rest of it; never on Local, where Orion says reading
-  mail needs Claude for now. Replies are drafted on screen and sent only after your OK, every
+  conversation and goes to Claude like the rest of it. On Local (a private mode) Orion reads it
+  too, but it stays between Microsoft, the Orion server and the browser: nothing goes to Claude. Replies are drafted on screen and sent only after your OK, every
   time; Orion never deletes, forwards or marks anything without being asked. The Microsoft
   sign-in token lives in a file beside .env (git-ignored), never in the browser. WhatsApp is not
   connected: it has no official access for personal accounts.

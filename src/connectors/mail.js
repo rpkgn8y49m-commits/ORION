@@ -47,7 +47,7 @@ export function findItem(items, { id, from, which, about } = {}) {
 }
 
 /* What a model is told about one item in a list (no body until it is opened). */
-export const brief = ({ id, from, org, at, important, kind, subject, topic, gist, body }) => ({ id, from, ...(org ? { org } : {}), at, ...(important ? { important } : {}), ...(kind ? { kind } : {}),
+export const brief = ({ id, from, address, org, at, important, kind, subject, topic, gist, body }) => ({ id, from, ...(address ? { address } : {}), ...(org ? { org } : {}), at, ...(important ? { important } : {}), ...(kind ? { kind } : {}),
   ...(subject ? { subject, gist } : { text: body }), ...(topic ? { topic } : {}) });
 
 /* The sample source: email or texts, optionally only from someone or only the important ones. */

@@ -73,6 +73,10 @@ export const SCHEMA = [
   { path: "weather.endpoint", env: "ORION_PUBLIC_WEATHER_ENDPOINT", type: "string", default: "/api/weather", doc: "Orion server route for the forecast and the town search" },
   { path: "weather.refreshMin", env: "ORION_PUBLIC_WEATHER_REFRESH_MIN", type: "int", min: 5, default: 30, doc: "Fetch the forecast again after this many minutes" },
 
+  // ---- Outlook (Hotmail, Outlook.com): email through Microsoft Graph, via the Orion server ----
+  { path: "outlook.endpoint", env: "ORION_PUBLIC_OUTLOOK_ENDPOINT", type: "string", default: "/api/outlook", doc: "Orion server route for your Outlook email" },
+  { path: "outlook.listSize", env: "ORION_PUBLIC_OUTLOOK_LIST_SIZE", type: "int", min: 1, max: 25, default: 6, doc: "How many of the newest emails Orion looks at when you ask" },
+
   // ---- tools ----
   { path: "tools.timeoutMs", env: "ORION_PUBLIC_TOOL_TIMEOUT_MS", type: "int", min: 500, default: 20000, doc: "Give up on one tool call after this long" },
 
@@ -92,6 +96,10 @@ export const SCHEMA = [
   { path: "weather.forecastUrl", env: "ORION_WEATHER_FORECAST_URL", type: "string", default: "https://api.open-meteo.com/v1/forecast", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
   { path: "weather.geocodeUrl", env: "ORION_WEATHER_GEOCODE_URL", type: "string", default: "https://geocoding-api.open-meteo.com/v1/search", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
   { path: "weather.cacheMin", env: "ORION_WEATHER_CACHE_MIN", type: "int", min: 0, default: 10, server: true, doc: "Reuse a forecast for this many minutes before asking Open-Meteo again" },
+  { path: "outlook.clientId", env: "ORION_MS_CLIENT_ID", type: "string", default: "", server: true, doc: "The Application (client) ID of the app you registered for Orion at entra.microsoft.com. Not a secret; with it, Settings → Privacy offers Connect Outlook" },
+  { path: "outlook.authority", env: "ORION_MS_AUTHORITY", type: "string", default: "https://login.microsoftonline.com/consumers", server: true, doc: "Leave as it is for Hotmail and Outlook.com. Tests point this at a stand-in" },
+  { path: "outlook.graphUrl", env: "ORION_MS_GRAPH_URL", type: "string", default: "https://graph.microsoft.com/v1.0", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
+  { path: "outlook.tokenFile", env: "ORION_OUTLOOK_TOKEN_FILE", type: "string", default: ".orion-outlook.json", server: true, doc: "Where the Outlook sign-in is kept, beside .env (git-ignored, never served)" },
   { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },
   { path: "secrets.elevenlabsApiKey", env: "ELEVENLABS_API_KEY", type: "string", default: "", secret: true, doc: "Your ElevenLabs API key. With ORION_ELEVENLABS_VOICE_ID it makes Orion speak in your voice" },
   { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Your Claude Console API key. Setting it switches Orion to Claude. Leave empty to stay on the free preview" },

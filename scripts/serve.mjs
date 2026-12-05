@@ -5,7 +5,8 @@
  * cloud brain route (config ai.endpoints.cloud). Server-only and secret values are read here and
  * never sent to the browser. With ANTHROPIC_API_KEY set and no ORION_PUBLIC_AI_BACKEND, the page
  * is told to use the cloud brain; with ELEVENLABS_API_KEY and ORION_ELEVENLABS_VOICE_ID set, your voice
- * (scripts/voice-proxy.mjs). The weather route (scripts/weather-proxy.mjs) needs no key.
+ * (scripts/voice-proxy.mjs). The weather route (scripts/weather-proxy.mjs) needs no key. Outlook email
+ * (scripts/outlook-proxy.mjs) needs ORION_MS_CLIENT_ID and your sign-in.
  *
  *   node scripts/serve.mjs          start on the configured host and port
  *   import { start } from it        used by the smoke tests (port 0 = any free port)
@@ -51,7 +52,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   const publicOverrides = overridesFromEnv(env, { scope: "public" }); // never includes server-only or secret entries
   if (server.secrets.anthropicApiKey && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "cloud";
   if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
-  let ai = null, voice = null, weather = null; // the cloud brain, voice and weather handlers, loaded on first use
+  let ai = null, voice = null, weather = null, outlook = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
   const loadVoice = async () => (await import("./voice-proxy.mjs")).createVoiceHandler({ config: server });
   const loadAI = async () => {
     try {
@@ -73,10 +74,11 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       }
       if (rel === server.ai.endpoints.cloud) return (ai ??= await loadAI())(req, res);
       if (rel === server.voice.endpoint) return (voice ??= await loadVoice())(req, res);
+      if (rel === server.outlook.endpoint) return (outlook ??= (await import("./outlook-proxy.mjs")).createOutlookHandler({ config: server, root }))(req, res);
       if (rel === server.weather.endpoint) return (weather ??= (await import("./weather-proxy.mjs")).createWeatherHandler({ config: server }))(req, res);
       if (rel.endsWith("/")) rel += "index.html";
       const file = normalize(join(root, rel));
-      const blocked = !file.startsWith(root + sep) || /(^|[\\/])\.(env|git)/.test(file.slice(root.length));
+      const blocked = !file.startsWith(root + sep) || /(^|[\\/])\./.test(file.slice(root.length)); // no hidden files: .env, .git, the Outlook sign-in
       if (blocked) { res.writeHead(403); return res.end("Forbidden"); }
       if (!(await stat(file).catch(() => null))?.isFile()) { res.writeHead(404); return res.end("Not found"); }
       res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream", "cache-control": "no-store" });

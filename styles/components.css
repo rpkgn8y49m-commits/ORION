@@ -232,6 +232,8 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .stage,.convo,.dock{position:relative;z-index:1}
 .panels{position:relative;z-index:1}
 .evs{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
+.olcode #olc{font:600 22px/1 ui-monospace,Menlo,monospace;letter-spacing:.14em;margin-left:10px;color:rgb(var(--mt));user-select:all}
+.olcode a{color:inherit}
 .devlink{display:block;margin:8px auto 0;background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;min-height:44px}
 #dev{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,12,17,.97);border-top:1px solid var(--line);padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .25s;max-height:60%;overflow:auto}
 #dev.open{transform:none}

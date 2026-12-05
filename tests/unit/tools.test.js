@@ -55,6 +55,18 @@ test("approval: asked before running; declined or abandoned means it never runs"
   assert.deepEqual(asked, ["Buy tea?", "Buy tea?", "Buy tea?", "Buying"]);
 });
 
+test("prepare fills in details before asking, and can stop a tool before it asks", async () => {
+  const r = reg();
+  const asked = [];
+  r.register({ name: "mail", description: "Mail", needsApproval: true, summary: (i) => `To ${i.to} (${i.address})?`,
+    input: { type: "object", properties: { to: { type: "string" }, address: { type: "string" } } },
+    prepare: async (i) => (i.to === "nobody" ? { error: "no-address", message: "No address" } : { input: { ...i, address: "a@b.c" } }), run: (i) => i.address });
+  const ctx = { requestApproval: async (s) => { asked.push(s); return true; } };
+  assert.deepEqual(await r.run("mail", { to: "Jo" }, ctx), { ok: true, data: "a@b.c" });
+  assert.deepEqual(await r.run("mail", { to: "nobody" }, ctx), { ok: false, error: "no-address", message: "No address" });
+  assert.deepEqual(asked, ["To Jo (a@b.c)?"]);
+});
+
 test("the default tools: send_message needs approval and sends nothing in the preview", async () => {
   const r = createDefaultTools({ config: DEFAULTS });
   const list = r.list();

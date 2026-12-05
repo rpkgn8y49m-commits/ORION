@@ -29,7 +29,8 @@ import { createSounds, SOUNDS } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
 import { $, esc } from "./ui/dom.js";
 import { createWeather, hereNow, roundPlace, hasPlace } from "./platform/weather.js";
-import { createSampleSource, brief } from "./connectors/mail.js";
+import { createSampleSource, brief, findItem } from "./connectors/mail.js";
+import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
@@ -225,10 +226,10 @@ addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
 function panels(o){if(o)closeSet();panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
-const MAIL=createSampleSource();let setOpen=null,setOrbit=null,setList=[];
+const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
-  (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(MAIL.sample?`<small class="smp">Sample</small>`:"")+`</article>`;
-function showSet(kind,items){if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+  (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
+function showSet(kind,items,sample=true){setSample=sample;if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
   box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;
@@ -239,10 +240,32 @@ function focusSet(id){const i=setList.findIndex(m=>m.id===id);if(i<0)return;$("m
   if(setOrbit?.on)setOrbit.focus(i);else $("mailp").querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
 $("mailp").onclick=e=>{const c=e.target.closest(".pn");if(!c||!setOpen)return;const m=setList.find(x=>x.id===c.dataset.id);if(m)core.send(`Read ${setOpen==="mail"?"the email":"the message"} from ${m.from}`)};
 /* for the email and message tools: show the cards, or open one */
-function mailbox(kind,action,q={}){
-  if(action==="list"){const items=MAIL.list(kind,q);if(items.length)showSet(kind,items);return{available:true,sample:MAIL.sample,count:items.length,items:items.map(brief)}}
-  let m=MAIL.open(kind,q);if(!m&&setOpen===kind)m=setList[0]||null;if(!m)return{available:true,sample:MAIL.sample,found:false};
-  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);return{available:true,sample:MAIL.sample,found:true,...brief(m),body:m.body}}
+async function mailbox(kind,action,q={}){
+  const live=kind==="mail"&&OL.connected;
+  if(live){
+    if(action==="list"){const r=await OL.list(q);if(!r.ok)return{available:false,reason:r.reason};const items=r.data.items;if(items.length)showSet(kind,items,false);return{available:true,sample:false,count:items.length,items:items.map(brief)}}
+    let hit=setOpen===kind&&!setSample?findItem(setList,q):null;
+    if(!hit){const r=await OL.list(q.from?{from:q.from}:{});if(!r.ok)return{available:false,reason:r.reason};hit=findItem(r.data.items,q)||(q.from&&r.data.items[0])||(!q.id&&!q.about&&setOpen===kind&&setList[0])||null;
+      if(hit&&!(setOpen===kind&&!setSample&&setList.some(m=>m.id===hit.id)))showSet(kind,r.data.items,false)}
+    if(!hit)return{available:true,sample:false,found:false};
+    const o=await OL.open(hit.id);if(!o.ok)return{available:false,reason:o.reason};const m=o.data.item;focusSet(m.id);return{available:true,sample:false,found:true,...brief(m),body:m.body}}
+  if(action==="list"){const items=MAIL.list(kind,q);if(items.length)showSet(kind,items);return{available:true,sample:true,count:items.length,items:items.map(brief)}}
+  let m=MAIL.open(kind,q);if(!m&&setOpen===kind)m=setList[0]||null;if(!m)return{available:true,sample:true,found:false};
+  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);return{available:true,sample:true,found:true,...brief(m),body:m.body}}
+/* for send_message: before asking, find the real address (or the email being answered), so the question shows exactly where it goes */
+async function prepareSend(i){
+  if(i.via==="text"||!OL.connected)return{input:i};
+  if(i.reply_to){let m=setList.find(x=>x.id===i.reply_to);if(!m){const o=await OL.open(i.reply_to);if(!o.ok)return{error:"not-found",message:"I couldn't find the email to reply to"};m=o.data.item}
+    const{address,...rest}=i;return{input:{...rest,to:m.from||i.to||"",...(m.address?{address:m.address}:{})}}}
+  if(!i.to)return{error:"no-recipient",message:"Who should it go to?"};
+  const r=await OL.resolve(i.to);if(!r.ok)return{error:r.reason==="not-connected"?"not-connected":"failed",message:"Couldn't look up the address"};
+  if(!r.data.address)return{error:"no-address",message:`No email address found for ${i.to}. Say the address, or reply to one of their emails`};
+  return{input:{...i,to:r.data.name||i.to,address:r.data.address}}}
+/* for send_message, after your OK: really send, through Outlook */
+async function sendMail(i){
+  if(i.via==="text"||!OL.connected)return{sent:false,preview:true};
+  const r=i.reply_to?await OL.reply({id:i.reply_to,text:i.text}):i.address?await OL.send({to:i.address,subject:i.subject,text:i.text}):{ok:false,reason:"no-address"};
+  return r.ok?{sent:true,to:i.to,...(i.reply_to?{reply:true}:{})}:{sent:false,reason:r.reason}}
 $("brief").onclick=()=>{if(setOpen)return closeSet();panels(!panelsOpen)};
 document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(innerWidth>=1240)uiSound("card")}));
 
@@ -253,10 +276,10 @@ const isSample=m=>SAMPLE.some(x=>x.w===m.w&&x.t===m.t);
 msgs=[];
 try{const m=JSON.parse(localStorage.getItem(config.storage.historyKey)||"null");if(P.hist&&Array.isArray(m)&&m.length)msgs=m.filter(x=>x.w!=="steps"&&!isSample(x))}catch(e){}
 document.body.classList.toggle("preview",config.ai.backend==="preview");
-const NOTE=config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies, briefing cards and actions are samples."
-  :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards and actions are still samples.`;
+const NOTE=()=>(config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies and briefing cards are samples."
+  :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards are still samples.`)+(OL.connected?" Email is your real Outlook: nothing is sent until you press Approve.":" Actions are samples.");
 function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me"),lastOr=msgs.map(m=>m.w).lastIndexOf("or");document.body.classList.toggle("has-convo",msgs.length>0);
-  $("convo").innerHTML=`<p class="note">${esc(NOTE)}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
+  $("convo").innerHTML=`<p class="note">${esc(NOTE())}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
   if(m.w==="me")return (m.f&&m.f.length?`<div class="mfs${o}">${m.f.map(fileChip).join("")}</div>`:"")+(m.t?`<div class="msg me${o}">${esc(m.t)}</div>`:"");
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
@@ -306,6 +329,8 @@ const ui={
   showBriefing(){panels(true)},
   weather:place=>weatherFor(place),
   mailbox:(kind,action,q)=>mailbox(kind,action,q),
+  prepareSend:i=>prepareSend(i),
+  sendMail:i=>sendMail(i),
   setBusy(b){busy=b;renderState()},
   wake(){wakeUp(true)},
 };
@@ -455,6 +480,23 @@ async function weatherFor(place){let p=P.wx;
   if(p===P.wx)paintForecast(r.data);const{temp,cond,wind,low,high,rainIn,line,next}=r.data;
   return{available:true,place:p.name==="Your location"?"where you are":p.name,temp,cond,wind,low,high,rainIn,line,next}}
 refreshWeather();setInterval(()=>refreshWeather(),config.weather.refreshMin*60000);
+/* ---------- Outlook: Settings → Privacy → Connections (connectors/outlook.js; the sign-in stays on the Orion server) ---------- */
+const OL_NOTE={"no-server":"Needs the Orion server on your Mac (npm run dev)","not-configured":"Not set up yet: add ORION_MS_CLIENT_ID to .env, then restart Orion",
+  "app-setup":"Microsoft turned the app down. Check the app registration (personal accounts, public client flows on)",declined:"Sign-in was turned down. Try again when you're ready",
+  expired:"The code ran out. Press Connect for a new one",busy:"Microsoft is busy. Try again in a little while",default:"Couldn't reach Microsoft. Try again in a little while"};
+let olTimer=null;
+function olUI(st,msg){const b=$("olbtn"),code=$("olcode");clearTimeout(olTimer);
+  const p=st.pending&&!st.pending.failed?st.pending:null;code.hidden=!p;if(p){$("olc").textContent=p.code;$("olurl").textContent=p.url.replace(/^https?:\/\//,"");$("olurl").href=p.url;olTimer=setTimeout(olCheck,3000)}
+  b.hidden=!st.configured;b.textContent=st.connected?"Disconnect":p?"Cancel":"Connect";b.classList.toggle("warn",!!st.connected);
+  $("olnote").textContent=msg||(st.connected?`Connected${st.account?` as ${st.account}`:""}. Orion reads your inbox when you ask, and sends only after you press Approve`
+    :p?"Waiting for you to sign in…":st.pending?.failed?OL_NOTE[st.pending.failed]:st.configured?"Read and answer your Hotmail. Nothing is sent without your OK":OL_NOTE[st.reason]||OL_NOTE["not-configured"])}
+async function olCheck(){const was=OL.connected,st=await OL.status();olUI(st);if(was!==OL.connected)render();if(st.connected&&!was&&setOpen==="mail")closeSet()}
+$("olbtn").onclick=async()=>{const st=OL.state,b=$("olbtn");b.disabled=true;
+  if(st.connected||(st.pending&&!st.pending.failed)){await OL.disconnect();if(setOpen==="mail")closeSet();await olCheck()}
+  else{olUI(st,"Asking Microsoft for a code…");const r=await OL.connect();if(!r.ok)olUI(st,OL_NOTE[r.reason]||OL_NOTE.default);else await olCheck()}
+  b.disabled=false};
+$("olcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("olc").textContent);$("olcopy").textContent="Copied"}catch{$("olcopy").textContent="Select it"}setTimeout(()=>$("olcopy").textContent="Copy code",1600)};
+olCheck();
 const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);

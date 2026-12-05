@@ -44,8 +44,8 @@ export function mailContext(messages = []) {
     const m = messages[i]; if (m.role !== "tool" || !MAIL_TOOLS.has(m.name)) continue;
     const d = m.content?.ok ? m.content.data : null; if (!d) continue;
     const kind = /message/.test(m.name) ? "texts" : "mail";
-    if (d.found) return { kind, from: d.from };
-    if (d.items?.length) return { kind, from: d.items[0].from, listed: true };
+    if (d.found) return { kind, from: d.from, ...(d.id ? { id: d.id } : {}) };
+    if (d.items?.length) return { kind, from: d.items[0].from, ...(d.items[0].id ? { id: d.items[0].id } : {}), listed: true };
   }
   return null;
 }
@@ -63,7 +63,14 @@ export function mailIntent(text, ctx) {
     const said = t.match(/\b(?:saying|that|with)\s+(.+)$/i)?.[1] || t.match(/\b(?:reply|respond)\b(?:\s+to\s+\w+)?[,:]?\s+(.+)$/i)?.[1];
     if (!said) return { say: `What would you like to say to ${first(ctx.from)}?` };
     const msg = cap(said.trim().replace(/^["“']|["”']$/g, "")) + (/[.!?]$/.test(said.trim()) ? "" : ".");
-    return { name: "send_message", input: { to: ctx.from, text: msg, via: ctx.kind === "texts" ? "text" : "email" } };
+    return { name: "send_message", input: { to: ctx.from, text: msg, via: ctx.kind === "texts" ? "text" : "email", ...(ctx.kind === "mail" && ctx.id ? { reply_to: ctx.id } : {}) } };
+  }
+  // "email Jordan saying I'll be late", "send an email to jo@example.com: running late", "text Mum that I'm on my way"
+  const send = t.match(/^\s*(?:please\s+)?(?:can you\s+)?(?:(e-?mail|text|message)|send (?:an? )?(e-?mail|text|message|note) to)\s+((?:[^\s@,:]+@[^\s@,:]+\.[^\s,:]+)|[a-z][\w-]*(?:\s+[A-Z][\w-]*)?)\s*(?:,|:|\s+(?:saying|to say|that))\s*(.+)$/i);
+  if (send && !NOT_NAMES.has(send[3].toLowerCase())) {
+    const how = (send[1] || send[2]).toLowerCase(), said = send[4].trim().replace(/^["“']|["”']$/g, "");
+    const msg = cap(said) + (/[.!?]$/.test(said) ? "" : ".");
+    return { name: "send_message", input: { to: send[3], text: msg, via: /text|message/.test(how) ? "text" : "email" } };
   }
   const which = low.match(/\b(first|second|third|last|top)\b/)?.[1];
   if (/\b(read|open)\b|what (?:does|did) .+ (?:say|want|write)/i.test(t) && (name || ctx || mail || texts || which)) {
@@ -83,6 +90,7 @@ export function mailIntent(text, ctx) {
 
 /* What the preview says once an email or message tool has run. */
 export function mailReply(tool, d) {
+  if (d?.reason === "not-connected") return "Outlook needs signing in again. It's in Settings, Privacy.";
   if (!d || d.available === false) return "I can't reach your email right now. Try me again in a minute.";
   const sample = d.sample ? " This is a sample inbox until Outlook is connected." : "";
   if (tool === "check_email") {
@@ -109,6 +117,16 @@ export function mailReply(tool, d) {
   if (d.kind === "newsletter") return `It's ${d.from}'s newsletter. The gist: ${d.body}`;
   if (tool === "read_message") return `${who(d)} says: ${d.body}${d.org ? "" : " Want to reply?"}`;
   return `${who(d)} writes: ${d.body}${d.org ? "" : " Want to reply?"}`;
+}
+
+/* What the preview says once send_message has run (or was turned down). */
+export function sentReply(res, to) {
+  const d = res?.ok ? res.data : null, name = to && !/@/.test(to) ? first(to) : to;
+  if (d?.sent) return `Sent${name ? `. ${d.reply ? "Your reply is" : "It's"} on its way to ${name}` : ""}.`;
+  if (d?.reason) return d.reason === "not-connected" ? "I couldn't send it: Outlook needs signing in again, in Settings → Privacy." : "I couldn't send it just now. Nothing went. Try again in a minute.";
+  if (res?.ok) return `Done${name ? `, that's on its way to ${name}` : ""}. This is a preview, so nothing was actually sent.`;
+  if (res && !["declined", "aborted"].includes(res.error) && res.message) return res.message.replace(/\.?$/, ".");
+  return "Okay, I won't.";
 }
 
 /* What the preview says about the weather it was given (real, from the Orion server). */
@@ -173,7 +191,7 @@ export function createPreviewBackend() {
         if (last.name === "send_message") {
           await pause(PAUSE.afterTool);
           const to = [...messages].reverse().find((m) => m.role === "assistant" && m.calls?.some((c) => c.id === last.id))?.calls.find((c) => c.id === last.id)?.input?.to;
-          yield { type: "text", text: last.content?.ok ? `Done${to ? `, that's on its way to ${first(to)}` : ""}. This is a preview, so nothing was actually sent.` : "Okay, I won't." };
+          yield { type: "text", text: sentReply(last.content, to) };
         }
         yield { type: "done" };
         return;
