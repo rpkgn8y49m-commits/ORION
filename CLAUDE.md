@@ -65,6 +65,15 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Launch: the ring draws on in 1.1 s with round ends, a clean flash where it starts and where it joins
   (no electric sparks: they looked cheap); the name inside the ring is 15% larger than before.
   The travelling light is the combined comet blade and polished bar with a long tail.
+  The ring starts straight above the first O of the name (wordmark.js FIRST_O) and draws round to meet itself.
+- Moons (orb.js moons()): three tiny rings replace the old dots, each at its own speed. Per state: drift round
+  the top at rest; gather at the top and swell with your words while listening; calmer while thinking
+  or working; pulse with the voice while speaking; hold still at the top for your OK; gather aside and dim asleep.
+- Mic in the O: stays on at least 1 s after listening starts, and 0.5 s after the last words arrive
+  (voice typing's interim results), so a quick "yes" does not blink it.
+- Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
+  slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
+  as before; they rejoin with a flash when done. The logo's ring is never split.
 - The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
   O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
   show once Orion has rested a moment (config.ui.clockAfterRestMs, so Keep listening's quick pass through
