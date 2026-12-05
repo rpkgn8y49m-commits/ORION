@@ -113,8 +113,8 @@ window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:li
 
 /* ---------- wordmark styles ---------- */
 const WM=WORDMARKS;
-const wmInner=(k,pv)=>wordmarkMarkup(k,{streak:pv});
-const mark=createWordmark([{el:$("wmb"),id:"wshB",hover:true,launch:true},{el:$("wms"),id:"wshS",hover:true}],{reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
+const wmInner=k=>wordmarkMarkup(k);
+const mark=createWordmark([{el:$("wmb"),id:"wshB",hover:true,launch:true},{el:$("wms"),id:"wshS",hover:true,ring:true}],{reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
 function applyWM(){mark.set(wmKey())}
 
 /* ---------- launch sound ---------- */

@@ -1,44 +1,57 @@
-/* The ORION wordmark: its styles, its markup, the launch animation and the hover reaction.
- * Drawing only. The gradients and masks it names (#wg*, #m*, #stk) are defined in index.html.
+/* The ORION wordmark, Frontier Blade: Tomorrow ExtraBold Italic with a slanted cut through both O's (the
+ * mask mB, leaning right like the light that travels round Orion's ring). In three colours: gold for dark
+ * themes, deep gold for Ivory, deep ink for the cool bright themes. The logo (top left) adds Orion's ring,
+ * passing behind the word through the middle of the first O and the N, with a thin gap round the letters.
+ * Drawing only. The gradients and the mask it names (#wg*, #mB) are defined in index.html.
  *
  * The plain markup is one <text>. For animation each letter becomes its own <text>, placed where
  * the browser drew it in the plain version (measured once per style, after the fonts load), so
  * the two look identical at rest. */
 
 export const WORDMARKS = {
-  A: { letter: "A", name: "Gold chrome", desc: "Gold chrome with sunset stripes", font: "Audiowide", fill: "G", mask: "S", skew: -10, streak: false },
-  D: { letter: "B", name: "Ice blade", desc: "Icy blade with one diagonal cut", font: "Russo One", fill: "I", mask: "L", skew: -14, streak: true },
-  F: { letter: "C", name: "Gold and ice", desc: "Gold on top, ice below, with the light streak", font: "Audiowide", fill: "F", mask: "S", skew: -10, streak: true },
-  G: { letter: "D", name: "Ice sunset", desc: "Icy blade with sunset stripes", font: "Russo One", fill: "I", mask: "S", skew: -14, streak: true },
-  L: { letter: "E", name: "Dark gold", desc: "Deep gold for light backdrops", font: "Audiowide", fill: "D", mask: "S", skew: -10, streak: false },
-  N: { letter: "F", name: "Deep ink", desc: "Deep navy for bright daylight backdrops", font: "Audiowide", fill: "N", mask: "S", skew: -10, streak: false },
+  B: { letter: "A", name: "Frontier gold", desc: "Gold, for dark themes", fill: "B" },
+  BD: { letter: "B", name: "Frontier deep gold", desc: "Deep gold for light backdrops", fill: "D" },
+  BN: { letter: "C", name: "Frontier ink", desc: "Deep navy for bright daylight backdrops", fill: "N" },
 };
-export const DEFAULT_WORDMARK = "G";
+export const DEFAULT_WORDMARK = "B";
+
+/* Every style shares the letter shapes: font, size, the cuts and the ring's place, in the wordmark's
+ * own units (420 x 100, baseline 82). The cuts and ring were measured from the font at this size. */
+const SHAPE = { font: "Tomorrow", weight: 800, italic: true, size: 100, mask: "B",
+  ring: { cx: 217, cy: 45, r: 152.5, width: 6.5, gap: 7 } };
+export const WORDMARK_FONT = `italic 800 100px "${SHAPE.font}"`;
 
 const WORD = "ORION";
-const style = (k) => WORDMARKS[k] || WORDMARKS[DEFAULT_WORDMARK];
-const centreX = (w) => 210 + 82 * Math.tan((-w.skew * Math.PI) / 180);
-const attrs = (w) => `y="82" font-family="${w.font},Inter,sans-serif" font-size="84"`;
-const streakRect = `<rect x="0" y="48" width="420" height="2.5" fill="url(#stk)"/>`;
+const style = (k) => ({ ...SHAPE, ...(WORDMARKS[k] || WORDMARKS[DEFAULT_WORDMARK]) });
+const attrs = (w) => `y="82" font-family="${w.font},Inter,sans-serif" font-size="${w.size}" font-weight="${w.weight}"${w.italic ? ' font-style="italic"' : ""}`;
 
-/* The wordmark as one piece of text (thumbnails, and until letters are measured). */
-export function wordmarkMarkup(key, { streak = false } = {}) {
+/* Orion's ring behind the word (the logo only): cut away round the letters (texts: the word's
+ * <text> markup, drawn again as a fat outline into the ring's mask), id keeps the mask unique. */
+function ringMarkup(w, texts, id) {
+  const r = w.ring;
+  const gap = texts.replace(/fill="[^"]*"/g, `fill="#000" stroke="#000" stroke-width="${r.gap}" stroke-linejoin="round"`);
+  return `<mask id="rg${id}" maskUnits="userSpaceOnUse" x="-100" y="-200" width="620" height="500"><rect x="-100" y="-200" width="620" height="500" fill="#fff"/>${gap}</mask>` +
+    `<circle class="wring" cx="${r.cx}" cy="${r.cy}" r="${r.r}" stroke-width="${r.width}" mask="url(#rg${id})"/>`;
+}
+
+const plainText = (w, fill) => `<text x="210" ${attrs(w)} text-anchor="middle" textLength="384" lengthAdjust="spacing" fill="${fill}">${WORD}</text>`;
+
+/* The wordmark as one piece of text (thumbnails, and until letters are measured). ring: draw the logo's ring. */
+export function wordmarkMarkup(key, { ring = false, id = "p" } = {}) {
   const w = style(key);
-  return (streak && w.streak ? streakRect : "") +
-    `<g mask="url(#m${w.mask})"><text x="${centreX(w).toFixed(1)}" ${attrs(w)} text-anchor="middle" textLength="384" ` +
-    `lengthAdjust="spacingAndGlyphs" fill="url(#wg${w.fill})" transform="skewX(${w.skew})">${WORD}</text></g>`;
+  return (ring ? ringMarkup(w, plainText(w, ""), id) : "") + `<g mask="url(#m${w.mask})">${plainText(w, `url(#wg${w.fill})`)}</g>`;
 }
 
 /* The wordmark as separate letters, each in a .wl group, with a highlight layer (.wsh) on top
  * whose gradient (id) follows the pointer. letters: [{ x, width }] from measureLetters. */
-export function letterMarkup(key, letters, id) {
+export function letterMarkup(key, letters, id, { ring = false } = {}) {
   const w = style(key);
-  const one = (fill, cls) => letters.map((l, i) =>
-    `<g class="${cls}" style="--i:${i}"><text x="${l.x.toFixed(2)}" ${attrs(w)} text-anchor="middle" textLength="${l.width.toFixed(2)}" ` +
-    `lengthAdjust="spacingAndGlyphs" fill="${fill}">${WORD[i]}</text></g>`).join("");
+  const texts = (fill) => letters.map((l, i) => `<text x="${l.x.toFixed(2)}" ${attrs(w)} text-anchor="middle" fill="${fill}">${WORD[i]}</text>`);
+  const one = (fill, cls) => texts(fill).map((t, i) => `<g class="${cls}" style="--i:${i}">${t}</g>`).join("");
   return `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="-200" cy="40" r="70">` +
     `<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
-    `<g mask="url(#m${w.mask})"><g transform="skewX(${w.skew})">${one(`url(#wg${w.fill})`, "wl")}<g class="wsh">${one(`url(#${id})`, "wl")}</g></g></g>`;
+    (ring ? ringMarkup(w, texts("").join(""), id) : "") +
+    `<g mask="url(#m${w.mask})">${one(`url(#wg${w.fill})`, "wl")}<g class="wsh">${one(`url(#${id})`, "wl")}</g></g>`;
 }
 
 /* Where the browser places each letter of the plain wordmark, in its own units. */
@@ -60,7 +73,7 @@ export function createWordmark(targets, { reduceMotion = () => false, now = () =
   let key = null, letters = null, sweep = null;
 
   const draw = () => targets.forEach((t) => {
-    t.el.innerHTML = letters ? letterMarkup(key, letters, t.id) : wordmarkMarkup(key);
+    t.el.innerHTML = letters ? letterMarkup(key, letters, t.id, { ring: !!t.ring }) : wordmarkMarkup(key, { ring: !!t.ring, id: t.id });
     t.el.classList.toggle("letters", !!letters);
   });
 
@@ -70,8 +83,7 @@ export function createWordmark(targets, { reduceMotion = () => false, now = () =
     letters = cache[k] || null;
     draw();
     if (letters || typeof document === "undefined") return;
-    const w = style(k);
-    const fonts = document.fonts?.load ? document.fonts.load(`84px "${w.font}"`).catch(() => {}) : Promise.resolve();
+    const fonts = document.fonts?.load ? document.fonts.load(WORDMARK_FONT, WORD).catch(() => {}) : Promise.resolve();
     fonts.then(() => {
       if (key !== k) return;
       const probe = targets[0].el;
@@ -131,7 +143,7 @@ export function createWordmark(targets, { reduceMotion = () => false, now = () =
       const m = el.getScreenCTM && el.getScreenCTM();
       if (!m) return;
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-      const sk = Math.tan((style(key).skew * Math.PI) / 180), x = p.x - sk * p.y; // undo the slant
+      const x = p.x;
       el.classList.add("hov");
       shine(x, p.y);
       if (!reduceMotion()) lift(x);

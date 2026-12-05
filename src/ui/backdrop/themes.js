@@ -8,20 +8,20 @@
  */
 export const THEMES = {
   nebular: { id: 0, name: "Nebular", desc: "The flagship: a living nebula with glowing dust and newborn stars",
-    wordmark: "G", soft: 0.6, range: 4, swatch: "linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)" },
+    wordmark: "B", soft: 0.6, range: 4, swatch: "linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)" },
   aurora: { id: 1, name: "Aurora", desc: "Folding curtains of violet, blue and green over a mountain lake",
-    wordmark: "G", soft: 1, range: 4, swatch: "linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)" },
+    wordmark: "B", soft: 1, range: 4, swatch: "linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)" },
   ivory: { id: 3, name: "Ivory Gold", desc: "Ivory and champagne satin with a sweep of polished gold",
-    wordmark: "L", soft: 0.6, range: 1, light: "warm", swatch: "linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)" },
+    wordmark: "BD", soft: 0.6, range: 1, light: "warm", swatch: "linear-gradient(135deg,#fffdf8,#efe6d4 60%,#d4a95a)" },
   midnight: { id: 4, name: "Midnight Glass", desc: "Muted slate, teal and champagne light behind fluted glass",
-    wordmark: "F", soft: 0, range: 1, swatch: "linear-gradient(135deg,#3a4270,#2a5058 50%,#6a5040)" },
+    wordmark: "B", soft: 0, range: 1, swatch: "linear-gradient(135deg,#3a4270,#2a5058 50%,#6a5040)" },
   graphite: { id: 5, name: "Graphite", desc: "Brushed graphite and a single line of gold",
-    wordmark: "A", soft: 0, range: 1, swatch: "linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)" },
+    wordmark: "B", soft: 0, range: 1, swatch: "linear-gradient(135deg,#3a3b40,#121316 60%,#e8cf96)" },
   clearsky: { id: 6, name: "Clear Sky", desc: "A bright morning sky, soft high clouds and sunlight from one corner",
-    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [64, 128, 230],
+    wordmark: "BN", soft: 0.5, range: 1, light: "cool", idle: [64, 128, 230],
     swatch: "linear-gradient(160deg,#5b95e6,#bcd8f6 55%,#ffffff)" },
   paper: { id: 8, name: "Fresh Paper", desc: "Bright paper with a fine grain and a slow wash of soft colour",
-    wordmark: "N", soft: 0.5, range: 1, light: "cool", idle: [70, 110, 190],
+    wordmark: "BN", soft: 0.5, range: 1, light: "cool", idle: [70, 110, 190],
     swatch: "linear-gradient(135deg,#fbfaf6,#e9f1ee 50%,#f3e6dc)" },
 };
 

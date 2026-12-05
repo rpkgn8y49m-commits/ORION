@@ -3,7 +3,7 @@
    IDEA   Orion the constellation: a ring of light inside a star chart, the belt's three stars as its signature
    PICTURE the orb with star-chart rings, constellation behind, waveform and readouts around it, briefing cards linked to it like stars
    COLOUR near-black ground, warm ink, one hue per state (gold idle, white listening, violet thinking, teal working, orange harder, blue talking, amber needs OK, red error, slate sleeping)
-   TYPE   wordmark in Audiowide or Russo One (four chosen styles) + Inter for everything else
+   TYPE   wordmark in Tomorrow ExtraBold Italic (Frontier Blade, src/ui/wordmark.js) + Inter for everything else
    LAYOUT no top bar: logo and time top left, tools and Settings top right; stage (orb, wordmark, waveform, readouts) over transcript and composer; wide screens float briefing cards either side */
 :root{color-scheme:dark;--bg:#06070a;--s1:#0d0f14;--s2:#161922;--s3:#1e2230;--line:#252a37;--ink:#eeebe4;--mute:#9b9eaa;--acc:#e8cf96;--st:232,207,150;--glow:rgba(232,207,150,.55);--sh:300px}
 *{box-sizing:border-box;min-width:0}

@@ -53,7 +53,12 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   The sound plays on the first launch of the day by default. Browsers hold sound back until a
   click or key press, so when the launch will play a start screen ("Click anywhere to begin")
   takes that click first; the desktop app will not need it.
-- No top bar. Top left: the logo (the ORION wordmark with a ring through it, in the state colour).
+- No top bar. Top left: the logo (the ORION wordmark with Orion's ring, in the state colour, passing
+  behind the word through the middle of the first O and the N, with a thin gap round the letters).
+- Lettering: Frontier Blade only (Tomorrow ExtraBold Italic, one slanted cut through each O, mask mB in
+  index.html), in gold (dark themes), deep gold (Ivory) or deep ink (cool bright themes). It replaced the
+  Russo One / Audiowide styles because they looked too like a film studio's mark: do not bring those back.
+  The app icon is the cut O (assets/icon-*.png, rendered from the font).
   The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
   O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
   show once Orion has rested a moment (config.ui.clockAfterRestMs, so Keep listening's quick pass through

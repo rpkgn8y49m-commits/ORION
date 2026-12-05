@@ -288,13 +288,12 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .pcard{border-color:rgba(var(--st),.35)}
 .sw[aria-checked="true"]{box-shadow:0 0 14px rgba(var(--st),.25)}
 
-/* the logo: the ORION wordmark with a ring running through it, in the state colour. The ring's top half
-   passes behind the letters and its lower half in front. Top left of the assistant page, above the time; no top bar. */
-.logo{position:relative;display:grid;place-items:center;width:132px;height:52px;margin:0 0 6px -7px;pointer-events:auto}
-.logo .wms{position:relative;height:28px;width:118px;z-index:1}
-.lring{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);fill:none;stroke:rgb(var(--st));stroke-width:5;
-  filter:drop-shadow(0 0 5px rgba(var(--st),.8));transition:stroke .6s,filter .6s;z-index:0;pointer-events:none}
-.lring.front{z-index:2}
+/* the logo: the ORION wordmark with Orion's ring, in the state colour, passing behind it through the middle of
+   the first O and the N (drawn inside #wms by wordmark.js, with a thin gap round the letters).
+   Top left of the assistant page, above the time; no top bar. */
+.logo{position:relative;display:grid;place-items:center;width:112px;height:74px;margin:0 0 6px -4px;pointer-events:auto}
+.logo .wms{position:relative;height:23px;width:96px;overflow:visible}
+.wring{fill:none;stroke:rgb(var(--st));filter:drop-shadow(0 0 3px rgba(var(--st),.8));transition:stroke .6s}
 .setx{position:absolute;top:18px;right:max(16px,3vw);z-index:3}
 #v-ctrl .set{position:relative}
-@media(max-width:600px){.logo{width:104px;height:42px}.logo .wms{height:22px;width:94px}.lring{width:42px;height:42px}}
+@media(max-width:600px){.logo{width:92px;height:62px}.logo .wms{height:19px;width:80px}}

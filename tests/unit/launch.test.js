@@ -29,16 +29,21 @@ test("when the launch sound plays", () => {
   assert.equal(dayKey(new Date(2026, 0, 5, 23, 59)), "2026-01-05", "local calendar day");
 });
 
-test("wordmark markup: one piece of text, or five letters plus a highlight layer", () => {
+test("wordmark markup: one piece of text, or five letters plus a highlight layer; the logo adds the ring", () => {
   assert.ok(WORDMARKS[DEFAULT_WORDMARK]);
-  const plain = wordmarkMarkup("N");
+  const plain = wordmarkMarkup("BN");
   assert.match(plain, />ORION</);
   assert.match(plain, /url\(#wgN\)/);
-  assert.match(wordmarkMarkup("D", { streak: true }), /url\(#stk\)/);
-  assert.doesNotMatch(wordmarkMarkup("A", { streak: true }), /url\(#stk\)/, "only streak styles draw the streak");
-  const letters = [40, 120, 200, 280, 360].map((x) => ({ x, width: 70 }));
-  const m = letterMarkup("N", letters, "wshT");
+  assert.match(plain, /url\(#mB\)/, "the Blade cuts");
+  assert.doesNotMatch(plain, /wring/, "no ring unless asked");
+  const ringed = wordmarkMarkup("B", { ring: true, id: "x" });
+  assert.match(ringed, /class="wring"[^>]*mask="url\(#rgx\)"/, "the ring is cut away round the letters");
+  const letters = [64, 143, 211, 288, 370].map((x) => ({ x, width: 79 }));
+  const m = letterMarkup("BN", letters, "wshT");
   assert.equal((m.match(/class="wl"/g) || []).length, 10);
   assert.match(m, /id="wshT"/);
   assert.deepEqual([...m.matchAll(/>([A-Z])<\/text>/g)].map((x) => x[1]).join(""), "ORIONORION");
+  const r = letterMarkup("B", letters, "wshS", { ring: true });
+  assert.match(r, /id="rgwshS"/);
+  assert.equal([...r.matchAll(/>([A-Z])<\/text>/g)].map((x) => x[1]).join(""), "ORIONORIONORION", "the gap copy, the letters, the highlight");
 });
