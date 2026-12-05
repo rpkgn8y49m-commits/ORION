@@ -186,7 +186,7 @@ function paintThumbs(){
   if(!thGL)thGL=createBackdropRenderer(thCv);
   document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=THEMES[k].light,tn=LIGHT_TONES[lt],R=H*.2;
     if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,inside:P.inside,t:26,e:0,tk:0,sl:0,c:metal(P.metal).idle,mx:0,my:0});x.drawImage(thCv,0,0)}
-    x.setTransform(2,0,0,2,0,0);x.strokeStyle=lt?tn.thumb:"rgba(240,215,160,.95)";x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:"rgba(240,215,160,.8)";x.shadowBlur=8;
+    x.setTransform(2,0,0,2,0,0);const mc=metal(P.metal).idle.join(",");x.strokeStyle=lt?tn.thumb:`rgba(${mc},.95)`;x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:`rgba(${mc},.8)`;x.shadowBlur=8;
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
 
 /* ---------- settings menu: five groups (side menu; ?menu=tabs or tiles shows the other styles) ---------- */
@@ -447,7 +447,7 @@ document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b
 $("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
 [["autoday","day"],["autonight","night"],["autofrom","from"],["autoto","to"]].forEach(([id,k])=>$(id).onchange=e=>{if(e.target.value){P.auto[k]=e.target.value;sync();save()}});
 $("letter").onchange=e=>{P.letter=e.target.value;sync();save()};
-$("metal").onchange=e=>{P.metal=e.target.value;sync();save();renderState()};
+$("metal").onchange=e=>{P.metal=e.target.value;sync();save();renderState();paintThumbs()};
 $("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
 document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
 document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});

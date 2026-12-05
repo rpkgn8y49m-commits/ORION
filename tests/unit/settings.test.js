@@ -35,3 +35,12 @@ test("broken saved data is ignored, and saving round-trips", () => {
   saveSettings(s, "k", { ...DEFAULT_SETTINGS, vol: 0.3 });
   assert.equal(loadSettings(s, "k").vol, 0.3);
 });
+
+test("metal: white gold by default, an unknown metal falls back to it", async () => {
+  const { METALS, DEFAULT_METAL } = await import("../../src/ui/metal.js");
+  assert.equal(DEFAULT_SETTINGS.metal, "white");
+  assert.equal(DEFAULT_METAL, "white");
+  assert.equal(loadSettings(store(JSON.stringify({ metal: "copper" })), "k").metal, "white");
+  assert.equal(loadSettings(store(JSON.stringify({ metal: "platinum" })), "k").metal, "platinum");
+  for (const m of Object.values(METALS)) { assert.equal(m.idle.length, 3); assert.equal(m.word.length, 4); assert.equal(m.deep.length, 5); }
+});

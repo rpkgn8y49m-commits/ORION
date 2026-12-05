@@ -4,11 +4,11 @@
  * deep: the deeper lettering for light backdrops such as Ivory. */
 export const METALS = {
   white: { name: "White gold", desc: "Silvery, with a soft gold glow", idle: [239, 229, 207],
-    word: ["#fffdf7", "#f1e8d6", "#bfa77c", "#f4ead6"], deep: ["#e9dfca", "#bfa57a", "#6a5532", "#a38c63", "#ddd0b2"] },
+    word: ["#fffdf7", "#f1e8d6", "#bfa77c", "#f4ead6"], deep: ["#d6c8a8", "#a08658", "#4a3a1c", "#857048", "#c4b38c"] },
   champagne: { name: "Champagne", desc: "Pale and warm, lighter than yellow gold", idle: [236, 220, 184],
-    word: ["#fffaf0", "#f1dfb9", "#c3a066", "#f5e6c4"], deep: ["#efdcb0", "#c9a463", "#735222", "#ad8848", "#e2c995"] },
+    word: ["#fffaf0", "#f1dfb9", "#c3a066", "#f5e6c4"], deep: ["#e2cb98", "#b38c4c", "#5c3f14", "#957238", "#d2b67c"] },
   platinum: { name: "Platinum", desc: "Nearly white, cool and quiet", idle: [234, 231, 226],
-    word: ["#ffffff", "#f2efe9", "#b9b1a3", "#f4f1ea"], deep: ["#e4e0d8", "#b2aa9c", "#5c564c", "#968e80", "#d6d1c7"] },
+    word: ["#ffffff", "#f2efe9", "#b9b1a3", "#f4f1ea"], deep: ["#d2cdc3", "#9a9284", "#45403a", "#7c7568", "#c2bcb0"] },
   yellow: { name: "Yellow gold", desc: "The original rich gold", idle: [232, 207, 150],
     word: ["#fff8e6", "#f0d496", "#c9963f", "#f6dfa5"], deep: ["#f3dc9e", "#d4a95a", "#7d561a", "#b48330", "#e6c577"] },
 };

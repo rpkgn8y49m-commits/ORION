@@ -56,10 +56,16 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - No top bar. Top left: the logo (the ORION wordmark with Orion's ring, in the state colour, passing
   behind the word through the middle of the first O and the N, with a thin gap round the letters).
 - Lettering: Frontier Blade only (Tomorrow ExtraBold Italic, one slanted cut through each O, mask mB in
-  index.html), in gold (dark themes), deep gold (Ivory) or deep ink (cool bright themes). It replaced the
-  Russo One / Audiowide styles because they looked too like a film studio's mark: do not bring those back.
+  index.html), in the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes).
+  It replaced the Russo One / Audiowide styles because they looked too like a film studio's mark: do not bring those back.
   The app icon is the cut O (assets/icon-*.png, rendered from the font).
-  The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
+- Metal (Settings → Look; ui/metal.js): White gold (default, the brand), Champagne, Platinum or Yellow gold.
+  It is Orion's resting colour on themes without their own (Clear Sky and Fresh Paper keep blue), the
+  lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails.
+- Launch: the ring draws on in 1.1 s with round ends, a clean flash where it starts and where it joins
+  (no electric sparks: they looked cheap); the name inside the ring is 15% larger than before.
+  The travelling light is the combined comet blade and polished bar with a long tail.
+- The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
   O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
   show once Orion has rested a moment (config.ui.clockAfterRestMs, so Keep listening's quick pass through
   idle does not flash them; dimmed asleep) and step back for every other state. The name shows in the O
@@ -71,7 +77,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   start typing anywhere; the conversation button or a swipe up opens every message), or
   Conversation pane (the O left, the conversation right; wide screens only). No state words on
   screen: the O shows the state (colour and movement; a small mic in its centre while listening);
-  #status keeps the words for screen readers. Briefing cards on wide screens: two back, two front
+  #status keeps the words for screen readers. Briefing cards are open and floating: no box, border or gold line, only a soft edgeless shade behind
+  large clean text (the heading and times in the metal). On wide screens: two back, two front
   and lower; the one under the pointer comes forward. Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
