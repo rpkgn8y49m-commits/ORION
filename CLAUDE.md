@@ -78,8 +78,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Conversation pane (the O left, the conversation right; wide screens only). No state words on
   screen: the O shows the state (colour and movement; a small mic in its centre while listening);
   #status keeps the words for screen readers. Briefing cards are open and floating: no box, border or gold line, only a soft edgeless shade behind
-  large clean text (the heading and times in the metal). On wide screens: two back, two front
-  and lower; the one under the pointer comes forward. Weather symbols in ui/weather-icons.js.
+  large clean text (the heading and times in the metal). They show only when asked for (the briefing
+  button or a question). Wide screens, Minimal: they orbit Orion (ui/card-orbit.js): swing in anti-clockwise,
+  then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place; the far ones
+  are smaller and fainter and fade passing behind Orion; text never tilts; the suggestions step back.
+  Otherwise (Conversation pane, narrower screens) two columns or a row. Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
   (renderer INSIDE: shadow, clear, glow, lens, react).

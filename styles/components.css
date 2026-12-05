@@ -50,11 +50,19 @@ body.asleep .wmb{opacity:.35}
      closer. The card under the pointer (or keyboard focus) comes to the front and the others fall back. */
   .col{display:grid;width:240px}
   .pn{pointer-events:auto;outline:none;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s,filter .4s}
-  .col .pn:first-child{z-index:1;transform:scale(.9);transform-origin:50% 0;opacity:.8;filter:brightness(.82) saturate(.85)}
-  .col .pn:last-child{z-index:2;margin-top:6px;transform:translateY(24px)}
-  .panels.open .col .pn:hover,.panels.open .col .pn:focus-visible{z-index:5;transform:translateY(var(--lift,0)) scale(1.05);opacity:1;filter:none}
+  body:not(.orbit) .col .pn:first-child{z-index:1;transform:scale(.9);transform-origin:50% 0;opacity:.8;filter:brightness(.82) saturate(.85)}
+  body:not(.orbit) .col .pn:last-child{z-index:2;margin-top:6px;transform:translateY(24px)}
+  body:not(.orbit) .panels.open .col .pn:hover,.panels.open .col .pn:focus-visible{z-index:5;transform:translateY(var(--lift,0)) scale(1.05);opacity:1;filter:none}
   .col .pn:last-child{--lift:24px}
-  .panels.open:has(.pn:hover) .pn:not(:hover),.panels.open:has(.pn:focus-visible) .pn:not(:focus-visible){opacity:.6;filter:brightness(.72) saturate(.8)}
+  body:not(.orbit) .panels.open:has(.pn:hover) .pn:not(:hover),.panels.open:has(.pn:focus-visible) .pn:not(:focus-visible){opacity:.6;filter:brightness(.72) saturate(.8)}
+  /* the orbit (ui/card-orbit.js places each card): the cards share the stage's layer, so the ones behind
+     Orion go under it and the ones in front over it; the suggestions step back while the cards are open */
+  body.orbit .panels.open{display:block;inset:0;padding:0;z-index:auto}
+  body.orbit .col{display:contents}
+  body.orbit #stage{z-index:1}
+  body.orbit .pn{position:absolute;left:0;top:0;width:250px;margin:0;animation:none;transition:none;will-change:transform,opacity,filter;transform-origin:50% 50%}
+  body.orbit .pn.back{pointer-events:none}
+  body.orbit .sugg{opacity:.12;transition:opacity .5s}
 }
 @media(max-width:1239px){
   .panels.open{gap:10px;overflow-x:auto;width:100%;max-width:720px;padding:2px 16px 8px;flex:none;scrollbar-width:none}

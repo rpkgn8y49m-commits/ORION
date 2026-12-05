@@ -34,6 +34,7 @@ import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
+import { createCardOrbit } from "./ui/card-orbit.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -47,7 +48,7 @@ const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new UR
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
   b.add("lay");b.toggle("lay-minimal",LAY==="minimal");b.toggle("lay-split",LAY==="split");if(LAY==="split")b.remove("show-all","typing");
-  document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%")}
+  document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%");if(typeof syncOrbit==="function")syncOrbit()}
 const RING_URL=new URLSearchParams(location.search).get("ring");
 const speakRing=()=>SPEAK_RINGS.includes(RING_URL)?RING_URL:P.speakRing;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
@@ -212,7 +213,12 @@ addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 
 /* ---------- briefing ---------- */
-function panels(o){panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o)}
+/* Briefing cards: on wide screens in Minimal they orbit Orion (ui/card-orbit.js); otherwise a row or two columns. */
+const cardOrbit=createCardOrbit({box:$("panels"),stage:$("stage"),cards:[...document.querySelectorAll("#panels .pn")],reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
+function syncOrbit(){const want=panelsOpen&&innerWidth>=1240&&LAY==="minimal";document.body.classList.toggle("orbit",want);if(want)cardOrbit.open();else cardOrbit.close()}
+addEventListener("resize",()=>{if(panelsOpen)syncOrbit()});
+addEventListener("wheel",e=>{if(cardOrbit.on&&V==="assistant"&&!e.target.closest(".convo")&&cardOrbit.wheel(e))e.preventDefault()},{passive:false});
+function panels(o){panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 $("brief").onclick=()=>panels(!panelsOpen);
 document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(innerWidth>=1240)uiSound("card")}));
 
@@ -344,6 +350,7 @@ const typingIn=t=>/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditab
 addEventListener("keydown",e=>{
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
+  if(cardOrbit.on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();cardOrbit.step(e.key==="ArrowRight"?1:-1);return}
   if(e.key==="\\"){e.preventDefault();P.layout=P.layout==="split"?"minimal":"split";applyLayout();sync();save();return}
   if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing"))setTyping(true); // the key goes into the box
 });
