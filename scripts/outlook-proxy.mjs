@@ -107,7 +107,7 @@ export function createOutlookHandler({ config, root, fetchImpl = globalThis.fetc
     async status() {
       if (!C.clientId) return { configured: false, connected: false };
       const t = await loadTokens();
-      if (t?.refresh) return { configured: true, connected: true, account: t.account || "" };
+      if (t?.refresh && !pending) return { configured: true, connected: true, account: t.account || "" };
       if (pending) return { configured: true, connected: false, pending: pending.failed ? { failed: pending.failed } : { code: pending.code, url: pending.url, expiresAt: pending.expiresAt } };
       return { configured: true, connected: false };
     },
