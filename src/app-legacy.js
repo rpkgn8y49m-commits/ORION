@@ -31,7 +31,7 @@ import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
-import { timeParts, dateParts, uses12Hour, segments } from "./ui/clock-face.js";
+import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 
 export function startLegacyApp(config){
@@ -375,12 +375,12 @@ function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsi
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
 /* The clock in the O (ui/clock-face.js): the time in seven-segment digits and the date small underneath.
  * It shows while Orion rests; styles/layouts.css fades it back for every other state and during the launch. */
-const LOCALE=navigator.language||"en-GB",hour12=()=>P.hour24==="auto"?uses12Hour(LOCALE):P.hour24==="12";let faceKey="";
-function paintFace(d){const tp=timeParts(d,{hour12:hour12()}),dp=dateParts(d,LOCALE),k=tp.text+tp.ampm+dp.text+P.faceClock;
+const LOCALE=navigator.language||"en-GB";let faceKey="";
+function paintFace(d){const tp=timeParts(d),dp=dateParts(d,LOCALE),k=tp.text+dp.text+P.faceClock;
   document.body.classList.toggle("noface",!P.faceClock);if(k===faceKey)return;faceKey=k;
   const t=segments(tp.text),dd=segments(dp.text);$("ftime").setAttribute("viewBox",`-6 -2 ${t.width+12} 106`);$("ftime").innerHTML=t.svg;
-  $("fdate").setAttribute("viewBox",`-6 -2 ${dd.width+12} 106`);$("fdate").innerHTML=dd.svg;$("fap").textContent=tp.ampm;$("fwd").textContent=dp.weekday;
-  $("face").setAttribute("aria-label",d.toLocaleString(LOCALE,{hour:"numeric",minute:"2-digit",hour12:hour12(),weekday:"long",day:"numeric",month:"long"}))}
+  $("fdate").setAttribute("viewBox",`-6 -2 ${dd.width+12} 106`);$("fdate").innerHTML=dd.svg;$("fwd").textContent=dp.weekday;
+  $("face").setAttribute("aria-label",d.toLocaleString(LOCALE,{hour:"2-digit",minute:"2-digit",hour12:false,weekday:"long",day:"numeric",month:"long"}))}
 /* the weather symbol beside the temperature: from the description, with the moon at night */
 const paintWeather=d=>{const el=$("wxi");if(el)el.innerHTML=weatherIcon(conditionOf($("wxd").textContent),isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
 const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
@@ -408,7 +408,7 @@ function sync(){
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
   document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
   document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
-  document.querySelectorAll("#clockfmt button").forEach(b=>b.classList.toggle("on",b.dataset.cf===P.hour24));$("cfdesc").textContent=P.hour24==="auto"?`Follows this device: ${uses12Hour(LOCALE)?"12-hour":"24-hour"}`:P.hour24==="12"?"12-hour, with AM and PM":"24-hour";$("indesc").textContent=INSIDE_DESC[P.inside]||"";
+  $("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
   $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
@@ -432,7 +432,6 @@ document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.d
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
 document.querySelectorAll("#perf button").forEach(b=>b.onclick=()=>{P.perf=b.dataset.pf;bgDirty=true;sync();save()});
-document.querySelectorAll("#clockfmt button").forEach(b=>b.onclick=()=>{P.hour24=b.dataset.cf;sync();save()});
 document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
 document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});

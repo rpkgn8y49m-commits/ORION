@@ -54,8 +54,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   click or key press, so when the launch will play a start screen ("Click anywhere to begin")
   takes that click first; the desktop app will not need it.
 - No top bar. Top left: the logo (the ORION wordmark with a ring through it, in the state colour).
-  The time and date are in the O, centred a little above the middle (ui/clock-face.js: seven-segment digits sized to the
-  O, the date in small matching digits; 12-hour with AM/PM by default, Settings → Look → The clock). They
+  The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
+  O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
   show while Orion rests (dimmed asleep) and step back for every other state. The name shows in the O
   only at launch, then fades into the clock; the line across the O fades while the clock shows. Top right: briefing, sleep, Settings (gear) and full screen; Done or Escape leaves
   Settings. The desktop app view (#desktop) is not in the navigation: the desktop app shows it by

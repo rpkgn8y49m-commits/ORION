@@ -1,9 +1,8 @@
 /* The clock in the middle of the O: seven-segment digits (unlit segments faintly visible, like a real
  * display) with the date underneath in small matching digits. Pure functions: what to show and its markup.
  *
- * timeParts(date, { hour12 }) → { text: "3:47", ampm: "PM" }   (ampm is "" on a 24-hour clock)
+ * timeParts(date)           → { text: "15:47" }   always 24-hour, like a digital clock: no AM or PM, no seconds
  * dateParts(date, locale)     → { weekday: "FRI", text: "04.12" } day and month in the locale's order
- * uses12Hour(locale)          → true where the locale's clock is 12-hour
  * segments(text)              → { svg, width }: <svg> inner markup for digits, ":" and ".", 104 units high
  */
 
@@ -30,17 +29,8 @@ export function segments(text) {
   return { svg: `<g transform="skewX(-7)">${svg}</g>`, width: x };
 }
 
-export function uses12Hour(locale) {
-  try {
-    const o = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions();
-    return o.hourCycle ? o.hourCycle === "h12" || o.hourCycle === "h11" : !!o.hour12;
-  } catch { return false; }
-}
-
-export function timeParts(date, { hour12 }) {
-  const h = date.getHours(), m = String(date.getMinutes()).padStart(2, "0");
-  if (!hour12) return { text: `${String(h).padStart(2, "0")}:${m}`, ampm: "" };
-  return { text: `${h % 12 || 12}:${m}`, ampm: h < 12 ? "AM" : "PM" };
+export function timeParts(date) {
+  return { text: `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}` };
 }
 
 export function dateParts(date, locale) {

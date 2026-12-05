@@ -16,3 +16,6 @@ body.light.cool .ib.go{background:#2a62c9;color:#fff}
 body.light.cool .ask b{color:#1d4fae}
 body.light.cool .steps i{border-color:rgba(30,60,110,.3)}
 body.light.cool .wmb{filter:drop-shadow(0 2px 5px rgba(20,45,90,.22))}
+/* the clock on Ivory: a deeper gold, so it reads on the light satin */
+body.light:not(.cool).lay .face{color:color-mix(in srgb,rgb(var(--st)) 30%,#4a2f06)}
+body.light:not(.cool).lay .face .off{opacity:.09}

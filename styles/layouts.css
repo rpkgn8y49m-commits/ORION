@@ -94,7 +94,7 @@ body.lay-split #mic{border-radius:50%}
 
 /* The clock in the O, centred a little above the middle: shown while Orion rests (dimmed asleep), stepping back for every other state and while
    the name plays at launch. Sized to the O, in the state colour; unlit segments faintly visible. */
-body.lay .face{position:absolute;left:50%;top:calc(var(--orb-cy,50%) - var(--orb-r,140px)*.08);z-index:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--orb-r,140px)*.07);
+body.lay .face{position:absolute;left:50%;top:calc(var(--orb-cy,50%) + var(--orb-r,140px)*.03);z-index:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--orb-r,140px)*.07);
   pointer-events:none;color:rgb(var(--st));opacity:0;transform:translate(-50%,-50%) scale(.86);
   filter:drop-shadow(0 0 calc(var(--orb-r,140px)*.035) rgba(var(--st),.65));transition:opacity .45s ease,transform .6s cubic-bezier(.3,.7,.3,1),color .6s}
 body.lay[data-st="idle"]:not(.launching):not(.noface) .face{opacity:1;transform:translate(-50%,-50%)}
@@ -103,8 +103,6 @@ body.lay[data-st="sleeping"]:not(.launching):not(.noface) .face{opacity:.35;tran
 .face #ftime{height:calc(var(--orb-r,140px)*.375);width:auto}
 .face svg{overflow:visible}
 .face .on{fill:currentColor} .face .off{fill:currentColor;opacity:.07}
-.face .fap{font:600 calc(var(--orb-r,140px)*.065)/1 system-ui,sans-serif;letter-spacing:.12em;margin-top:calc(var(--orb-r,140px)*.015);opacity:.85}
-.face .fap:empty{display:none}
 .face .fdate{display:flex;align-items:center;gap:calc(var(--orb-r,140px)*.045);opacity:.8}
 .face #fwd{font:600 calc(var(--orb-r,140px)*.06)/1 system-ui,sans-serif;letter-spacing:.2em}
 .face #fdate{height:calc(var(--orb-r,140px)*.072);width:auto}

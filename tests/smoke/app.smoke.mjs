@@ -147,11 +147,11 @@ try {
   await d.waitForTimeout(400);
   check((await d.textContent("#status")) === idleLabel, "Stop returns to idle");
 
-  // the clock in the O: shown while resting, stepping back while listening; 12-hour by default
+  // the clock in the O: shown while resting, stepping back while listening; always 24-hour
   const faceOn = () => d.evaluate(() => +getComputedStyle(document.getElementById("face")).opacity > 0.5);
   await d.waitForTimeout(800);
   check(await faceOn(), "the clock shows in the O while Orion rests");
-  check(/^(AM|PM)$/.test(await d.textContent("#fap")), "the clock says AM or PM");
+  check(!(await d.$("#fap")) && /^\d\d:\d\d$/.test(await d.evaluate(() => document.getElementById("face").getAttribute("aria-label").match(/\d\d:\d\d/)?.[0] || "")), "the clock is 24-hour, with no AM or PM");
   check(await d.evaluate(() => document.querySelectorAll("#ftime polygon").length >= 21), "the time is drawn in segments");
   await d.evaluate(() => window.orion.setState("listening"));
   await d.waitForTimeout(800);
