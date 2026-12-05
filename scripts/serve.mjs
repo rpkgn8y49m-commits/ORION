@@ -88,11 +88,20 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       res.writeHead(500); res.end("Server error");
     }
   });
-  await new Promise((ok) => srv.listen(port ?? server.server.port, host ?? server.server.host, ok));
+  await new Promise((ok, fail) => { srv.once("error", fail); srv.listen(port ?? server.server.port, host ?? server.server.host, () => { srv.off("error", fail); ok(); }); });
   const a = srv.address();
   const url = `http://${a.address}:${a.port}/`;
   if (!quiet) console.log(`Orion running at ${url}  (Ctrl+C to stop)`);
   return { url, close: () => new Promise((ok) => srv.close(ok)) };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) start();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  start().catch((err) => {
+    if (err?.code !== "EADDRINUSE") throw err;
+    const p = err.port;
+    console.error(`Orion is already running (something is using port ${p}), so this copy did not start.`);
+    console.error(`Open http://127.0.0.1:${p}/ to use it, or stop the old one first:`);
+    console.error(process.platform === "win32" ? "  Start menu → Orion → Stop Orion" : `  lsof -ti tcp:${p} | xargs kill`);
+    process.exit(1);
+  });
+}

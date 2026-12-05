@@ -20,6 +20,25 @@ Then open http://127.0.0.1:5173.
 
 To change settings, copy `.env.example` to `.env` and edit it. `.env` stays on your machine and is never committed.
 
+## Windows 11: the always-on hub
+
+On the mini PC, once:
+
+1. Open **Terminal** (right-click the Start button, then Terminal) and install Git:
+   `winget install --id Git.Git -e`
+   then close Terminal and open it again.
+2. Fetch Orion (a GitHub sign-in window may open the first time):
+   `git clone https://github.com/rpkgn8y49m-commits/ORION "$env:USERPROFILE\ORION"`
+3. In File Explorer, open your user folder, then **ORION → windows**, and double-click
+   **Install Orion**. It installs Node.js, opens `.env` in Notepad for your keys (type them there, or
+   copy the lines from the Mac's `.env`), adds Orion to the Start menu and desktop, and asks
+   before starting Orion at sign-in or keeping the screen on.
+
+Orion then opens full screen in its own Edge window. F11 leaves full screen; Alt+F4 closes it.
+Start menu → Orion has **Orion**, **Stop Orion** and **Update Orion** (stops, fetches the newest
+version, starts again). Outlook needs connecting once on each machine (Settings → Privacy).
+The server's log is in `%LOCALAPPDATA%\Orion\orion.log`; it never holds what you say or read.
+
 ## Connect Claude
 
 Claude is paid per use from prepaid credit. Haiku 5.5 costs well under a penny per question.

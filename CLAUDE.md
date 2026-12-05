@@ -82,6 +82,13 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   in a second set (#mailp; one set at a time; Escape or the briefing button closes it). Tapping a card
   reads it. "Read Jordan's" brings that card round and marks it. Until Outlook (Microsoft sign-in) and
   the Mac's Messages are connected the source is a sample inbox, each card marked Sample.
+- Windows (windows/): "Install Orion.cmd" runs install.ps1 (winget Node.js LTS and Git, npm install,
+  .env from .env.example opened in Notepad and never filled in, Start menu and desktop shortcuts, and
+  asks before the Startup shortcut and powercfg). start-orion.ps1 starts serve.mjs hidden through cmd
+  (log in %LOCALAPPDATA%\Orion) unless Orion already answers, then Edge (else Chrome) with --app,
+  --start-fullscreen and its own profile (%LOCALAPPDATA%\Orion\browser) so the mic permission sticks
+  and the launch sound may autoplay. stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
+  (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
 - Outlook (scripts/outlook-proxy.mjs server side, connectors/outlook.js page side): Microsoft's device
   code sign-in (Settings → Privacy → Connections → Connect shows a code for microsoft.com/link), on the
   consumers authority with offline_access User.Read Mail.Read Mail.Send. Needs ORION_MS_CLIENT_ID in .env
