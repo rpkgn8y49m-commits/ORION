@@ -22,7 +22,7 @@ import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
-import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
+import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
 import { METALS, metal, applyMetal } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 import { createSounds, SOUNDS } from "./audio/sounds.js";
@@ -76,7 +76,7 @@ const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
 let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
-const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1,face:0};
+const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,mic:0,heard:0,work:0,conf:0,err:0,gm:1,face:0};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* "rested": Orion has been idle for a moment. The clock waits for it, so a quick pass through idle (Keep
  * listening reopening the mic after an answer) does not flash the time up before the mic. */
@@ -111,7 +111,7 @@ const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
 // anything that throws while Orion is busy ends in error, then idle
 addEventListener("error",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
 addEventListener("unhandledrejection",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
-window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:lite()}},setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))}};
+window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:lite()}},setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))},heard:()=>{heardAt=performance.now()}};
 
 /* ---------- wordmark styles ---------- */
 const WM=WORDMARKS;
@@ -136,9 +136,10 @@ function playLaunch({force=false,key=P.launch.sound}={}){
 const mk=fitCanvas;
 const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
 let boot=1,bootT=-1e6,panelsOpen=false;
+let listenAt=-1e6,heardAt=-1e6,prevS="";const MIC_MIN_MS=1000,MIC_AFTER_MS=500;
 const RING_DRAW_MS=1100; // the ring draws round in this long at launch, with a spark at each end (orb.js)
 
-const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
+const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -320,7 +321,7 @@ const heardNothing=r=>{$("q").value="";const quiet=autoHeard&&r==="nothing";auto
 function listenStart(){
   if(busy||S==="speaking")stop();
   listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",
-    onInterim:t=>{$("q").value=t;M.extend()},
+    onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend()},
     onFinal:t=>{$("q").value="";autoHeard=false;send(t);convo=true},
     onEnd:heardNothing,onError:heardNothing});
   setState("listening");if(S!=="listening")return;
@@ -367,7 +368,12 @@ $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
 let launchT=0;
-function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();boot=0;mark.launch(launchTiming());
+/* the launch ring starts on Orion's ring straight above the first O of the name (about 10 o'clock) */
+function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage"),sr=st.getBoundingClientRect(),cs=getComputedStyle(st);
+  const R=parseFloat(cs.getPropertyValue("--orb-r")),cx=sr.left+sr.width/2;if(!R||!w.width)return -Math.PI/2;
+  const dx=Math.max(-R*.9,Math.min(R*.9,w.left+w.width*FIRST_O-cx));return Math.atan2(-Math.sqrt(R*R-dx*dx),dx)}
+let bootStart=-Math.PI/2;
+function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
@@ -504,6 +510,9 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/RING_DRAW_MS);boot=1-(1-bp)**2;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
+  /* the mic in the O: on from the moment Orion listens, for at least a second, and while words are arriving */
+  if(S==="listening"&&prevS!=="listening")listenAt=now;prevS=S;
+  const micOn=S==="listening"||now<Math.max(listenAt+MIC_MIN_MS,heardAt+MIC_AFTER_MS);cur.mic=lerp(cur.mic,micOn?1:0,1-Math.exp(-dt*(micOn?6:4)));cur.heard=Math.exp(-Math.max(0,now-heardAt)/260);
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;

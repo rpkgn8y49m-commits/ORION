@@ -17,6 +17,8 @@ import { ringSegments } from "./progress-ring.js";
 export const O_OUTER=1.6;
 
 export function createOrbPainter(get){
+/* where the launch ring starts drawing: straight above the name's first O (set at each launch) */
+let S0=-1.5708;
 let RM=false,LITE=false;
 const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
 const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
@@ -47,12 +49,44 @@ function flash(x,px,py,R,k,c,LT){
   x.fillStyle=st;x.fillRect(px-len,py-Math.max(.6,R*.004),len*2,Math.max(1.2,R*.008))}
 function launchSparks(x,R,ringR,B,age,dur,c,LT){
   const LCo=x.globalCompositeOperation;x.globalCompositeOperation=LT?"source-over":"lighter";
-  const top=-1.5708,r0=ringR(top),sx=Math.cos(top)*r0,sy=Math.sin(top)*r0;
+  const top=S0,r0=ringR(top),sx=Math.cos(top)*r0,sy=Math.sin(top)*r0;
   flash(x,sx,sy,R,Math.exp(-age*7)*1.1,c,LT);                                                        // where it starts
   if(B<1&&age>.03){const th=top+B*6.283,r=ringR(th),hx=Math.cos(th)*r,hy=Math.sin(th)*r,s=R*.11,g=x.createRadialGradient(hx,hy,0,hx,hy,s);
     g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(.3,"rgba(255,246,225,.45)");g.addColorStop(1,"rgba(255,240,210,0)");x.fillStyle=g;x.fillRect(hx-s,hy-s,s*2,s*2)} // the head
   const j=age-dur*.86;if(j>0)flash(x,sx,sy,R,1.4*Math.exp(-j*5),c,LT);                               // where it joins
   x.globalCompositeOperation=LCo}
+/* Thinking and working: the ring splits into two arcs, the second slightly smaller, turning round each other
+ * (the inner dashed ring keeps turning inside). When Orion is done they swing back into one ring, with a soft
+ * flash where they join. At no split the two arcs are exactly the two halves of the ring, so the change is seamless.
+ * Draws with the ring's current stroke; returns false (and draws nothing) when the ring is whole. */
+const SPLIT={a:-1.5708,ph:0,last:0,peak:0,flashT:-1};
+function splitRing(x,R,cur,t,c,LT){
+  const sp=Math.min(1,Math.max(0,cur.think+Math.min(1,cur.work))),dt=Math.min(.05,Math.max(0,t-SPLIT.last));SPLIT.last=t;
+  if(sp>SPLIT.peak)SPLIT.peak=sp;
+  if(sp<.04){if(SPLIT.peak>.6){SPLIT.flashT=t;SPLIT.peak=0}SPLIT.ph=0;return false}
+  const w=Math.min(2,cur.work);SPLIT.a+=dt*(1.1+.9*w);SPLIT.ph-=dt*(2.4+1.4*w);
+  const L=Math.PI*(1-.36*sp),a1=SPLIT.a,a2=SPLIT.a+Math.PI+sp*SPLIT.ph,r2=R*(1-.075*sp);
+  x.lineCap="round";x.beginPath();x.arc(0,0,R,a1,a1+L);x.stroke();x.beginPath();x.arc(0,0,r2,a2,a2+L);x.stroke();return true}
+/* Orion's three moons: tiny rings on the outer track. Each has its own speed; what they do shows the state.
+ * Resting: a slow drift at three speeds. Listening: they gather at the top and swell with the voice. Thinking: they
+ * chase round. Working: faster on a tighter track (faster still working harder). Speaking: they pulse with the words.
+ * Waiting for your OK: they stop together at the top. Asleep: side by side, still and dim. */
+const MOON={a:[1.9,3.6,5.2],last:0,g:0,spd:1,rad:1,al:1};
+function moons(x,R,ar,S,cur,a,t,B,LT,c){
+  const dt=Math.min(.05,Math.max(0,t-MOON.last));MOON.last=t;
+  const st={idle:[1,0,1,1],listening:[1,1,1,1],thinking:[1.6,0,1,.8],working:[2.2,0,1,.8],working_harder:[2.8,0,1,.8],speaking:[2.2,0,1,1],confirm:[0,1,1,1],sleeping:[0,1,1,.35],error:[1,0,1,1]}[S]||[1,0,1,1];
+  const k=1-Math.exp(-dt*3);MOON.spd+=(st[0]-MOON.spd)*k;MOON.g+=(st[1]-MOON.g)*k;MOON.rad+=(st[2]-MOON.rad)*k;MOON.al+=(st[3]-MOON.al)*k;
+  const base=[.05,.08,.12],home=S==="sleeping"?[-2.5,-2.38,-2.26]:[-1.75,-1.57,-1.39];
+  const lw=Math.max(1.2,R*.008);x.lineWidth=lw;
+  for(let i=0;i<3;i++){
+    MOON.a[i]+=base[i]*MOON.spd*dt;
+    if(MOON.g>.01){let d=home[i]-MOON.a[i];d=Math.atan2(Math.sin(d),Math.cos(d));MOON.a[i]+=d*Math.min(1,dt*2.4)*MOON.g}
+    const an=MOON.a[i],r=ar*MOON.rad,px=Math.cos(an)*r,py=Math.sin(an)*r;
+    const swell=S==="listening"?.35*(cur.heard||0)+.15*Math.sin(t*3+i):S==="speaking"?.6*a*(.6+.4*Math.sin(t*9+i*2)):0;
+    const rr=Math.max(3,R*.026)*(1+swell),al=(.62+.2*Math.sin(t*1.3+i*2))*B*cur.gm*MOON.al;
+    x.strokeStyle=LT?rgba(c,al):`rgba(255,250,240,${al})`;x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9*al);x.shadowBlur=LT?0:rr*2;
+    x.beginPath();x.arc(px,py,rr,0,6.283);x.stroke()}
+  x.shadowBlur=0}
 function speakingRing(x,R,ringR,SR,a,c,t,LT,LC){
   if(SR==="natural"||SR==="blend"){
     if(SR==="blend"){mist(x,R,ringR,a,c,t,LC);
@@ -83,7 +117,7 @@ function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
 /* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
 function orb(o,R,t,small,cf){
-  const{P,cur,boot,bootAge=99,bootDur=1,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite}=get();RM=reduce;LITE=!!lite;
+  const{P,cur,boot,bootAge=99,bootDur=1,bootStart=-1.5708,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite}=get();RM=reduce;LITE=!!lite;S0=bootStart;
   const LT=light&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
   if(!small){
@@ -106,7 +140,7 @@ function orb(o,R,t,small,cf){
     if(P.clockTicks)clockMarks(new Date()).forEach(([an,len,w,al])=>{const q=rot+an;x.strokeStyle=`rgba(255,255,255,${al*B*cur.gm*sg.tickAlpha})`;x.lineWidth=Math.max(1,R*w);x.lineCap="round";
       x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
     const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
-    [0,.075,.15].forEach((d,i)=>{const an=a0+.8+d,px=Math.cos(an)*ar,py=Math.sin(an)*ar;x.fillStyle=`rgba(255,255,255,${(.75+.25*Math.sin(t*2+i))*B*cur.gm})`;x.beginPath();x.arc(px,py,Math.max(1.6,R*.018),0,6.283);x.fill()});x.restore()}
+    moons(x,R,ar,S,cur,a,t,B,LT,c);x.restore()}
   const n=Math.floor((small?70:LITE?Math.min(P.halo,150):P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
   /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
   const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
@@ -114,9 +148,10 @@ function orb(o,R,t,small,cf){
   for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,fl=sparkFlow(t,p,inF,outF),r=R*(1.3+p.o*(.07+a*.08+wk*.05)+fl.dr+sg.burst*(.4+p.o*.3)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
     x.fillStyle=rgba(c,.55*tw*fl.al);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
   x.restore();
-  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke();
+  if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
+  if((cur.mic??cur.listen)>.02){
     /* listening: a small mic in the middle of the O, so you can always see it is hearing you */
-    const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.listen)*(.75+.15*Math.sin(t*2.6));x.strokeStyle=LT?rgba(c,1):"#fff";
+    const s=R*.13;x.save();x.globalCompositeOperation="source-over";x.globalAlpha=Math.min(1,cur.mic??cur.listen)*(.8+.2*(cur.heard||0));const sc=1+.08*(cur.heard||0);x.scale(sc,sc);x.strokeStyle=LT?rgba(c,1):"#fff";
     x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9);x.shadowBlur=s*.6;x.lineWidth=Math.max(1.5,s*.15);x.lineCap="round";
     x.beginPath();x.roundRect(-s*.3,-s*.95,s*.6,s*1.15,s*.3);x.stroke();x.beginPath();x.arc(0,-s*.12,s*.58,.12,Math.PI-.12);x.stroke();
     x.beginPath();x.moveTo(0,s*.46);x.lineTo(0,s*.82);x.stroke();x.restore()}
@@ -136,12 +171,14 @@ function orb(o,R,t,small,cf){
   x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
   const seg=Math.max(2,Math.round(160*B));if(B<1)x.lineCap="round";x.beginPath();
-  if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!RM){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
+  if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!RM&&cur.think+cur.work<.04){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
     x.fillStyle=x.strokeStyle;x.beginPath();for(let i=0;i<=N;i++){const[u,v]=pt(i,1);i?x.lineTo(u,v):x.moveTo(u,v)}x.closePath();
     for(let i=N;i>=0;i--){const[u,v]=pt(i,-1);i===N?x.moveTo(u,v):x.lineTo(u,v)}x.closePath();x.fill("evenodd")}
-  else{for(let i=0;i<=seg;i++){const th=-1.5708+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
+  else if(!small&&B>=1&&splitRing(x,R,cur,t,c,LT)){}
+  else{for(let i=0;i<=seg;i++){const th=S0+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
   if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
   if(!small&&!RM&&bootAge<bootDur+.7)launchSparks(x,R,ringR,B,bootAge,bootDur,c,LT);
+  if(!small&&SPLIT.flashT>-1&&t-SPLIT.flashT<1.2){const k=Math.exp(-(t-SPLIT.flashT)*4.5);for(const [an,m] of [[SPLIT.a+Math.PI,1.2],[SPLIT.a,.7]])flash(x,Math.cos(an)*R,Math.sin(an)*R,R,m*k,c,LT)}
   if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
   x.globalCompositeOperation=LC;
   x.save();x.translate(pl.inner[0],pl.inner[1]);

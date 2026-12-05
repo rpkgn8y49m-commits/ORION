@@ -19,6 +19,8 @@ export const DEFAULT_WORDMARK = "B";
  * own units (420 x 100, baseline 82). The cuts and ring were measured from the font at this size. */
 const SHAPE = { font: "Tomorrow", weight: 800, italic: true, size: 100, mask: "B",
   ring: { cx: 217, cy: 45, r: 152.5, width: 6.5, gap: 7 } };
+/* the middle of the first O, as a share of the wordmark's width (viewBox 420): the launch ring starts above it */
+export const FIRST_O = 57 / 420;
 export const WORDMARK_FONT = `italic 800 100px "${SHAPE.font}"`;
 
 const WORD = "ORION";
