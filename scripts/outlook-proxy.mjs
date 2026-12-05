@@ -115,7 +115,7 @@ export function createOutlookHandler({ config, root, fetchImpl = globalThis.fetc
       if (!C.clientId) throw Object.assign(new Error("no client id"), { reason: "not-configured" });
       const r = await fetchImpl(`${C.authority}/oauth2/v2.0/devicecode`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form({ client_id: C.clientId, scope: SCOPES }) });
       const d = await r.json().catch(() => ({}));
-      if (!d.device_code) { log(`Orion Outlook: Microsoft refused the sign-in request (${d.error || r.status})`); throw Object.assign(new Error("device code refused"), { reason: d.error === "invalid_client" || d.error === "unauthorized_client" ? "app-setup" : "default" }); }
+      if (!d.device_code) { log(`Orion Outlook: Microsoft refused the sign-in request (${d.error || r.status})${d.error_description ? `: ${String(d.error_description).split(/\r?\n/)[0].replace(/[^\w .,:'()\/-]/g, "").slice(0, 240)}` : ""}`); /* Microsoft's own reason: no tokens, no mail */ throw Object.assign(new Error("device code refused"), { reason: d.error === "invalid_client" || d.error === "unauthorized_client" ? "app-setup" : "default" }); }
       const p = { code: d.user_code, url: d.verification_uri || "https://microsoft.com/link", expiresAt: clock() + (d.expires_in || 900) * 1000, device: d.device_code, interval: d.interval || 5 };
       pending = p; poll(p).catch(() => { p.failed = "expired"; });
       return { code: p.code, url: p.url, expiresAt: p.expiresAt };
