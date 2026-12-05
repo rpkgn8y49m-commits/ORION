@@ -23,6 +23,7 @@ import { captionAt } from "./ui/caption.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark } from "./ui/wordmark.js";
+import { METALS, metal, applyMetal } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 import { createSounds, SOUNDS } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
@@ -133,9 +134,10 @@ function playLaunch({force=false,key=P.launch.sound}={}){
 /* ---------- canvases ---------- */
 const mk=fitCanvas;
 const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
-let boot=1,bootT=0,panelsOpen=false;
+let boot=1,bootT=-1e6,panelsOpen=false;
+const RING_DRAW_MS=1100; // the ring draws round in this long at launch, with a spark at each end (orb.js)
 
-const painter=createOrbPainter(()=>({P,cur,boot,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
+const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -149,7 +151,7 @@ const wmKey=()=>P.letter&&P.letter!=="match"&&WM[P.letter]?P.letter:THM().wordma
 const isLight=()=>!!THM().light;
 const tone=()=>LIGHT_TONES[THM().light]||LIGHT_TONES.warm;
 /* state colour, with the theme's own idle colour where it has one */
-const stateColour=s=>s==="idle"&&THM().idle?THM().idle:ST[s].colour;
+const stateColour=s=>s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
 const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
 const mouse={x:0,y:0,tx:0,ty:0};
@@ -183,7 +185,7 @@ let thGL=null;const thCv=document.createElement("canvas");
 function paintThumbs(){
   if(!thGL)thGL=createBackdropRenderer(thCv);
   document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=THEMES[k].light,tn=LIGHT_TONES[lt],R=H*.2;
-    if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,inside:P.inside,t:26,e:0,tk:0,sl:0,c:[232,207,150],mx:0,my:0});x.drawImage(thCv,0,0)}
+    if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,inside:P.inside,t:26,e:0,tk:0,sl:0,c:metal(P.metal).idle,mx:0,my:0});x.drawImage(thCv,0,0)}
     x.setTransform(2,0,0,2,0,0);x.strokeStyle=lt?tn.thumb:"rgba(240,215,160,.95)";x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:"rgba(240,215,160,.8)";x.shadowBlur=8;
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
 
@@ -401,6 +403,7 @@ const AB=[["calendar","Calendar","Read and add events"],["files","Files","Find a
 $("abil").innerHTML=AB.map(([k,n,d])=>`<div class="row"><span class="ic"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><div class="tx"><div>${n}</div><small>${d}</small></div><button class="sw" role="switch" data-a="${k}" aria-label="${n}"></button></div>`).join("");
 $("thopts").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="op" data-th="${k}"><span class="thumb"><canvas data-th="${k}"></canvas><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wordmark)}</svg></span><div>${t.name}${t.mockup?'<span class="tag">Mockup</span>':""}</div><small>${t.desc}</small></button>`).join("");
 {const opts=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join("");$("autoday").innerHTML=$("autonight").innerHTML=opts}
+$("metal").innerHTML=Object.entries(METALS).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join("");
 $("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.entries(WM).map(([k,w])=>`<option value="${k}">${w.name}</option>`).join("");
 $("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
@@ -409,6 +412,7 @@ $("lsopts").innerHTML=Object.entries(LAUNCH_SOUNDS).map(([k,s])=>`<div class="op
 $("lwhen").innerHTML=Object.entries(LAUNCH_WHEN).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
+  applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion at rest, the clock and the logo";
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
   document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
@@ -443,6 +447,7 @@ document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b
 $("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
 [["autoday","day"],["autonight","night"],["autofrom","from"],["autoto","to"]].forEach(([id,k])=>$(id).onchange=e=>{if(e.target.value){P.auto[k]=e.target.value;sync();save()}});
 $("letter").onchange=e=>{P.letter=e.target.value;sync();save()};
+$("metal").onchange=e=>{P.metal=e.target.value;sync();save();renderState()};
 $("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
 document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
 document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
@@ -489,7 +494,7 @@ const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin
   const sy=.5+.5*(.5*Math.sin(u*9.1)+.3*Math.sin(u*14.3+1)+.2*Math.sin(u*5.3+2));return ph*(.25+.75*sy)};
 let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
-  const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
+  const bp=reduce.matches?1:Math.min(1,(now-bootT)/RING_DRAW_MS);boot=1-(1-bp)**2;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
@@ -501,7 +506,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
-  if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,[232,207,150]))}
+  if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,metal(P.metal).idle))}
   requestAnimationFrame(frame)}
 applyLayout();WIDE.addEventListener("change",applyLayout);
 render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);

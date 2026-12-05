@@ -8,7 +8,8 @@ export const AUXILIARY = ["confirm", "error", "sleeping"];
  * energy: how lively the backdrop gets; timeout: config.timeouts key (none = may last forever);
  * onTimeout: where an overrun goes; next: states it may move to (idle, error and sleeping are always allowed). */
 export const STATES = {
-  idle: { label: "Idle", colour: [232, 207, 150], spin: 0.15, energy: 0,
+  idle: { label: "Idle", colour: [239, 229, 207], // white gold; the Metal setting replaces it (ui/metal.js)
+    spin: 0.15, energy: 0,
     next: ["listening", "thinking", "speaking", "confirm"] },
   listening: { label: "Listening", colour: [255, 246, 226], spin: 0.4, energy: 0.3,
     timeout: "listeningMs", onTimeout: "idle", next: ["thinking", "speaking"] },

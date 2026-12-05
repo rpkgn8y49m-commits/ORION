@@ -1,6 +1,6 @@
 /* The ORION wordmark, Frontier Blade: Tomorrow ExtraBold Italic with a slanted cut through both O's (the
- * mask mB, leaning right like the light that travels round Orion's ring). In three colours: gold for dark
- * themes, deep gold for Ivory, deep ink for the cool bright themes. The logo (top left) adds Orion's ring,
+ * mask mB, leaning right like the light that travels round Orion's ring). In three colours: the metal (white
+ * gold unless changed in Settings, see metal.js) for dark themes, a deeper metal for Ivory, deep ink for the cool bright themes. The logo (top left) adds Orion's ring,
  * passing behind the word through the middle of the first O and the N, with a thin gap round the letters.
  * Drawing only. The gradients and the mask it names (#wg*, #mB) are defined in index.html.
  *
@@ -9,8 +9,8 @@
  * the two look identical at rest. */
 
 export const WORDMARKS = {
-  B: { letter: "A", name: "Frontier gold", desc: "Gold, for dark themes", fill: "B" },
-  BD: { letter: "B", name: "Frontier deep gold", desc: "Deep gold for light backdrops", fill: "D" },
+  B: { letter: "A", name: "Frontier", desc: "In your metal, for dark themes", fill: "B" },
+  BD: { letter: "B", name: "Frontier deep", desc: "A deeper metal for light backdrops", fill: "D" },
   BN: { letter: "C", name: "Frontier ink", desc: "Deep navy for bright daylight backdrops", fill: "N" },
 };
 export const DEFAULT_WORDMARK = "B";

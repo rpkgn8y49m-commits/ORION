@@ -1,9 +1,10 @@
 /* Orion's settings: the defaults, loading them (with older saved settings brought up to date) and saving.
  * Kept in browser storage on this device; never synced. */
 import { DEFAULT_AUTO, migrateThemeSettings } from "./ui/backdrop/themes.js";
+import { METALS, DEFAULT_METAL } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, LAUNCH_WHEN, DEFAULT_LAUNCH_SOUND, DEFAULT_LAUNCH_WHEN } from "./audio/launch.js";
 
-export const DEFAULT_SETTINGS={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",faceClock:true,perf:"auto",clockTicks:true,uiSounds:true,ownVoice:true,layout:"minimal",speakRing:"blend",
+export const DEFAULT_SETTINGS={brain:"hybrid",depth:"delve",tone:"calm",callme:"",wake:"Orion",listen:true,speak:true,theme:"nebular",auto:{...DEFAULT_AUTO},launch:{sound:DEFAULT_LAUNCH_SOUND,when:DEFAULT_LAUNCH_WHEN,last:""},letter:"match",metal:DEFAULT_METAL,bgs:1,drift:true,wave:"bars",sound:"chimes",vol:.6,voice:"",rate:1,pitch:1,voiceOK:false,bargeIn:true,keepListening:true,inside:"shadow",faceClock:true,perf:"auto",clockTicks:true,uiSounds:true,ownVoice:true,layout:"minimal",speakRing:"blend",
   wsize:48,wop:.85,corner:"br",hist:true,glow:1,halo:420,spin:1,size:1,hud:1,
   abil:{calendar:true,files:true,browser:true,home:false,code:true,mail:false,screen:false}};
 export const LAYOUT_KEYS=["minimal","split"];
@@ -18,6 +19,7 @@ export function loadSettings(storage,key){const DEF=DEFAULT_SETTINGS;let P=struc
   if(!SPEAK_RINGS.includes(P.speakRing))P.speakRing=DEF.speakRing;
   delete P.hour24; // the clock is always 24-hour now
   if(!["auto","full","light"].includes(P.perf))P.perf=DEF.perf;
+  if(!METALS[P.metal])P.metal=DEF.metal;
   P.launch={...DEF.launch,...(P.launch||{})};if(!LAUNCH_SOUNDS[P.launch.sound])P.launch.sound=DEFAULT_LAUNCH_SOUND;if(!LAUNCH_WHEN[P.launch.when])P.launch.when=DEFAULT_LAUNCH_WHEN;
   return P}
 
