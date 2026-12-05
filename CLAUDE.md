@@ -198,5 +198,7 @@ tests/smoke/reference/ after any change that could affect what you see.
 ## Workflow
 - Before editing, list the files to be created or changed. Verify after each step.
 - A visual change needs before and after screenshots at desktop and phone sizes.
-- Publish updates to the Orion Lab artifact (now multi-file), then push to GitHub
+- Publish updates to the Orion Lab artifact (now multi-file) from a copy in which every CSS link and
+  relative import carries ?v=<commit> (browsers otherwise keep old modules inside the artifact frame,
+  even after a hard refresh); publish every src/ and styles/ file each time. Then push to GitHub
   rpkgn8y49m-commits/ORION (the restructure branch until it is merged).
