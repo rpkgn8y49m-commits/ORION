@@ -1,0 +1,55 @@
+# Orion roadmap
+
+Agreed plans and decisions, so any future session (or person) picks up where we left off.
+Nothing here is built yet unless it says so. Keys and personal details never go in this file.
+
+## Next: the mini PC (GMKtec M6 Ultra, Windows 11), arriving 11 December 2026
+- Install with the Windows kit (README → "Windows 11: the always-on hub"; windows/ folder).
+  The kit is written but untested on real Windows: expect small fixes on the day.
+- Check: mic in Edge, sounds and launch sound, your ElevenLabs voice, start at sign-in, full screen.
+- Connect Outlook again on the mini PC (Settings → Privacy → Connect; same Application (client) ID).
+- Once it runs there: call it version 1.0.
+
+## To do, in the agreed order
+1. **Email cards fade away** once Orion has finished reading an email (no closing by hand).
+2. **Real calendar and briefing**: Outlook calendar through the same Microsoft sign-in
+   (adds the Calendars.Read permission, approved once). The briefing becomes your real day:
+   calendar, weather, important email.
+3. **Wake word "Orion"**: always listening for its name on the hub, on the machine itself
+   (nothing leaves the PC until it hears "Orion"). Preferred engine: Picovoice Porcupine (custom
+   wake word, runs in Orion's window, free personal plan: check its terms first; the access key
+   goes in .env). Alternative: openWakeWord (open source, needs Python). Ask before adding either.
+   Settings: Wake word "Orion" (default) / "Hey Orion" (if it wakes by mistake) / Off, plus a
+   small sign when it is listening for its name. Tune sensitivity in the real room.
+4. **Full email window**: tapping an email card opens a larger window with the whole email and
+   Reply / Forward (both still ask for Approve before anything is sent).
+5. **Voice settings page, redone**: "Voice of Orion: your voice (default)", then a small set of
+   4-5 good alternative voices (not the long list of computer voices), and a switch "Change by
+   asking" so the AI in use can switch voice when asked ("try a different voice", "back to my
+   voice"; a set_voice tool, no approval needed). Show which AI is answering (e.g. Claude Haiku
+   5.5, Local).
+6. **Local brain (private mode)** on the mini PC: an on-device model that can use tools.
+   Email already works on Local, and nothing goes to Claude there.
+7. **Messages (texts)**: iMessage exists only on Apple devices. On the Mac: read the Messages
+   history (needs Full Disk Access for Terminal), send through Messages after Approve. For the
+   Windows hub: the Mac would relay texts. Decide which. Until then texts are samples.
+8. **Runs unattended**: comes back by itself after a crash or restart, and says when something
+   needs attention (e.g. "Outlook needs signing in again").
+9. Check the Claude and ElevenLabs spend limits (an always-on hub talks more).
+10. Optional: refilm the promo (it still says "Call with Sam").
+
+## Only if Orion is ever published
+- The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
+  Classes 9 and 42; Orion Advisor Solutions has "Orion" AI assistants; several "Orion AI" apps on
+  Google Play). "OrionO" is too close, and "OORION" (voice read-aloud software) is already filed.
+  Fine for personal and family use.
+- Ideas (unchecked): a product name from Orion's own stars, keeping "Orion" as the assistant's
+  name: Mintaka, Meissa, Alnilam, Saiph; or a made-up word (Orvana, Lumeo, Aurin, Halora).
+  Register the ring logo as well as the name.
+- Also needed: UK trade mark (and an attorney's clearance check), privacy policy (UK GDPR),
+  Microsoft publisher verification for other people's Outlook, signed installers, a cost model
+  (own keys or subscription), support. Path: family and friends, then a small invite-only test,
+  then public.
+
+## Rough progress (December 2026)
+Personal everyday hub: about 65%. Public product: about 25-30%.

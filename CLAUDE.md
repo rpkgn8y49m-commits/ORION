@@ -5,6 +5,7 @@ Targets: browser, then desktop apps for Windows 11 (GMKtec M6 Ultra mini PC, the
 and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral.
 
 ## Status
+Plans, decisions and the agreed to-do order: docs/ROADMAP.md (read it at the start of a session).
 The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
