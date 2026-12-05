@@ -71,6 +71,17 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   or working; pulse with the voice while speaking; hold still at the top for your OK; gather aside and dim asleep.
 - Mic in the O: stays on at least 1 s after listening starts, and 0.5 s after the last words arrive
   (voice typing's interim results), so a quick "yes" does not blink it.
+- Weather (platform/weather.js page side, scripts/weather-proxy.mjs server side, tools/weather.js): Settings →
+  General → Weather takes a town (Find, then pick if several match) or "Use my location"; kept as
+  P.wx = { name, lat, lon }, rounded to 2 decimal places. The Weather card shows "Weather · Town", the
+  live temperature, condition, wind, tonight's low and "Rain in about N minutes" when the next two hours
+  bring it; refreshed every config weather.refreshMin. get_weather answers "what's the weather?",
+  "will it rain?", "weather in Paris". No server (the online preview) or no place: the sample card stays.
+- Email and messages (connectors/mail.js, tools/mail.js: check_email, read_email, check_messages,
+  read_message; replies through send_message with to and via): the cards orbit Orion like the briefing,
+  in a second set (#mailp; one set at a time; Escape or the briefing button closes it). Tapping a card
+  reads it. "Read Jordan's" brings that card round and marks it. Until Outlook (Microsoft sign-in) and
+  the Mac's Messages are connected the source is a sample inbox, each card marked Sample.
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.
@@ -190,6 +201,22 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   first. Never on Local: Orion says that reading files needs Claude for now (private reading comes
   with the mini PC). Saved history keeps only each file's name and, for a photo, a small
   thumbnail, never the file; "Clear" deletes those too.
+- Weather (Settings → General → Weather): off until you give a town or press "Use my location".
+  Your location is kept in this browser only, rounded to about 1 km (two decimal places), and
+  only that is sent, through the Orion server, to Open-Meteo (free, no account) for the forecast.
+  The town search sends just the town's name. On Local the weather still works: it is not your
+  conversation, only a place.
+- Email (Outlook) and Messages (iMessage and texts on this Mac), when connected: each is off until
+  you turn it on in Settings → Privacy. Orion reads only what a request needs (the newest few, or
+  the one you name), straight from Microsoft or the Mac's Messages, through the Orion server.
+  Nothing is copied, stored or remembered: the cards and anything read aloud disappear when the
+  conversation is cleared. With Hybrid or Cloud, what Orion reads for a request is part of that
+  conversation and goes to Claude like the rest of it; never on Local, where Orion says reading
+  mail needs Claude for now. Replies are drafted on screen and sent only after your OK, every
+  time; Orion never deletes, forwards or marks anything without being asked. The Microsoft
+  sign-in token lives in a file beside .env (git-ignored), never in the browser. WhatsApp is not
+  connected: it has no official access for personal accounts.
+- Until those are connected, the email and message cards are clearly marked samples.
 - Keys live only in .env on the machine running the server: never in the browser, the repo,
   logs or messages. The server logs errors without message content.
 - The server listens only on this machine (127.0.0.1) and refuses requests from other sites.

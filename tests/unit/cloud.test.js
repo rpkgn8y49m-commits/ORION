@@ -107,7 +107,7 @@ test("a whole conversation through Orion's core: the tool call asks first, and e
     speak: async () => {}, stopSpeaking() {}, markStopped() {}, showBriefing() {}, setBusy() {}, wake() {} };
   const a = createAssistant({ config, machine, ai: createAIClient({ config, backends: { cloud: createCloudBackend() } }), tools: createDefaultTools({ config }), ui, report: () => {}, getSettings: () => settings });
 
-  const p = a.send("Tell Sam I'm running late");
+  const p = a.send("Tell Jordan I'm running late");
   for (let i = 0; i < 200 && !approvals.length; i++) await new Promise((r) => setTimeout(r, 10));
   assert.equal(approvals.length, 1, "asked before sending");
   assert.equal(machine.state, "confirm");

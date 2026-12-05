@@ -69,6 +69,10 @@ export const SCHEMA = [
   { path: "files.maxImageEdgePx", env: "ORION_PUBLIC_FILES_MAX_IMAGE_EDGE_PX", type: "int", min: 200, default: 1568, doc: "Photos are sent no larger than this on the long side" },
   { path: "files.thumbPx", env: "ORION_PUBLIC_FILES_THUMB_PX", type: "int", min: 24, default: 96, doc: "Size of the small picture kept in the conversation for a photo" },
 
+  // ---- weather: the forecast from Open-Meteo (free, no key), through the Orion server ----
+  { path: "weather.endpoint", env: "ORION_PUBLIC_WEATHER_ENDPOINT", type: "string", default: "/api/weather", doc: "Orion server route for the forecast and the town search" },
+  { path: "weather.refreshMin", env: "ORION_PUBLIC_WEATHER_REFRESH_MIN", type: "int", min: 5, default: 30, doc: "Fetch the forecast again after this many minutes" },
+
   // ---- tools ----
   { path: "tools.timeoutMs", env: "ORION_PUBLIC_TOOL_TIMEOUT_MS", type: "int", min: 500, default: 20000, doc: "Give up on one tool call after this long" },
 
@@ -85,6 +89,9 @@ export const SCHEMA = [
   { path: "voice.stability", env: "ORION_ELEVENLABS_STABILITY", type: "int", min: 0, max: 100, default: 50, server: true, doc: "Your voice: lower is more expressive, higher is steadier (percent)" },
   { path: "voice.similarity", env: "ORION_ELEVENLABS_SIMILARITY", type: "int", min: 0, max: 100, default: 80, server: true, doc: "Your voice: how closely to match the recording (percent)" },
   { path: "voice.elevenlabsBaseUrl", env: "ORION_ELEVENLABS_BASE_URL", type: "string", default: "https://api.elevenlabs.io", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
+  { path: "weather.forecastUrl", env: "ORION_WEATHER_FORECAST_URL", type: "string", default: "https://api.open-meteo.com/v1/forecast", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
+  { path: "weather.geocodeUrl", env: "ORION_WEATHER_GEOCODE_URL", type: "string", default: "https://geocoding-api.open-meteo.com/v1/search", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
+  { path: "weather.cacheMin", env: "ORION_WEATHER_CACHE_MIN", type: "int", min: 0, default: 10, server: true, doc: "Reuse a forecast for this many minutes before asking Open-Meteo again" },
   { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },
   { path: "secrets.elevenlabsApiKey", env: "ELEVENLABS_API_KEY", type: "string", default: "", secret: true, doc: "Your ElevenLabs API key. With ORION_ELEVENLABS_VOICE_ID it makes Orion speak in your voice" },
   { path: "secrets.anthropicApiKey", env: "ANTHROPIC_API_KEY", type: "string", default: "", secret: true, doc: "Your Claude Console API key. Setting it switches Orion to Claude. Leave empty to stay on the free preview" },

@@ -7,6 +7,9 @@ body.light .pn::before{background:radial-gradient(closest-side,rgba(255,253,247,
 body.light .wxi{stroke:var(--acc)}
 body.light .pn .big,body.light .pn p,body.light .pn ul{color:var(--ink);text-shadow:0 1px 12px rgba(255,255,255,.8)}
 body.light .pn h3,body.light .pn li b{color:var(--acc)}
+body.light .pn .subj{color:var(--ink);text-shadow:none}
+body.light .pn .smp{color:var(--acc)}
+body.light .pn.imp h3 span::before,body.light .pn.sel::after{background:var(--acc);box-shadow:none}
 body.light .pn .tk li::before{border-color:var(--mute)}
 body.light .ib.go{background:#a87a2c;color:#fff}
 body.light .chip{background:rgba(255,255,255,.94)}

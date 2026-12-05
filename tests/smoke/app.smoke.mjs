@@ -117,7 +117,7 @@ try {
   check((await d.evaluate(() => window.orion.state)) === "idle" && (await d.textContent("#status")) === idleLabel, "error returns to idle by itself");
 
   // an action that needs approval shows the confirm card; approving completes it
-  await d.click("text=Email Sam the Q1 notes");
+  await d.click("text=Email Jordan the Q1 notes");
   await d.waitForTimeout(1500);
   check(await d.isVisible(".ask .btn.pri"), "approval card appears for a send action");
   await shot(d, "flow-approval");
@@ -251,8 +251,8 @@ try {
   check(await d.evaluate(() => document.body.classList.contains("lay-minimal")), "Minimal is the default layout");
   check(!(await d.isVisible("#q")) && (await d.isVisible("#mic")) && (await d.isVisible("#sugg")), "Minimal shows the mic and suggestions, no text box");
   await shot(d, "minimal-empty");
-  await d.keyboard.type("Email Sam the Q1 notes");
-  check((await d.inputValue("#q")) === "Email Sam the Q1 notes", "typing anywhere goes into the message box");
+  await d.keyboard.type("Email Jordan the Q1 notes");
+  check((await d.inputValue("#q")) === "Email Jordan the Q1 notes", "typing anywhere goes into the message box");
   await d.keyboard.press("Enter");
   await d.waitForTimeout(1500);
   check(await d.isVisible(".ask .btn.pri"), "Minimal: the approval shows as one card");

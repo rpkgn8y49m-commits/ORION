@@ -12,13 +12,13 @@ test("weather: the temperature and the conditions", () => {
 
 test("times, with the day when it is said", () => {
   assert.deepEqual(mentionCards("The design review is at 2:00 tomorrow.").map((c) => [c.label, c.detail]), [["2:00", "Tomorrow"]]);
-  assert.deepEqual(mentionCards("Call Sam at 3pm.").map((c) => c.label), ["3:00 pm"]);
+  assert.deepEqual(mentionCards("Call Jordan at 3pm.").map((c) => c.label), ["3:00 pm"]);
 });
 
 test("places after in, near or around; people and app words are not places", () => {
   assert.deepEqual(mentionCards("The hotel is in San Sebastian, near the old town.").map((c) => c.label), ["San Sebastian"]);
   assert.deepEqual(mentionCards("In Delve deeper mode I'd check a couple of sources."), []);
-  assert.deepEqual(mentionCards("Send it to Sam."), []);
+  assert.deepEqual(mentionCards("Send it to Jordan."), []);
 });
 
 test("nothing to show: numbers and plain words alone make no card", () => {

@@ -26,7 +26,7 @@ function weatherCard(s) {
   if (!t && !cond) return null;
   const temp = t ? `${t[1]}°${t[2] ? t[2].toUpperCase() : t[3] ? t[3][0].toUpperCase() : ""}` : "";
   const day = s.match(DAY);
-  return { kind: "weather", icon: cond ? cond[0] : "sun", label: temp || cond[2], ...(temp && cond ? { detail: cond[2] } : day ? { detail: cap(day[1]) } : {}) };
+  return { kind: "weather", icon: cond ? cond[0] : day && /tonight|evening/i.test(day[1]) ? "moon" : "sun", label: temp || cond[2], ...(temp && cond ? { detail: cond[2] } : day ? { detail: cap(day[1]) } : {}) };
 }
 
 function timeCards(s) {

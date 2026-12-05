@@ -56,7 +56,7 @@ test("the day question opens the briefing after speaking", async () => {
 
 test("an action asks first; approving runs it, then Orion says it is done", async () => {
   const { a, ui, states } = setup();
-  const p = a.send("Email Sam the Q1 notes");
+  const p = a.send("Email Jordan the Q1 notes");
   await until(() => ui.approvals.length === 1);
   assert.equal(states.at(-1), "confirm");
   a.answerApproval(true);
@@ -68,7 +68,7 @@ test("an action asks first; approving runs it, then Orion says it is done", asyn
 
 test("declining: nothing runs and Orion says so", async () => {
   const { a, ui, states } = setup();
-  const p = a.send("Email Sam the Q1 notes");
+  const p = a.send("Email Jordan the Q1 notes");
   await until(() => ui.approvals.length === 1);
   a.answerApproval(false);
   await p;
@@ -78,7 +78,7 @@ test("declining: nothing runs and Orion says so", async () => {
 
 test("a new message while waiting for approval abandons the action", async () => {
   const { a, ui, machine } = setup();
-  const p = a.send("Email Sam the Q1 notes");
+  const p = a.send("Email Jordan the Q1 notes");
   await until(() => ui.approvals.length === 1);
   await a.send("What can you do?");
   await p;
@@ -146,7 +146,7 @@ test("messages arriving while asleep wake Orion first", async () => {
 
 test("the conversation history is what the model sees, tool results included", async () => {
   const { a, ui } = setup();
-  const p = a.send("Email Sam the Q1 notes");
+  const p = a.send("Email Jordan the Q1 notes");
   await until(() => ui.approvals.length === 1);
   a.answerApproval(true);
   await p;

@@ -28,6 +28,8 @@ import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, l
 import { createSounds, SOUNDS } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
 import { $, esc } from "./ui/dom.js";
+import { createWeather, hereNow, roundPlace, hasPlace } from "./platform/weather.js";
+import { createSampleSource, brief } from "./connectors/mail.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
@@ -216,15 +218,36 @@ const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 /* ---------- briefing ---------- */
 /* Briefing cards: on wide screens in Minimal they orbit Orion (ui/card-orbit.js); otherwise a row or two columns. */
 const cardOrbit=createCardOrbit({box:$("panels"),stage:$("stage"),cards:[...document.querySelectorAll("#panels .pn")],reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
-function syncOrbit(){const want=panelsOpen&&innerWidth>=1240&&LAY==="minimal";document.body.classList.toggle("orbit",want);if(want)cardOrbit.open();else cardOrbit.close()}
-addEventListener("resize",()=>{if(panelsOpen)syncOrbit()});
-addEventListener("wheel",e=>{if(cardOrbit.on&&V==="assistant"&&!e.target.closest(".convo")&&cardOrbit.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
-$("brief").onclick=()=>panels(!panelsOpen);
+function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);
+  if(want&&panelsOpen)cardOrbit.open();else cardOrbit.close();if(setOrbit){if(want&&setOpen)setOrbit.open();else setOrbit.close()}}
+const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
+addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
+addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
+function panels(o){if(o)closeSet();panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+/* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
+const MAIL=createSampleSource();let setOpen=null,setOrbit=null,setList=[];
+const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
+  (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(MAIL.sample?`<small class="smp">Sample</small>`:"")+`</article>`;
+function showSet(kind,items){if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+  closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
+  cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
+  box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;
+  const order=items.map(m=>box.querySelector(`[data-id="${CSS.escape(m.id)}"]`));
+  setOrbit=createCardOrbit({box,stage:$("stage"),cards:order,reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});syncOrbit()}
+function closeSet(){if(!setOpen)return;setOrbit?.close();setOrbit=null;setOpen=null;$("mailp").classList.remove("open");syncOrbit()}
+function focusSet(id){const i=setList.findIndex(m=>m.id===id);if(i<0)return;$("mailp").querySelectorAll(".pn").forEach(c=>c.classList.toggle("sel",c.dataset.id===id));
+  if(setOrbit?.on)setOrbit.focus(i);else $("mailp").querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
+$("mailp").onclick=e=>{const c=e.target.closest(".pn");if(!c||!setOpen)return;const m=setList.find(x=>x.id===c.dataset.id);if(m)core.send(`Read ${setOpen==="mail"?"the email":"the message"} from ${m.from}`)};
+/* for the email and message tools: show the cards, or open one */
+function mailbox(kind,action,q={}){
+  if(action==="list"){const items=MAIL.list(kind,q);if(items.length)showSet(kind,items);return{available:true,sample:MAIL.sample,count:items.length,items:items.map(brief)}}
+  let m=MAIL.open(kind,q);if(!m&&setOpen===kind)m=setList[0]||null;if(!m)return{available:true,sample:MAIL.sample,found:false};
+  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);return{available:true,sample:MAIL.sample,found:true,...brief(m),body:m.body}}
+$("brief").onclick=()=>{if(setOpen)return closeSet();panels(!panelsOpen)};
 document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(innerWidth>=1240)uiSound("card")}));
 
 /* ---------- conversation ---------- */
-const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Sam at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
+const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Jordan at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
 /* The old sample chat is no longer shown; drop it from saved history too. */
 const isSample=m=>SAMPLE.some(x=>x.w===m.w&&x.t===m.t);
 msgs=[];
@@ -281,6 +304,8 @@ const ui={
   stopSpeaking(){if(SY)SY.cancel();cloudVoice.cancel()},
   markStopped(){const last=msgs[msgs.length-1];if(last&&last.w==="or"&&last.done===false){last.stopped=1;render();save()}},
   showBriefing(){panels(true)},
+  weather:place=>weatherFor(place),
+  mailbox:(kind,action,q)=>mailbox(kind,action,q),
   setBusy(b){busy=b;renderState()},
   wake(){wakeUp(true)},
 };
@@ -351,7 +376,7 @@ const typingIn=t=>/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditab
 addEventListener("keydown",e=>{
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
-  if(cardOrbit.on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();cardOrbit.step(e.key==="ArrowRight"?1:-1);return}
+  if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}
   if(e.key==="\\"){e.preventDefault();P.layout=P.layout==="split"?"minimal":"split";applyLayout();sync();save();return}
   if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing"))setTyping(true); // the key goes into the box
 });
@@ -402,7 +427,34 @@ function paintFace(d){const tp=timeParts(d),dp=dateParts(d,LOCALE),k=tp.text+dp.
   $("fdate").setAttribute("viewBox",`-6 -2 ${dd.width+12} 106`);$("fdate").innerHTML=dd.svg;$("fwd").textContent=dp.weekday;
   $("face").setAttribute("aria-label",d.toLocaleString(LOCALE,{hour:"2-digit",minute:"2-digit",hour12:false,weekday:"long",day:"numeric",month:"long"}))}
 /* the weather symbol beside the temperature: from the description, with the moon at night */
-const paintWeather=d=>{const el=$("wxi");if(el)el.innerHTML=weatherIcon(conditionOf($("wxd").textContent),isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
+const paintWeather=d=>{const el=$("wxi"),live=WX.last&&hasPlace(P.wx);if(el)el.innerHTML=weatherIcon(conditionOf(live?WX.last.cond:$("wxd").textContent),live?!WX.last.day:isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
+/* ---------- the weather: your town's forecast on the Weather card (platform/weather.js) ---------- */
+const WX=createWeather({config}),WX_SAMPLE={t:$("wxt").textContent,d:$("wxd").textContent};
+const WX_NOTE={"no-server":"The weather needs the Orion server on your Mac (npm run dev)",busy:"The weather service is busy. Try again in a little while",denied:"Location was turned down. Type your town instead",
+  "no-location":"Your location isn't available. Type your town instead","not-found":"No town by that name. Try adding the county or country",default:"Couldn't reach the weather service. Try again in a little while"};
+function paintForecast(d){if(d){$("wxt").textContent=`${d.temp}°`;$("wxd").textContent=d.line}else{$("wxt").textContent=WX_SAMPLE.t;$("wxd").textContent=WX_SAMPLE.d}
+  $("wxh").textContent=d&&P.wx.name&&P.wx.name!=="Your location"?`Weather · ${P.wx.name}`:"Weather";paintWeather(new Date())}
+async function refreshWeather(force){if(!hasPlace(P.wx))return;const r=await WX.forecast(P.wx,{force});if(r.ok)paintForecast(r.data);return r}
+let wxPicks=[];
+function wxUI(msg){const on=hasPlace(P.wx);$("wxforget").hidden=!on;if(on&&document.activeElement!==$("wxtown"))$("wxtown").value=P.wx.name!=="Your location"?P.wx.name:"";
+  $("wxnote").textContent=msg||(on?`Showing ${P.wx.name==="Your location"?"where you are":P.wx.name}. Only a rough location (about 1 km) is sent, to Open-Meteo`:"Your town, for the weather card and questions about the weather. Only a rough location (about 1 km) is sent, to Open-Meteo")}
+async function setPlace(p){P.wx=roundPlace(p);save();$("wxpick").hidden=true;wxUI();const r=await refreshWeather(true);if(r&&!r.ok)wxUI(WX_NOTE[r.reason]||WX_NOTE.default)}
+async function findTown(){const q=$("wxtown").value.trim();if(!q)return;$("wxfind").disabled=true;wxUI("Looking…");const r=await WX.find(q);$("wxfind").disabled=false;
+  if(!r.ok)return wxUI(WX_NOTE[r.reason]||WX_NOTE.default);if(!r.places.length)return wxUI(WX_NOTE["not-found"]);
+  if(r.places.length===1)return setPlace(r.places[0]);wxPicks=r.places;
+  $("wxsel").innerHTML=`<option value="">Pick one</option>`+r.places.map((p,i)=>`<option value="${i}">${esc(p.name)}${p.area?", "+esc(p.area):""}</option>`).join("");$("wxpick").hidden=false;wxUI("Several places match. Pick yours below")}
+$("wxfind").onclick=findTown;$("wxtown").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();findTown()}};
+$("wxsel").onchange=e=>{const p=wxPicks[+e.target.value];if(e.target.value!==""&&p)setPlace(p)};
+$("wxhere").onclick=async()=>{wxUI("Asking your browser…");const r=await hereNow();if(r.ok)setPlace(r.place);else wxUI(WX_NOTE[r.reason]||WX_NOTE.default)};
+$("wxforget").onclick=()=>{P.wx={...DEFAULT_SETTINGS.wx};save();$("wxtown").value="";wxUI();paintForecast(null)};
+/* for the get_weather tool: your town, or a named place (looked up, not saved) */
+async function weatherFor(place){let p=P.wx;
+  if(place&&place.trim()){const f=await WX.find(place);if(!f.ok)return{available:false,reason:f.reason};if(!f.places.length)return{available:false,reason:"not-found",place};p=f.places[0]}
+  else if(!hasPlace(p))return{available:false,reason:"no-place",fix:"Settings → General → Weather"};
+  const r=place&&place.trim()?await createWeather({config}).forecast(p):await WX.forecast(p);if(!r.ok)return{available:false,reason:r.reason};
+  if(p===P.wx)paintForecast(r.data);const{temp,cond,wind,low,high,rainIn,line,next}=r.data;
+  return{available:true,place:p.name==="Your location"?"where you are":p.name,temp,cond,wind,low,high,rainIn,line,next}}
+refreshWeather();setInterval(()=>refreshWeather(),config.weather.refreshMin*60000);
 const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
@@ -432,7 +484,7 @@ function sync(){
   document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
   $("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
-  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;
+  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;wxUI();
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
   curTheme=activeTheme(P);document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===curTheme));
@@ -496,7 +548,7 @@ $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back onli
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
-    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else{dev(false);$("bub").classList.remove("open")}}});
+    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 

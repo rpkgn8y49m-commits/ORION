@@ -29,8 +29,8 @@ test("events pass through and the turn ends with done", async () => {
 test("the system prompt reaches the backend", async () => {
   let seen;
   const ai = createAIClient({ config, backends: { t: backend(async function* (o) { seen = o.system; yield { type: "done" }; }) } });
-  await collect(ai.ask({ messages: [], backend: "t", tone: "bright", name: "Sam" }));
-  assert.match(seen, /called Sam/);
+  await collect(ai.ask({ messages: [], backend: "t", tone: "bright", name: "Jordan" }));
+  assert.match(seen, /called Jordan/);
   assert.ok(seen.includes(TONES.bright.instruction));
 });
 
@@ -83,9 +83,9 @@ test("preview: steps for deeper answers, the briefing tool for the day, and send
   const day = await collect(ai.ask({ messages: [{ role: "user", content: "What's my day look like?" }], depth: "deep" }));
   assert.equal(day.filter((e) => e.type === "progress").length, 6);
   assert.ok(day.some((e) => e.type === "tool_call" && e.name === "show_briefing"));
-  const send = await collect(ai.ask({ messages: [{ role: "user", content: "Email Sam the Q1 notes" }] }));
+  const send = await collect(ai.ask({ messages: [{ role: "user", content: "Email Jordan the Q1 notes" }] }));
   assert.deepEqual(send.map((e) => e.type), ["tool_call", "done"]);
-  assert.deepEqual(send[0].input, { text: "Email Sam the Q1 notes" });
+  assert.deepEqual(send[0].input, { text: "Email Jordan the Q1 notes" });
   const after = (ok) => collect(ai.ask({ messages: [{ role: "user", content: "x" }, { role: "tool", name: "send_message", content: { ok } }] }));
   assert.match((await after(true))[0].text, /Done/);
   assert.match((await after(false))[0].text, /won't/);

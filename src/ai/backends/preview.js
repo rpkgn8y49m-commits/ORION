@@ -3,9 +3,9 @@
 
 const REPLIES = [
   { match: /day|plate|today|schedule|briefing|weather/i, briefing: true, text: {
-    quick: "Design review at 2:00, Sam at 3:30, Q1 notes due by 5. Clear and 12° outside.",
-    delve: "Your afternoon has three fixed points: the design review at 2:00, a call with Sam at 3:30 and the Q1 notes due by 5. It's clear and 12°, so a walk between the two meetings would fit. I've put the details on the briefing cards.",
-    deep: "Here's the full picture. Fixed: design review 2:00, Sam 3:30, Q1 notes due 5:00. Open: 2:45 to 3:30 and after 4:15. The notes are the risk, so I'd use the 2:45 gap for them. Weather is clear, 12°, dropping to 6° tonight. Three unread emails, one from Sam marked important. Details are on the briefing cards." } },
+    quick: "Design review at 2:00, Jordan at 3:30, Q1 notes due by 5. Clear and 12° outside.",
+    delve: "Your afternoon has three fixed points: the design review at 2:00, a call with Jordan at 3:30 and the Q1 notes due by 5. It's clear and 12°, so a walk between the two meetings would fit. I've put the details on the briefing cards.",
+    deep: "Here's the full picture. Fixed: design review 2:00, Jordan 3:30, Q1 notes due 5:00. Open: 2:45 to 3:30 and after 4:15. The notes are the risk, so I'd use the 2:45 gap for them. Weather is clear, 12°, dropping to 6° tonight. Three unread emails, one from Jordan marked important. Details are on the briefing cards." } },
   { match: /research|laptop|compare|best/i, text: {
     quick: "For most people: a 14-inch with 16 GB of memory and a recent chip. Want me to compare models?",
     delve: "Start with how you'll use it. For travel and writing, a light 13 to 14-inch with 16 GB of memory is the sweet spot. For video or games, go 16-inch with a stronger graphics chip. I can shortlist three in your budget.",
@@ -26,6 +26,113 @@ const STEPS = {
   deep: ["Breaking the question into parts", "Searching the web", "Reading 4 sources", "Comparing what they say", "Writing it up"],
 };
 const ACTION = /send|email|delete|book|buy|post|message/i, QUESTION = /what|can you/i;
+const WEATHER = /\b(weather|rain\w*|umbrella|coat|forecast|temperature|cold|warm|hot|sunny|snow\w*)\b/i;
+
+/* ---- email and messages (sample data until Outlook and Messages are connected) ---- */
+const MAIL_TOOLS = new Set(["check_email", "read_email", "check_messages", "read_message"]);
+const NOT_NAMES = new Set(["my", "the", "it", "that", "this", "one", "first", "second", "third", "last", "next", "top", "email", "emails", "mail", "message", "messages", "text", "texts", "me", "them", "out", "all", "new", "latest", "a", "an"]);
+const first = (name) => String(name || "").split(/\s+/)[0];
+const who = (m) => m.org ? m.from : first(m.from);
+const listWords = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const count = (n, word) => `${NUM[n] ?? n} ${word}${n === 1 ? "" : "s"}`;
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/* The email or message the conversation is about: the last one opened, or the newest one listed. */
+export function mailContext(messages = []) {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]; if (m.role !== "tool" || !MAIL_TOOLS.has(m.name)) continue;
+    const d = m.content?.ok ? m.content.data : null; if (!d) continue;
+    const kind = /message/.test(m.name) ? "texts" : "mail";
+    if (d.found) return { kind, from: d.from };
+    if (d.items?.length) return { kind, from: d.items[0].from, listed: true };
+  }
+  return null;
+}
+
+/* What the user asked about email or messages: a tool to call, or something to say. Null if neither. */
+export function mailIntent(text, ctx) {
+  const t = String(text || ""), low = t.toLowerCase();
+  const texts = /\b(texts?|messages?|imessages?|sms)\b/i.test(t), mail = /\b(e-?mails?|inbox|mail)\b/i.test(t);
+  const name = (() => {
+    const m = t.match(/\bwhat (?:does|did) ([a-z][\w-]*) (?:say|want|write)/i) || t.match(/\b(?:from|read|open)\s+(?:the\s+)?(?:(?:e-?mail|message|text|one)\s+(?:from\s+)?)?([a-z][\w-]*?)(?:'s)?\b/i) || t.match(/\b([a-z][\w-]*)'s\b/i);
+    return m && !NOT_NAMES.has(m[1].toLowerCase()) ? m[1] : null;
+  })();
+  if (/\b(reply|respond|write back|text (?:him|her|them) back|answer (?:him|her|them|it))\b/i.test(t)) {
+    if (!ctx) return { say: "Who would you like to reply to? Ask me to check your email or messages first." };
+    const said = t.match(/\b(?:saying|that|with)\s+(.+)$/i)?.[1] || t.match(/\b(?:reply|respond)\b(?:\s+to\s+\w+)?[,:]?\s+(.+)$/i)?.[1];
+    if (!said) return { say: `What would you like to say to ${first(ctx.from)}?` };
+    const msg = cap(said.trim().replace(/^["“']|["”']$/g, "")) + (/[.!?]$/.test(said.trim()) ? "" : ".");
+    return { name: "send_message", input: { to: ctx.from, text: msg, via: ctx.kind === "texts" ? "text" : "email" } };
+  }
+  const which = low.match(/\b(first|second|third|last|top)\b/)?.[1];
+  if (/\b(read|open)\b|what (?:does|did) .+ (?:say|want|write)/i.test(t) && (name || ctx || mail || texts || which)) {
+    const kind = texts && !mail ? "texts" : mail && !texts ? "mail" : ctx?.kind || "mail";
+    const input = name ? { from: name } : which ? { which } : ctx ? { from: ctx.from } : { which: "first" };
+    return { name: kind === "texts" ? "read_message" : "read_email", input };
+  }
+  const sending = /\b(send|write|draft|compose)\b/i.test(t) || /^\s*(?:please\s+)?(?:e-?mail|text|message)\s+(?!from\b|about\b|me\b)[a-z]+/i.test(t);
+  if ((mail || texts) && !sending) {
+    const input = {};
+    if (name) input.from = name;
+    if (mail && /\bimportant|urgent\b/i.test(t)) input.important = true;
+    return { name: texts && !mail ? "check_messages" : "check_email", input };
+  }
+  return null;
+}
+
+/* What the preview says once an email or message tool has run. */
+export function mailReply(tool, d) {
+  if (!d || d.available === false) return "I can't reach your email right now. Try me again in a minute.";
+  const sample = d.sample ? " This is a sample inbox until Outlook is connected." : "";
+  if (tool === "check_email") {
+    const items = d.items || [];
+    if (!items.length) return "Nothing there right now. Your inbox is clear.";
+    const imp = items.filter((m) => m.important), news = items.filter((m) => m.kind === "newsletter"), deliveries = items.filter((m) => m.kind === "delivery");
+    const rest = items.filter((m) => !m.important && !m.kind);
+    let s = `You've got ${count(items.length, "email")}.`;
+    if (imp.length) s += ` ${imp.length === 1 ? "One looks" : `${cap(NUM[imp.length] ?? String(imp.length))} look`} important: ${listWords(imp.map((m) => `${who(m)} about ${m.topic || m.subject}`))}.`;
+    if (deliveries.length) s += ` ${deliveries.map((m) => `${who(m)} says ${m.topic || m.subject}`).join(". ")}.`;
+    if (rest.length) s += ` There's also ${listWords(rest.map((m) => `one from ${who(m)} about ${m.topic || m.subject}`))}.`;
+    if (news.length) s += ` And ${count(news.length, "newsletter")}.`;
+    const lead = imp[0] || items[0];
+    return s + sample + ` Want me to read ${who(lead)}'s?`;
+  }
+  if (tool === "check_messages") {
+    const items = d.items || [];
+    if (!items.length) return "No new messages.";
+    const m = items[0];
+    return `${cap(count(items.length, "new message"))}, from ${listWords(items.map(who))}. The newest is from ${who(m)}: ${m.text}` +
+      (d.sample ? " These are sample messages until Messages is connected." : "") + " Want to reply?";
+  }
+  if (!d.found) return "I couldn't find that one. Try saying who it's from.";
+  if (d.kind === "newsletter") return `It's ${d.from}'s newsletter. The gist: ${d.body}`;
+  if (tool === "read_message") return `${who(d)} says: ${d.body}${d.org ? "" : " Want to reply?"}`;
+  return `${who(d)} writes: ${d.body}${d.org ? "" : " Want to reply?"}`;
+}
+
+/* What the preview says about the weather it was given (real, from the Orion server). */
+export function weatherReply(w, asked = "") {
+  if (!w || !w.available) {
+    const why = w?.reason;
+    if (why === "no-place") return "I don't know where you are yet. Add your town in Settings, under General, then Weather, and I'll keep an eye on it.";
+    if (why === "not-found") return `I couldn't find ${w.place || "that place"}. Try adding the country.`;
+    if (why === "no-server") return "The weather needs the Orion server on your Mac. Start it with npm run dev and ask me again.";
+    if (why === "busy") return "The weather service is busy right now. Try me again in a little while.";
+    return "I couldn't get the weather just now. Try me again in a minute.";
+  }
+  const where = w.place === "where you are" ? "" : `In ${w.place}, `;
+  const now = `${where}it's ${w.temp}° and ${String(w.cond).toLowerCase()}, ${w.wind}.`;
+  const wet = (w.next || []).find((h) => (h.rain ?? 0) >= 50), raining = /rain|drizzle|thunder/i.test(w.cond);
+  const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  let rain = "";
+  if (raining) rain = " It's raining now, so take a coat.";
+  else if (w.rainIn != null) rain = ` Rain is on its way, in about ${Math.max(5, Math.round(w.rainIn / 5) * 5)} minutes.`;
+  else if (wet) rain = ` Rain is likely around ${at(wet.t)}.`;
+  else if (/rain|umbrella|coat|wet/i.test(asked)) rain = " No rain expected for the next few hours.";
+  const low = Number.isFinite(w.low) ? ` Down to ${w.low}° tonight.` : "";
+  return now + rain + low;
+}
 /* realistic pauses, in ms at 100% pace */
 const PAUSE = { start: { quick: 600, delve: 900, deep: 900 }, step: 850, afterSteps: 300, beforeAction: 800, afterTool: 300 };
 
@@ -50,9 +157,23 @@ export function createPreviewBackend() {
 
       // a tool has run: say what happened
       if (last.role === "tool") {
+        if (MAIL_TOOLS.has(last.name)) {
+          await pause(PAUSE.afterTool);
+          yield { type: "text", text: mailReply(last.name, last.content?.ok ? last.content.data : null) };
+          yield { type: "done" };
+          return;
+        }
+        if (last.name === "get_weather") {
+          await pause(PAUSE.afterTool);
+          const asked = String([...messages].reverse().find((m) => m.role === "user")?.content || "");
+          yield { type: "text", text: weatherReply(last.content?.ok ? last.content.data : null, asked) };
+          yield { type: "done" };
+          return;
+        }
         if (last.name === "send_message") {
           await pause(PAUSE.afterTool);
-          yield { type: "text", text: last.content?.ok ? "Done. This is a preview, so nothing was actually sent." : "Okay, I won't." };
+          const to = [...messages].reverse().find((m) => m.role === "assistant" && m.calls?.some((c) => c.id === last.id))?.calls.find((c) => c.id === last.id)?.input?.to;
+          yield { type: "text", text: last.content?.ok ? `Done${to ? `, that's on its way to ${first(to)}` : ""}. This is a preview, so nothing was actually sent.` : "Okay, I won't." };
         }
         yield { type: "done" };
         return;
@@ -63,6 +184,21 @@ export function createPreviewBackend() {
         await pause(PAUSE.start.quick);
         const names = last.files.map((f) => f.name).join(", ");
         yield { type: "text", text: `I can see you've added ${names}. This is a preview, so I can't read files yet. Once Claude is connected I'll be able to look at photos, PDFs and text files.` };
+        yield { type: "done" };
+        return;
+      }
+      const mail = mailIntent(text, mailContext(messages));
+      if (mail) {
+        await pause(PAUSE.start.quick);
+        if (mail.say) yield { type: "text", text: mail.say };
+        else yield { type: "tool_call", id: `${mail.name}-${messages.length}`, name: mail.name, input: mail.input };
+        yield { type: "done" };
+        return;
+      }
+      if (WEATHER.test(text)) {
+        await pause(PAUSE.start.quick);
+        const at = text.match(/\b(?:in|for|at)\s+([A-Z][\w'.-]*(?:\s+[A-Z][\w'.-]*)*)/);
+        yield { type: "tool_call", id: `wx-${messages.length}`, name: "get_weather", input: at ? { place: at[1] } : {} };
         yield { type: "done" };
         return;
       }

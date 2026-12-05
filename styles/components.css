@@ -40,6 +40,17 @@ body.asleep .wmb{opacity:.35}
 .pn .wx{display:flex;align-items:center;gap:10px}
 .wxi{width:44px;height:44px;flex:none;fill:none;stroke:rgb(var(--st));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .6s}
 .pn p{margin:4px 0 0;font-size:16px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+/* email and message cards: who and when in the metal, the subject large, a line of gist; a dot marks the important ones */
+.pn h3 .at{font-style:normal;letter-spacing:.08em;margin-left:10px;opacity:.7;font-weight:500}
+.pn .subj{font-size:20px;line-height:1.25;font-weight:500;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.pn.mail p,.pn.texts p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+.pn.texts .say{font-size:18px;line-height:1.35;opacity:1;-webkit-line-clamp:3}
+.pn .smp{display:block;margin-top:8px;font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:rgb(var(--mt));opacity:.55}
+.pn.mail h3,.pn.texts h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn.mail,.pn.texts{cursor:pointer}
+.pn.imp h3 span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:rgb(var(--mt));box-shadow:0 0 8px rgb(var(--mt));margin:0 8px 2px 0;vertical-align:middle}
+.pn.sel h3{text-shadow:0 0 12px rgba(var(--mt),.8)}
+.pn.sel::after{content:"";position:absolute;left:18px;bottom:0;width:44px;height:2px;border-radius:1px;background:rgb(var(--mt));box-shadow:0 0 10px rgb(var(--mt))}
 .pn ul{margin:0;padding:0;list-style:none;font-size:17px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
 .pn li{padding:5px 0;display:flex;gap:10px}
 .pn li b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;color:rgb(var(--mt))}

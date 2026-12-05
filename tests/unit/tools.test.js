@@ -58,9 +58,9 @@ test("approval: asked before running; declined or abandoned means it never runs"
 test("the default tools: send_message needs approval and sends nothing in the preview", async () => {
   const r = createDefaultTools({ config: DEFAULTS });
   const list = r.list();
-  assert.deepEqual(list.map((t) => t.name).sort(), ["send_message", "show_briefing"]);
-  assert.equal(list.find((t) => t.name === "send_message").needsApproval, true);
-  const res = await r.run("send_message", { text: "Hi Sam" }, { requestApproval: async () => true });
+  assert.deepEqual(list.map((t) => t.name).sort(), ["check_email", "check_messages", "get_weather", "read_email", "read_message", "send_message", "show_briefing"]);
+  assert.deepEqual(list.filter((t) => t.needsApproval).map((t) => t.name), ["send_message"]); // reading never asks; sending always does
+  const res = await r.run("send_message", { text: "Hi Jordan" }, { requestApproval: async () => true });
   assert.deepEqual(res, { ok: true, data: { sent: false, preview: true } });
   let shown = false;
   assert.equal((await r.run("show_briefing", {}, { ui: { showBriefing: () => (shown = true) } })).ok, true);

@@ -2,8 +2,10 @@
 import { createToolRegistry } from "./registry.js";
 import { sendMessage } from "./send-message.js";
 import { showBriefing } from "./briefing.js";
+import { getWeather } from "./weather.js";
+import { checkEmail, readEmail, checkMessages, readMessage } from "./mail.js";
 
-export const DEFAULT_TOOLS = [sendMessage, showBriefing];
+export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage];
 
 export function createDefaultTools({ config }) {
   const r = createToolRegistry({ config });

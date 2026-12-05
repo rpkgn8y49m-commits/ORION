@@ -45,17 +45,18 @@
     </div>
     <div class="panels" id="panels">
       <div class="col">
-        <article class="pn" tabindex="0"><h3>Weather</h3><div class="big wx"><svg class="wxi" id="wxi" viewBox="0 0 24 24" aria-hidden="true"></svg>12°</div><p id="wxd">Clear, light wind. Low of 6° tonight.</p></article>
-        <article class="pn" tabindex="0"><h3>Next up</h3><ul><li><b>2:00</b>Design review</li><li><b>3:30</b>Call with Sam</li><li><b>5:00</b>Q1 notes due</li></ul></article>
+        <article class="pn" tabindex="0"><h3 id="wxh">Weather</h3><div class="big wx"><svg class="wxi" id="wxi" viewBox="0 0 24 24" aria-hidden="true"></svg><span id="wxt">12°</span></div><p id="wxd">Clear, light wind. Low of 6° tonight.</p></article>
+        <article class="pn" tabindex="0"><h3>Next up</h3><ul><li><b>2:00</b>Design review</li><li><b>3:30</b>Call with Jordan</li><li><b>5:00</b>Q1 notes due</li></ul></article>
       </div>
       <div class="col">
         <article class="pn" tabindex="0"><h3>Tasks</h3><ul class="tk"><li>Finish the Q1 notes</li><li>Reply to the vendor</li><li>Book the review</li></ul></article>
-        <article class="pn" tabindex="0"><h3>Inbox</h3><div class="big">3</div><p>Unread, one from Sam marked important.</p></article>
+        <article class="pn" tabindex="0"><h3>Inbox</h3><div class="big">3</div><p>Unread, one from Jordan marked important.</p></article>
       </div>
     </div>
+    <div class="panels mailp" id="mailp" aria-label="Messages"><div class="col"></div><div class="col"></div></div>
     <div class="convo" id="convo"></div>
     <div class="dock">
-      <div class="sugg" id="sugg"><button>What's my day look like?</button><button>Research a new laptop</button><button>Email Sam the Q1 notes</button><button>What can you do?</button></div>
+      <div class="sugg" id="sugg"><button>What's my day look like?</button><button>Research a new laptop</button><button>Email Jordan the Q1 notes</button><button>What can you do?</button></div>
       <div class="atts" id="atts" hidden></div>
       <form class="comp" id="form">
         <button type="button" class="ib att" id="att" aria-label="Add a photo or file" title="Add a photo or file"><svg class="i" viewBox="0 0 24 24"><path d="M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button>
@@ -82,7 +83,7 @@
           <h3>Goals</h3>
           <ul><li>Ship the onboarding redesign by mid-February</li><li>Cut support tickets by a fifth</li><li>Hire two engineers</li></ul>
           <h3>Open questions</h3>
-          <p>Budget for the second hire depends on the March forecast. Sam to confirm vendor pricing before the review.</p>
+          <p>Budget for the second hire depends on the March forecast. Jordan to confirm vendor pricing before the review.</p>
           <h3>Next steps</h3>
           <p>Draft the roadmap, share with the team on Friday, and book the review for the week after.</p>
         </div>
@@ -116,6 +117,9 @@
         <p class="bd" id="ddesc"></p>
         <div class="row"><div class="tx"><div>Tone</div><small id="tdesc"></small></div><select class="txt" id="tone" aria-label="Tone"><option value="calm">Calm</option><option value="bright">Bright</option><option value="precise">Precise</option></select></div>
         <div class="row"><div class="tx"><div>What Orion calls you</div><small>Used in greetings. Leave blank for none</small></div><input class="txt" id="callme" placeholder="Your name" aria-label="What Orion calls you"></div>
+        <div class="row"><div class="tx"><div>Weather</div><small id="wxnote">Your town, for the weather card and questions about the weather. Only a rough location (about 1 km) is sent, to Open-Meteo</small></div><input class="txt" id="wxtown" placeholder="Town or city" aria-label="Your town" autocomplete="address-level2"><button class="btn" id="wxfind">Find</button></div>
+        <div class="row" id="wxpick" hidden><div class="tx"><div>Which one?</div></div><select class="txt" id="wxsel" aria-label="Pick your town"></select></div>
+        <div class="row"><div class="tx"><div>Or use where you are</div><small>Your browser asks first</small></div><button class="btn" id="wxhere">Use my location</button><button class="btn" id="wxforget" hidden>Forget</button></div>
       </div></div>
       </div>
       <div class="spane" id="g-voice" data-g="voice" role="region" aria-label="Voice">

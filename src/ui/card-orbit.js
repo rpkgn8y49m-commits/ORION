@@ -49,6 +49,11 @@ export function createCardOrbit({ box, stage, cards, reduceMotion = () => false 
       if (!S.on) return; const now = performance.now();
       S.from = turn(now); S.to -= dir * TAU / cards.length; S.t0 = now; S.dur = reduceMotion() ? 0 : ORBIT.stepMs; S.arriving = false;
     },
+    /* bring card i round to the front, the shorter way */
+    focus(i) {
+      if (!S.on || !cards.length) return; const now = performance.now(), target = -i * TAU / cards.length;
+      S.from = turn(now); S.to = target + Math.round((S.to - target) / TAU) * TAU; S.t0 = now; S.dur = reduceMotion() ? 0 : ORBIT.stepMs; S.arriving = false;
+    },
     /* a scroll or trackpad swipe: one step per gesture */
     wheel(e) {
       const v = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, now = performance.now();
