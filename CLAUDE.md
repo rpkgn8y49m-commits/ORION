@@ -56,7 +56,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - No top bar. Top left: the logo (the ORION wordmark with a ring through it, in the state colour).
   The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
   O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
-  show while Orion rests (dimmed asleep) and step back for every other state. The name shows in the O
+  show once Orion has rested a moment (config.ui.clockAfterRestMs, so Keep listening's quick pass through
+  idle does not flash them; dimmed asleep) and step back for every other state. The name shows in the O
   only at launch, then fades into the clock; the line across the O fades while the clock shows. Top right: briefing, sleep, Settings (gear) and full screen; Done or Escape leaves
   Settings. The desktop app view (#desktop) is not in the navigation: the desktop app shows it by
   itself; in a browser it is a preview, from the foot of Settings.
@@ -119,6 +120,7 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 - window.orion.setState(name) stays available as the test hook.
 
 ## Rules
+- On screen, say "Orion", never "the O" (Settings, hints, captions). "The O" is fine in code and these notes.
 - One responsibility per module; keep modules small.
 - No new dependencies without asking. Node built-ins only in scripts/, except ai-proxy.mjs, which
   uses @anthropic-ai/sdk (pinned; agreed when Haiku was chosen).

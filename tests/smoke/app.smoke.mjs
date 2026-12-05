@@ -149,7 +149,7 @@ try {
 
   // the clock in the O: shown while resting, stepping back while listening; always 24-hour
   const faceOn = () => d.evaluate(() => +getComputedStyle(document.getElementById("face")).opacity > 0.5);
-  await d.waitForTimeout(800);
+  await d.waitForTimeout(1800);
   check(await faceOn(), "the clock shows in the O while Orion rests");
   check(!(await d.$("#fap")) && /^\d\d:\d\d$/.test(await d.evaluate(() => document.getElementById("face").getAttribute("aria-label").match(/\d\d:\d\d/)?.[0] || "")), "the clock is 24-hour, with no AM or PM");
   check(await d.evaluate(() => document.querySelectorAll("#ftime polygon").length >= 21), "the time is drawn in segments");
@@ -157,8 +157,13 @@ try {
   await d.waitForTimeout(800);
   check(!(await faceOn()), "the clock steps back while Orion listens");
   await d.evaluate(() => window.orion.setState("idle"));
-  await d.waitForTimeout(800);
-  check(await faceOn(), "the clock comes back when Orion rests again");
+  await d.waitForTimeout(300);
+  check(!(await faceOn()), "a quick pass through resting does not flash the clock (Keep listening)");
+  await d.evaluate(() => window.orion.setState("listening"));
+  await d.waitForTimeout(500);
+  await d.evaluate(() => window.orion.setState("idle"));
+  await d.waitForTimeout(1800);
+  check(await faceOn(), "the clock comes back once Orion has rested a moment");
 
   // the wordmark: drawn as separate letters, reacts to the pointer
   check(await d.evaluate(() => document.querySelectorAll("#wmb .wl").length === 10), "wordmark is drawn as separate letters");

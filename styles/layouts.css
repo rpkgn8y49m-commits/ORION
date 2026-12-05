@@ -97,7 +97,7 @@ body.lay-split #mic{border-radius:50%}
 body.lay .face{position:absolute;left:50%;top:calc(var(--orb-cy,50%) + var(--orb-r,140px)*.03);z-index:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--orb-r,140px)*.07);
   pointer-events:none;color:rgb(var(--st));opacity:0;transform:translate(-50%,-50%) scale(.86);
   filter:drop-shadow(0 0 calc(var(--orb-r,140px)*.035) rgba(var(--st),.65));transition:opacity .45s ease,transform .6s cubic-bezier(.3,.7,.3,1),color .6s}
-body.lay[data-st="idle"]:not(.launching):not(.noface) .face{opacity:1;transform:translate(-50%,-50%)}
+body.lay.rested[data-st="idle"]:not(.launching):not(.noface) .face{opacity:1;transform:translate(-50%,-50%)}
 body.lay[data-st="sleeping"]:not(.launching):not(.noface) .face{opacity:.35;transform:translate(-50%,-50%)}
 .face .ftime{display:flex;align-items:flex-start;gap:calc(var(--orb-r,140px)*.03)}
 .face #ftime{height:calc(var(--orb-r,140px)*.375);width:auto}

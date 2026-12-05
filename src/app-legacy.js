@@ -40,8 +40,8 @@ let P=loadSettings(localStorage,config.storage.settingsKey),msgs=[];
 /* Layout trial (?layout=orb|split|minimal): the three simpler assistant pages, until one is chosen. */
 /* Assistant page layout (styles/layouts.css): Minimal by default, or the conversation in a pane on
  * the right (Split, wide screens only). ?layout= overrides it for development. */
-const LAYOUTS={minimal:{r:[.41,.35],y:.5,name:"Minimal",desc:"The O and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
-  split:{r:[.36,.32],y:.47,name:"Conversation pane",desc:"The O on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
+const LAYOUTS={minimal:{r:[.41,.35],y:.5,name:"Minimal",desc:"Orion and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
+  split:{r:[.36,.32],y:.47,name:"Conversation pane",desc:"Orion on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
 const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
@@ -76,10 +76,15 @@ let S=M.state,ext=null,statusOverride=null,busy=false;
 let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
 const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,work:0,conf:0,err:0,gm:1,face:0};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
+/* "rested": Orion has been idle for a moment. The clock waits for it, so a quick pass through idle (Keep
+ * listening reopening the mic after an answer) does not flash the time up before the mic. */
+let restT=0,restFor="";
+function restWait(s){if(s===restFor)return;restFor=s;clearTimeout(restT);document.body.classList.remove("rested");
+  if(s==="idle")restT=setTimeout(()=>document.body.classList.add("rested"),config.ui.clockAfterRestMs)}
 /* Draw the current state everywhere it shows. Safe to call any time. */
 function renderState(){const s=S,k=stateColour(s);$("status").textContent=statusOverride||lab(s);$("status").style.color=s==="idle"?"":`rgb(${k})`;
   const r=document.documentElement.style;r.setProperty("--glow",`rgba(${k},${s==="sleeping"?.25:.55})`);r.setProperty("--st",k.join(","));
-  document.body.classList.toggle("asleep",s==="sleeping");document.body.dataset.st=s;
+  document.body.classList.toggle("asleep",s==="sleeping");document.body.dataset.st=s;restWait(s);
   document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
   const ch=$("chip");ch.textContent=lab(s);
   $("sleep").classList.toggle("on",s==="sleeping");$("mic").disabled=s==="sleeping";
@@ -96,7 +101,7 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs)});
 /* Keep listening: once you have spoken to Orion, the mic opens again after each answer, until you go quiet, type, or stop. */
 function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||P.brain==="local"||!REC||!P.voiceOK||document.hidden){convo=false;return}
-  autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap the O to finish.";else autoHeard=false}
+  autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap Orion to finish.";else autoHeard=false}
 /* Interrupt by talking: Orion stops, then listens (voice typing; on Local it only stops). */
 const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
   if(P.brain!=="local"&&REC&&P.voiceOK)listenStart();else notice("Stopped. Go ahead and type.")}});
@@ -191,7 +196,7 @@ function drawPreview(t){const bg=$("lpbg"),W=bg.clientWidth,H=bg.clientHeight;if
   const R=H*.3;
   if(pvGL)pvGL.draw({W,H,dq:1,sq:1,th:curTheme,cx:W/2,cy:H/2,R,inside:P.inside,t:20+bgS.tf,e:bgS.e,tk:0,br:0,sl:0,c:cur.c,mx:0,my:0});
   pvO.ctx.clearRect(0,0,pvO.W,pvO.H);orb(pvO,R,t,false,.5)}
-const INSIDE_DESC={glow:"A soft light in the O, in the colour of what Orion is doing",clear:"The backdrop shows straight through the O",lens:"The O is a glass lens: the backdrop a little magnified behind it",shadow:"The backdrop is shaded inside the O",react:"Faint shading that deepens while Orion thinks and works"};
+const INSIDE_DESC={glow:"A soft light inside Orion, in the colour of what it is doing",clear:"The backdrop shows straight through Orion",lens:"Orion is a glass lens: the backdrop a little magnified behind it",shadow:"The backdrop is shaded inside Orion",react:"Faint shading that deepens while Orion thinks and works"};
 
 /* ---------- views ---------- */
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
@@ -487,7 +492,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/1800);boot=1-(1-bp)**3;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
-  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
+  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
