@@ -36,7 +36,9 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 8. **Runs unattended**: comes back by itself after a crash or restart, and says when something
    needs attention (e.g. "Outlook needs signing in again").
 9. Check the Claude and ElevenLabs spend limits (an always-on hub talks more).
-10. Optional: refilm the promo (it still says "Call with Sam").
+10. **Sleep mode clears the screen**: when Orion goes to sleep, the last answer's text (and the
+   caption under the O) must not stay on screen; it fades away with everything else.
+11. Optional: refilm the promo (it still says "Call with Sam").
 
 ## Only if Orion is ever published
 - The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
