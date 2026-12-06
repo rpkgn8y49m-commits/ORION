@@ -180,7 +180,7 @@ let boot=1,bootT=-1e6,panelsOpen=false;
 let listenAt=-1e6,heardAt=-1e6,prevS="";const MIC_MIN_MS=1000,MIC_AFTER_MS=500;
 const RING_DRAW_MS=1100; // the ring draws round in this long at launch, with a spark at each end (orb.js)
 
-const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite(),pt:PT}));
+const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart:bootAt(),bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite(),pt:PT}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -517,9 +517,11 @@ const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"
 let launchT=0;
 /* the launch ring starts on Orion's ring straight above the first O of the name (about 10 o'clock) */
 function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage"),sr=st.getBoundingClientRect(),cs=getComputedStyle(st);
-  const R=parseFloat(cs.getPropertyValue("--orb-r")),cx=sr.left+sr.width/2;if(!R||!w.width)return -Math.PI/2;
+  const R=parseFloat(cs.getPropertyValue("--orb-r")),cx=sr.left+sr.width/2;if(!R||!w.width)return null; /* not laid out yet: the frame loop asks again */
   const dx=Math.max(-R*.9,Math.min(R*.9,w.left+w.width*FIRST_O-cx));return Math.atan2(-Math.sqrt(R*R-dx*dx),dx)}
-let bootStart=-Math.PI/2;
+let bootStart=null;
+/* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
+function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
 function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
