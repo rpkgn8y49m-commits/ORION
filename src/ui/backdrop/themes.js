@@ -27,8 +27,8 @@ export const THEMES = {
 
 /* Orb colours on bright themes: ring highlight, ring shade, glow. */
 export const LIGHT_TONES = {
-  warm: { hi: "#f0d48f", lo: "#7d561a", shadow: "rgba(110,78,25,.35)", thumb: "#a87a2c", thumbGlow: "rgba(120,85,30,.3)" },
-  cool: { hi: "#bcd6ff", lo: "#16336a", shadow: "rgba(25,50,100,.3)", thumb: "#24508f", thumbGlow: "rgba(25,50,100,.3)" },
+  warm: { hi: "#f0d48f", lo: "#7d561a", peak: "#fffaf0", peak2: "#fff6e0", shadow: "rgba(110,78,25,.35)", thumb: "#a87a2c", thumbGlow: "rgba(120,85,30,.3)" },
+  cool: { hi: "#bcd6ff", lo: "#16336a", peak: "#f7fbff", peak2: "#eef5ff", shadow: "rgba(25,50,100,.3)", thumb: "#24508f", thumbGlow: "rgba(25,50,100,.3)" },
 };
 
 export const DEFAULT_THEME = "nebular";

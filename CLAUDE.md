@@ -70,6 +70,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   (no electric sparks: they looked cheap); the name inside the ring is nearly as wide as the inner ring (1.62 × R).
   The travelling light is a soft pulse (chosen from mock-ups over the angled bar, whose jumps showed at low frame
   rates): it fades in, drifts about 50 degrees and fades out every 4.6 s, somewhere new each time.
+  Light themes have no travelling light (it could only show as a dark smudge on a pale ring): instead the ring's slowly
+  turning shading is deeper, with near-white highlights (LIGHT_TONES peak, peak2; option 3, chosen from mock-ups).
   The ring starts straight above the first O of the name (wordmark.js FIRST_O) and draws round to meet itself.
 - Moons (orb.js moons()): three tiny rings replace the old dots, each at its own speed. Per state: drift round
   the top at rest; gather at the top and swell with your words while listening; calmer while thinking

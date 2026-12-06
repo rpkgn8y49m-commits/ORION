@@ -179,7 +179,10 @@ function orb(o,R,t,small,cf){
     x.beginPath();x.moveTo(0,s*.46);x.lineTo(0,s*.82);x.stroke();x.restore()}
   if(cur.conf>.02){const ph=(t*.45)%1;x.strokeStyle=rgba(c,.5*(1-ph)*cur.conf);x.lineWidth=Math.max(1.5,R*.03);x.beginPath();x.arc(0,0,R*(1.05+ph*.35),0,6.283);x.stroke()}
   const cg=x.createConicGradient?x.createConicGradient(t*.4*cur.spin*P.spin,0,0):null;
-  if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,LT?tone.hi:"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,LT?tone.lo:"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
+  /* light themes: deeper shading with bright, near-white highlights, slowly turning (option 3, chosen from mock-ups;
+     it replaces the moving light there, which could only show as a dark smudge on a pale ring) */
+  if(cg&&LT){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.18,tone.lo);cg.addColorStop(.32,tone.peak||tone.hi);cg.addColorStop(.45,rgba(c,1));cg.addColorStop(.6,tone.lo);cg.addColorStop(.72,rgba(c,.9));cg.addColorStop(.84,tone.peak2||tone.peak||tone.hi);cg.addColorStop(1,rgba(c,1))}
+  else if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
   x.globalCompositeOperation="source-over";
   const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
   x.globalAlpha=(.35+.65*cur.gm)*fl;
@@ -221,10 +224,10 @@ function orb(o,R,t,small,cf){
   /* the light that travels round the ring: a soft pulse (chosen over the angled bar, which showed every frame's jump on
      slower computers). It fades in, drifts a short way round and fades out, then comes again a few seconds later
      somewhere else, so there is no one point to follow. It steps back while Orion speaks. */
-  if(B>=1&&cur.gm>.5&&(small||PT.light)){const hl=small?1:1-.8*Math.min(1,breath*1.8),P0=4.6,k=Math.floor(t/P0),p=(t/P0)%1,
+  if(B>=1&&cur.gm>.5&&(small||PT.light)&&!LT){const hl=small?1:1-.8*Math.min(1,breath*1.8),P0=4.6,k=Math.floor(t/P0),p=(t/P0)%1,
       env=Math.pow(Math.sin(Math.PI*Math.min(1,p*1.15)),2)*hl;
-    if(env>.01){const a0=((Math.sin(k*12.9898)*43758.5453)%1+1)%1*6.2832,hd=a0+p*.9,T=6.2832,cc=c.map(Math.round).join(","),core=LT?"70,50,15":"255,252,244";
-      x.save();x.globalCompositeOperation=LT?"source-over":"lighter";
+    if(env>.01){const a0=((Math.sin(k*12.9898)*43758.5453)%1+1)%1*6.2832,hd=a0+p*.9,T=6.2832,cc=c.map(Math.round).join(","),core="255,252,244";
+      x.save();x.globalCompositeOperation="lighter";
       /* a soft arc of light behind the head, along the ring (a conic gradient: no edges to jump) */
       const sweep=(span,ahead,wid,al,col)=>{const g=x.createConicGradient(hd-span,0,0),f=span/T,fa=Math.min(.49,(span+ahead)/T);
         g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(f*.55,`rgba(${col},${al*.35})`);g.addColorStop(f,`rgba(${col},${al})`);g.addColorStop(fa,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},0)`);
