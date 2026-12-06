@@ -229,13 +229,13 @@ function panels(o){if(o)closeSet();panelsOpen=o;$("panels").classList.toggle("op
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
   (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
-function showSet(kind,items,sample=true){setSample=sample;if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+function showSet(kind,items,sample=true){setSample=sample;fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
   box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;
   const order=items.map(m=>box.querySelector(`[data-id="${CSS.escape(m.id)}"]`));
   setOrbit=createCardOrbit({box,stage:$("stage"),cards:order,reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});syncOrbit()}
-function closeSet(){if(!setOpen)return;setOrbit?.close();setOrbit=null;setOpen=null;$("mailp").classList.remove("open");syncOrbit()}
+function closeSet(){fadeArmed=false;clearTimeout(fadeTimer);if(!setOpen)return;setOrbit?.close();setOrbit=null;setOpen=null;$("mailp").classList.remove("open");syncOrbit()}
 function focusSet(id){const i=setList.findIndex(m=>m.id===id);if(i<0)return;$("mailp").querySelectorAll(".pn").forEach(c=>c.classList.toggle("sel",c.dataset.id===id));
   if(setOrbit?.on)setOrbit.focus(i);else $("mailp").querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
 $("mailp").onclick=e=>{const c=e.target.closest(".pn");if(!c||!setOpen)return;const m=setList.find(x=>x.id===c.dataset.id);if(m)core.send(`Read ${setOpen==="mail"?"the email":"the message"} from ${m.from}`)};
@@ -248,10 +248,18 @@ async function mailbox(kind,action,q={}){
     if(!hit){const r=await OL.list(q.from?{from:q.from}:{});if(!r.ok)return{available:false,reason:r.reason};hit=findItem(r.data.items,q)||(q.from&&r.data.items[0])||(!q.id&&!q.about&&setOpen===kind&&setList[0])||null;
       if(hit&&!(setOpen===kind&&!setSample&&setList.some(m=>m.id===hit.id)))showSet(kind,r.data.items,false)}
     if(!hit)return{available:true,sample:false,found:false};
-    const o=await OL.open(hit.id);if(!o.ok)return{available:false,reason:o.reason};const m=o.data.item;focusSet(m.id);return{available:true,sample:false,found:true,...brief(m),body:m.body}}
+    const o=await OL.open(hit.id);if(!o.ok)return{available:false,reason:o.reason};const m=o.data.item;focusSet(m.id);fadeAfterRead();return{available:true,sample:false,found:true,...brief(m),body:m.body}}
   if(action==="list"){const items=MAIL.list(kind,q);if(items.length)showSet(kind,items);return{available:true,sample:true,count:items.length,items:items.map(brief)}}
   let m=MAIL.open(kind,q);if(!m&&setOpen===kind)m=setList[0]||null;if(!m)return{available:true,sample:true,found:false};
-  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);return{available:true,sample:true,found:true,...brief(m),body:m.body}}
+  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);fadeAfterRead();return{available:true,sample:true,found:true,...brief(m),body:m.body}}
+/* Once Orion has read one out, the cards fade away by themselves: after it has finished and rested a few
+ * seconds (config.ui.cardsFadeAfterMs). Talking to it again (a reply, say) keeps them until it rests again. */
+let fadeArmed=false,fadeTimer=0;
+function fadeAfterRead(){fadeArmed=true;clearTimeout(fadeTimer)}
+function fadeSet(){fadeArmed=false;if(!setOpen)return;const box=$("mailp");
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return closeSet();
+  box.classList.add("fading");setTimeout(()=>{box.classList.remove("fading");if(fadeArmed)return;closeSet()},900)}
+M.on(({to})=>{clearTimeout(fadeTimer);if(fadeArmed&&setOpen&&to==="idle")fadeTimer=setTimeout(()=>{if(M.state==="idle")fadeSet()},config.ui.cardsFadeAfterMs)});
 /* for send_message: before asking, find the real address (or the email being answered), so the question shows exactly where it goes */
 async function prepareSend(i){
   if(i.via==="text"||!OL.connected)return{input:i};

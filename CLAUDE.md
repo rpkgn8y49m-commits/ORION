@@ -80,7 +80,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   "will it rain?", "weather in Paris". No server (the online preview) or no place: the sample card stays.
 - Email and messages (connectors/mail.js, tools/mail.js: check_email, read_email, check_messages,
   read_message; replies through send_message with to and via): the cards orbit Orion like the briefing,
-  in a second set (#mailp; one set at a time; Escape or the briefing button closes it). Tapping a card
+  in a second set (#mailp; one set at a time; Escape or the briefing button closes it; after Orion has read
+  one and rested ui.cardsFadeAfterMs, the set fades away by itself; talking again keeps it). Tapping a card
   reads it. "Read Jordan's" brings that card round and marks it. Until Outlook (Microsoft sign-in) and
   the Mac's Messages are connected the source is a sample inbox, each card marked Sample.
 - Windows (windows/): "Install Orion.cmd" runs install.ps1 (winget Node.js LTS and Git, npm install,
@@ -119,8 +120,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   #status keeps the words for screen readers. Briefing cards are open and floating: no box, border or gold line, only a soft edgeless shade behind
   large clean text (the heading and times in the metal). They show only when asked for (the briefing
   button or a question). Wide screens, Minimal: they orbit Orion (ui/card-orbit.js): swing in anti-clockwise,
-  then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place; the far ones
-  are smaller and fainter and fade passing behind Orion; text never tilts; the suggestions step back.
+  then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place. The orbit is a
+  gently tilted oval (TILT in card-orbit.js, agreed from mock-ups): the main card sits front, bottom left, 10%
+  larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; text never tilts; the suggestions step back.
   Otherwise (Conversation pane, narrower screens) two columns or a row. Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it

@@ -14,7 +14,7 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 The numbered lists further down hold the details; this is the order to do them in.
 
 **Phase 1: quick wins before the mini PC (now to 10 December)**: no new software or sign-ins.
-1. Email cards fade away after reading.
+1. ~~Email cards fade away after reading.~~ Done 6 Dec, with the new card layout (tilted orbit, main card bottom left and 10% larger, five briefing cards).
 2. Sleep tidy-up: Orion's last words fade when it sleeps, the irregular sleeping pulse, clock drift.
 3. Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
    (the voice switch is one of the voice commands).
@@ -52,7 +52,7 @@ you install it; Orion connects to it in 7b.)
 **Whenever**: 22. Refilm the promo.
 
 ## Details: core to-do (numbers are references, not the order)
-1. **Email cards fade away** once Orion has finished reading an email (no closing by hand).
+1. **Email cards fade away** once Orion has finished reading an email (no closing by hand). **Done.**
 2. **Real calendar and briefing**: Outlook calendar through the same Microsoft sign-in
    (adds the Calendars.Read permission, approved once). The briefing becomes your real day:
    calendar, weather, important email.
