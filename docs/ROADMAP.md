@@ -21,6 +21,13 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
    goes in .env). Alternative: openWakeWord (open source, needs Python). Ask before adding either.
    Settings: Wake word "Orion" (default) / "Hey Orion" (if it wakes by mistake) / Off, plus a
    small sign when it is listening for its name. Tune sensitivity in the real room.
+3b. **Control Orion by voice** (right after the wake word): new tools so any brain that uses
+   tools can do it. "Go to sleep" / "goodnight" (sleep mode; "Orion" or a tap wakes it),
+   themes ("switch to Nebular", "use a light theme"), simple settings ("speak a bit faster",
+   "launch sound off", "stop listening after answers", "hide the clock"), and the voice switch
+   from item 5. Look-and-feel changes happen at once and Orion says what it changed. Privacy and
+   connections never change by a misheard word: disconnecting Outlook, deleting history and
+   switching to or from the Local brain ask first or stay in Settings only.
 4. **Full email window**: tapping an email card opens a larger window with the whole email and
    Reply / Forward (both still ask for Approve before anything is sent).
 5. **Voice settings page, redone**: "Voice of Orion: your voice (default)", then a small set of
