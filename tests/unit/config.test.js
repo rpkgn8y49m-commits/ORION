@@ -90,3 +90,10 @@ test(".env.example is up to date with the schema (run npm run env:example)", () 
   assert.deepEqual(listed, SCHEMA.map((e) => e.env).sort());
   for (const e of SCHEMA.filter((e) => e.secret)) assert.equal(parseEnv(file)[e.env], "", `${e.env} must be empty in the example`);
 });
+
+test("number settings take decimals within their limits", () => {
+  const e = { type: "number", min: 0.5, max: 3 };
+  assert.equal(coerce(e, "1.25"), 1.25);
+  assert.equal(coerce(e, "9"), undefined);
+  assert.equal(coerce(e, "abc"), undefined);
+});

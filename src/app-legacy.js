@@ -170,7 +170,7 @@ const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
 const mouse={x:0,y:0,tx:0,ty:0};
 addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1)});
-const bgS={amb:0,e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
+const bgS={fast:0,amb:0,e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
 let bgDirty=true;
 /* Little touches (Settings → Look): rare planes and birds, passing lights, the weather in the ring, a few dates
  * of the year. Hidden while cards are out and while asleep; off with the switch or reduced motion.
@@ -196,11 +196,15 @@ function drawBg(now,dt){
   bgDirty=false;bgS.lastT=now;
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
-  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:orbSm.r||Math.min(sr.width*.26,sr.height*.22)*P.size,inside:P.inside,amb:bgS.amb,mm:momentUniform(touches()?momentNow:""),
+  bgGL.draw({W,H,dq:q||Math.min(dpr,config.ui.backdropMaxScale)*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:orbSm.r||Math.min(sr.width*.26,sr.height*.22)*P.size,inside:P.inside,amb:bgS.amb,mm:momentUniform(touches()?momentNow:""),
     t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,br:breath,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
   if(q||still)return;
+  /* detail follows the frame time, steadily: down at once when frames are slow, back up only after several fast
+   * stretches in a row, so the backdrop is not resized back and forth (each resize is a small hitch) */
   bgS.acc+=dt;bgS.n++;if(bgS.n>=40){const avg=bgS.acc/bgS.n;
-    if(avg>.026){if(bgS.a1>.6)bgS.a1*=.85;else if(bgS.a2>.5)bgS.a2*=.85}else if(avg<.013){if(bgS.a2<1)bgS.a2=Math.min(1,bgS.a2*1.08);else if(bgS.a1<1)bgS.a1=Math.min(1,bgS.a1*1.08)}bgS.acc=0;bgS.n=0}}
+    if(avg>.026){bgS.fast=0;if(bgS.a1>.6)bgS.a1*=.85;else if(bgS.a2>.6)bgS.a2*=.85}
+    else if(avg<.013&&++bgS.fast>=4){bgS.fast=0;if(bgS.a2<1)bgS.a2=Math.min(1,bgS.a2*1.08);else if(bgS.a1<1)bgS.a1=Math.min(1,bgS.a1*1.08)}
+    else if(avg>=.013)bgS.fast=0;bgS.acc=0;bgS.n=0}}
 let thGL=null;const thCv=document.createElement("canvas");
 function paintThumbs(){
   if(!thGL)thGL=createBackdropRenderer(thCv);

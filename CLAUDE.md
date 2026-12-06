@@ -169,7 +169,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Performance (Settings → Look; ui/speed.js): the assistant page measures how smoothly it draws and says so
   in Settings. Lighter draws fewer sparkles and less mist, the soft nebula layer at lower detail and the
   backdrop at most 30 times a second; Automatic (default) switches to it for the visit once frames stay
-  slower than config.ui.slowFrameMs for config.ui.slowForSeconds.
+  slower than config.ui.slowFrameMs for config.ui.slowForSeconds. Always: the backdrop is drawn at most
+  config.ui.backdropMaxScale (1.25) pixels per point, about half the work of Retina 2 and the same to the eye; its
+  detail drops at once on slow frames and climbs back only after several fast stretches (no back-and-forth resizing);
+  the ring's glow is blurred at half size (orb.js glowPass); orbiting cards are restyled only when they move.
 - Settings: five groups (General, Voice, Look, Sounds, Privacy) in a side menu; on a phone the list
   first, then a group with a way back. ?menu=tabs or ?menu=tiles shows the other styles. Look starts
   with a live preview of the backdrop and the O.

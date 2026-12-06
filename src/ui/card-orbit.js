@@ -30,18 +30,23 @@ export function cardPlace(i, n, j, g) {
 
 export function createCardOrbit({ box, stage, cards, reduceMotion = () => false }) {
   const S = { on: false, from: 0, to: 0, t0: 0, dur: 0, arriving: false, raf: 0, wheelAt: 0 };
+  let was = new WeakMap(), hts = new WeakMap(); // the last look written to each card, and its height
   const turn = (now) => S.from + (S.to - S.from) * ease(S.dur ? (now - S.t0) / S.dur : 1);
   function place(now) {
-    const sr = stage.getBoundingClientRect(), pr = box.getBoundingClientRect(), cs = getComputedStyle(stage);
-    const R = parseFloat(cs.getPropertyValue("--orb-r")) || sr.height * 0.3;
-    const cx = sr.left + sr.width / 2 - pr.left, cy = sr.top + (parseFloat(cs.getPropertyValue("--orb-cy")) || sr.height / 2) - pr.top;
+    // Orion's size and place are set inline on the stage (no style recalculation to read them)
+    const sr = stage.getBoundingClientRect(), pr = box.getBoundingClientRect(), ss = stage.style;
+    const R = parseFloat(ss.getPropertyValue("--orb-r")) || sr.height * 0.3;
+    const cx = sr.left + sr.width / 2 - pr.left, cy = sr.top + (parseFloat(ss.getPropertyValue("--orb-cy")) || sr.height / 2) - pr.top;
     const g = { cx, cy, R, rx: Math.min(pr.width / 2 - 150, R * 3.1), ry: R * 1.12, w: pr.width }, j = turn(now);
     const fade = S.arriving ? ease((now - S.t0) / (ORBIT.arriveMs * 0.7)) : 1;
     cards.forEach((c, i) => {
       const p = cardPlace(i, cards.length, j, g);
-      c.style.transform = `translate(${(p.x - ORBIT.card / 2).toFixed(1)}px,${(p.y - c.offsetHeight / 2).toFixed(1)}px) scale(${p.scale.toFixed(3)})`;
-      c.style.opacity = (p.opacity * fade).toFixed(3);
-      c.style.filter = `blur(${p.blur.toFixed(2)}px) brightness(${p.bright.toFixed(3)})`;
+      // written only when something changed: a card at rest costs nothing, and its blur is not redone each frame
+      const h = hts.get(c) ?? hts.set(c, c.offsetHeight).get(c);
+      const look = `translate(${(p.x - ORBIT.card / 2).toFixed(1)}px,${(p.y - h / 2).toFixed(1)}px) scale(${p.scale.toFixed(3)})|${(p.opacity * fade).toFixed(3)}|blur(${p.blur.toFixed(2)}px) brightness(${p.bright.toFixed(3)})|${p.z}|${p.behind}|${p.focus > 0.5}`;
+      if (was.get(c) === look) return; was.set(c, look);
+      const [tf, op, fl] = look.split("|");
+      c.style.transform = tf; c.style.opacity = op; c.style.filter = fl;
       c.style.zIndex = p.z; c.classList.toggle("back", p.behind); c.classList.toggle("main", p.focus > 0.5);
       c.tabIndex = p.behind ? -1 : 0;
     });
@@ -50,12 +55,12 @@ export function createCardOrbit({ box, stage, cards, reduceMotion = () => false 
   const loop = (now) => { place(now); if (S.arriving && now - S.t0 > S.dur) S.arriving = false; S.raf = requestAnimationFrame(loop); };
   return {
     open() {
-      if (S.on) return; S.on = true; const now = performance.now(), rm = reduceMotion();
+      if (S.on) return; S.on = true; was = new WeakMap(); hts = new WeakMap(); const now = performance.now(), rm = reduceMotion();
       S.to = Math.round(S.to / (TAU / cards.length)) * (TAU / cards.length);
       S.from = S.to + (rm ? 0 : ORBIT.swingIn); S.t0 = now; S.dur = rm ? 0 : ORBIT.arriveMs; S.arriving = !rm;
       cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(loop);
     },
-    close() { S.on = false; cancelAnimationFrame(S.raf); cards.forEach((c) => { c.style.cssText = ""; c.classList.remove("back", "main"); c.tabIndex = 0; }); },
+    close() { S.on = false; cancelAnimationFrame(S.raf); was = new WeakMap(); cards.forEach((c) => { c.style.cssText = ""; c.classList.remove("back", "main"); c.tabIndex = 0; }); },
     /* dir 1: one place anti-clockwise (the next card comes to the front); -1: back the other way */
     step(dir = 1) {
       if (!S.on) return; const now = performance.now();

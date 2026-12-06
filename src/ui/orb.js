@@ -17,6 +17,22 @@ import { ringSegments } from "./progress-ring.js";
 export const O_OUTER=1.6;
 
 export function createOrbPainter(get){
+/* the half-size canvas the ring's glow is drawn on */
+const GLOW={cv:null,ctx:null};
+function glowPass(x,shape){
+  const cv=x.canvas,w=Math.ceil(cv.width/2),h=Math.ceil(cv.height/2);
+  if(!GLOW.cv){GLOW.cv=document.createElement("canvas");GLOW.ctx=GLOW.cv.getContext("2d");if(!GLOW.ctx)return false}
+  const g=GLOW.ctx;if(GLOW.cv.width!==w||GLOW.cv.height!==h){GLOW.cv.width=w;GLOW.cv.height=h}
+  const m=x.getTransform(),OFF=w+4*x.shadowBlur+100;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  // the shape is drawn off to the left and only its shadow falls on the canvas
+  g.setTransform(m.a/2,m.b/2,m.c/2,m.d/2,m.e/2-OFF,m.f/2);
+  g.globalAlpha=x.globalAlpha;g.strokeStyle=x.strokeStyle;g.fillStyle=x.fillStyle;g.lineWidth=x.lineWidth;g.lineCap=x.lineCap;g.lineJoin=x.lineJoin;
+  g.setLineDash(x.getLineDash().map(v=>v));g.lineDashOffset=x.lineDashOffset;
+  g.shadowColor=x.shadowColor;g.shadowBlur=x.shadowBlur/2;g.shadowOffsetX=OFF;g.shadowOffsetY=0;
+  shape(g);
+  x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.shadowBlur=0;x.drawImage(GLOW.cv,0,0,w,h,0,0,w*2,h*2);x.restore();
+  return true}
 /* where the launch ring starts drawing: straight above the name's first O (set at each launch) */
 let S0=-1.5708;
 let RM=false,LITE=false;
@@ -170,13 +186,18 @@ function orb(o,R,t,small,cf){
   if(SR==="particles")x.globalAlpha*=1-.6*a;
   x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
-  const seg=Math.max(2,Math.round(160*B));if(B<1)x.lineCap="round";x.beginPath();
+  const seg=Math.max(2,Math.round(160*B));if(B<1)x.lineCap="round";/* the ring's shape, drawn on ctx x (the glow pass draws it once more, on the half-size glow canvas) */
+  const shape=x=>{x.beginPath();
   if(NAT&&!small&&a>.01&&B>=1&&cur.err<=.05&&!RM&&cur.think+cur.work<.04){const hw=x.lineWidth/2,N=200,pt=(i,sg)=>{const th=-1.5708+i/N*6.283,r=ringR(th)+sg*hw*naturalWidth(th,t,a);return[Math.cos(th)*r,Math.sin(th)*r]};
     x.fillStyle=x.strokeStyle;x.beginPath();for(let i=0;i<=N;i++){const[u,v]=pt(i,1);i?x.lineTo(u,v):x.moveTo(u,v)}x.closePath();
     for(let i=N;i>=0;i--){const[u,v]=pt(i,-1);i===N?x.moveTo(u,v):x.lineTo(u,v)}x.closePath();x.fill("evenodd")}
   else if(!small&&B>=1&&splitRing(x,R,cur,t,c,LT)){}
   else{for(let i=0;i<=seg;i++){const th=S0+i/160*6.283,r=ringR(th);i?x.lineTo(Math.cos(th)*r,Math.sin(th)*r):x.moveTo(Math.cos(th)*r,Math.sin(th)*r)}
-  if(B>=1)x.closePath();x.stroke()}x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
+  if(B>=1)x.closePath();x.stroke()}};
+  /* The glow: drawn at half resolution (it is a soft blur, so it looks the same) and laid under the ring;
+   * a big canvas blur every frame was the costliest thing Orion drew. */
+  if(!small&&x.shadowBlur>0&&glowPass(x,shape))x.shadowBlur=0;
+  shape(x);x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
   if(!small&&!RM&&bootAge<bootDur+.7)launchSparks(x,R,ringR,B,bootAge,bootDur,c,LT);
   if(!small&&SPLIT.flashT>-1&&t-SPLIT.flashT<1.2){const k=Math.exp(-(t-SPLIT.flashT)*4.5);for(const [an,m] of [[SPLIT.a+Math.PI,1.2],[SPLIT.a,.7]])flash(x,Math.cos(an)*R,Math.sin(an)*R,R,m*k,c,LT)}
   if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);
