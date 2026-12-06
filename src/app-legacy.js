@@ -20,6 +20,7 @@ import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
+import { spoken } from "./voice/spoken.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
@@ -71,7 +72,9 @@ const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=
  * otherwise, or if it fails part-way, the device voice says the rest. */
 const cloudVoice=createCloudVoice({config});
 const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local";
-function say(text,onWord,onEnd,force){if(!P.speak&&!force)return false;
+function say(shown,onWord0,onEnd,force){if(!P.speak&&!force)return false;
+  /* the voice says "9 degrees" where the caption shows 9°C (voice/spoken.js); the glow maps back */
+  const sp=spoken(shown),text=sp.text,onWord=i=>onWord0(sp.back(i));
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:Math.min(1,.4+P.vol),onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);if(!sayDevice(text.slice(from),i=>onWord(from+i),onEnd))onEnd()}});return true}
   return sayDevice(text,onWord,onEnd)}
@@ -506,7 +509,7 @@ const paintWeather=d=>{const el=$("wxi"),live=WX.last&&hasPlace(P.wx);if(el)el.i
 /* ---------- the weather: your town's forecast on the Weather card (platform/weather.js) ---------- */
 const WX=createWeather({config}),WX_SAMPLE={t:$("wxt").textContent,d:$("wxd").textContent};
 const WX_NOTE={"no-server":"The weather needs the Orion server on your Mac (npm run dev)",busy:"The weather service is busy. Try again in a little while",denied:"Location was turned down. Type your town instead",
-  "no-location":"Your location isn't available. Type your town instead","not-found":"No town by that name. Try adding the county or country",default:"Couldn't reach the weather service. Try again in a little while"};
+  "no-location":"Your Mac didn't give a location. In System Settings → Privacy & Security → Location Services, turn on Google Chrome, then quit Chrome and open it again. Or just type your town","not-found":"No town by that name. Try adding the county or country",default:"Couldn't reach the weather service. Try again in a little while"};
 function paintForecast(d){if(d){$("wxt").textContent=`${d.temp}°`;$("wxd").textContent=d.line}else{$("wxt").textContent=WX_SAMPLE.t;$("wxd").textContent=WX_SAMPLE.d}
   $("wxh").textContent=d&&P.wx.name&&P.wx.name!=="Your location"?`Weather · ${P.wx.name}`:"Weather";paintWeather(new Date())}
 async function refreshWeather(force){if(!hasPlace(P.wx))return;const r=await WX.forecast(P.wx,{force});if(r.ok)paintForecast(r.data);return r}
@@ -523,10 +526,12 @@ $("wxsel").onchange=e=>{const p=wxPicks[+e.target.value];if(e.target.value!==""&
 $("wxhere").onclick=async()=>{wxUI("Asking your browser…");const r=await hereNow();if(r.ok)setPlace(r.place);else wxUI(WX_NOTE[r.reason]||WX_NOTE.default)};
 $("wxforget").onclick=()=>{P.wx={...DEFAULT_SETTINGS.wx};save();$("wxtown").value="";wxUI();paintForecast(null)};
 /* for the get_weather tool: your town, or a named place (looked up, not saved) */
-async function weatherFor(place){let p=P.wx;
-  if(place&&place.trim()){const f=await WX.find(place);if(!f.ok)return{available:false,reason:f.reason};if(!f.places.length)return{available:false,reason:"not-found",place};p=f.places[0]}
+const HERE=/^(here|home|my (town|place|location|area)|(my |the )?(current|own) (location|town|place)|where i am|where i live|local|nearby|me|user'?s? (town|location))$/i;
+async function weatherFor(place){let p=P.wx;place=String(place||"").trim().replace(/[.?!]+$/,"");
+  if(place&&(HERE.test(place)||(hasPlace(P.wx)&&P.wx.name&&place.toLowerCase()===P.wx.name.toLowerCase())))place="";
+  if(place){const f=await WX.find(place);if(!f.ok)return{available:false,reason:f.reason};if(!f.places.length)return{available:false,reason:"not-found",place};p=f.places[0]}
   else if(!hasPlace(p))return{available:false,reason:"no-place",fix:"Settings → General → Weather"};
-  const r=place&&place.trim()?await createWeather({config}).forecast(p):await WX.forecast(p);if(!r.ok)return{available:false,reason:r.reason};
+  const r=place?await createWeather({config}).forecast(p):await WX.forecast(p);if(!r.ok)return{available:false,reason:r.reason};
   if(p===P.wx)paintForecast(r.data);const{temp,cond,wind,low,high,rainIn,line,next}=r.data;
   return{available:true,place:p.name==="Your location"?"where you are":p.name,temp,cond,wind,low,high,rainIn,line,next}}
 refreshWeather();setInterval(()=>refreshWeather(),config.weather.refreshMin*60000);
