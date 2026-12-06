@@ -53,6 +53,36 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
    clock's position, so a hub screen showing the same thing for hours does not ghost.
 11. Optional: refilm the promo (it still says "Call with Sam").
 
+## Jarvis-level abilities (agreed; order to be decided)
+Capable like Jarvis, but Orion's own voice: direct, never butler-toned (see CLAUDE.md).
+Anything that sends, buys, books, posts or deletes still asks for Approve.
+1. **Speaks up first (proactive)**: heads-ups without being asked ("rain in 20 minutes",
+   "your 3pm moved to 4", "parcel arriving 2-4", "Jordan has emailed twice"). Quiet hours and
+   a setting for how chatty it may be.
+2. **Memory**: remembers what you tell it ("Priya's my sister", "MOT is in March") and uses it.
+   "Forget that" works; a page to see and delete everything remembered. Rules go in CLAUDE.md first.
+3. **Reminders, timers and alarms**: "remind me at 6 to call Mum", "10-minute timer",
+   "wake me at 7 with the briefing".
+4. **Live answers from the web**: news, sport, opening times, "what's that film with...".
+   Claude's web search.
+5. **Orion on your phone**: from the iPhone, at home or away, securely connected to the hub
+   (no open ports); Siri hand-off ("Hey Siri, ask Orion...").
+6. **Smart home**: lights, heating, plugs, "goodnight" turns everything off. Depends on the
+   devices you have (ask); likely through Home Assistant on the mini PC.
+7. **Music and TV**: "play something chilled", pause, next. Spotify (needs Premium).
+8. **Who's at the door**: a camera doorbell's picture on the hub when someone rings (depends
+   on the doorbell).
+9. **To-do lists**: Microsoft To Do through the same Outlook sign-in (adds a permission,
+   approved once).
+10. **Commute and traffic**: "how long to work right now?", and a heads-up in the briefing.
+11. **Writing help**: drafts emails in your style, sums up long emails and documents,
+    "what do I need to reply to today?".
+12. **Your computer**: find and open files, "what's on my screen?" (Settings → Abilities already
+    lists Files and Screen reading as switches; not built yet).
+
+Not now: knowing when you're in the room (privacy first), buying and booking (much later, always
+behind Approve), banking (no).
+
 ## Only if Orion is ever published
 - The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
   Classes 9 and 42; Orion Advisor Solutions has "Orion" AI assistants; several "Orion AI" apps on
