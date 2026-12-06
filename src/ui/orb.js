@@ -36,6 +36,7 @@ function glowPass(x,shape){
 /* where the launch ring starts drawing: straight above the name's first O (set at each launch) */
 let S0=-1.5708;
 let RM=false,LITE=false;
+const SPARK_BINS=new Array(12);
 const pool=Array.from({length:900},()=>({a:rnd(0,6.283),o:Math.random()+Math.random()-1,sz:rnd(.5,1.4),v:rnd(.5,1.5),p:rnd(0,6.28)}));
 const ORI=[[.49,.06],[.30,.18],[.68,.22],[.42,.52],[.50,.50],[.58,.48],[.36,.86],[.72,.82]],ORL=[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]];
 /* Steps drawn on the O (ui/progress-ring.js): finished arcs bright, the current one breathing. */
@@ -161,8 +162,12 @@ function orb(o,R,t,small,cf){
   /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
   const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
   x.save();x.translate(pl.sparks[0],pl.sparks[1]);
+  /* grouped by brightness (12 steps, too fine to see) and filled once per group: a dozen fills a frame, not hundreds */
+  const SB=12,bins=SPARK_BINS;for(let k=0;k<SB;k++)bins[k]=null;
   for(let i=0;i<n;i++){const p=pool[i],an=p.a+rot*p.v,fl=sparkFlow(t,p,inF,outF),r=R*(1.3+p.o*(.07+a*.08+wk*.05)+fl.dr+sg.burst*(.4+p.o*.3)),tw=.4+.6*Math.sin(t*2.4+p.p)**2;
-    x.fillStyle=rgba(c,.55*tw*fl.al);x.beginPath();x.arc(Math.cos(an)*r,Math.sin(an)*r,p.sz*Math.max(R/140,.45),0,6.283);x.fill()}
+    const al=tw*fl.al;if(al<=.004)continue;const k=Math.min(SB-1,Math.floor(al*SB)),px=Math.cos(an)*r,py=Math.sin(an)*r,rr=p.sz*Math.max(R/140,.45);
+    const b=bins[k]||(bins[k]=new Path2D());b.moveTo(px+rr,py);b.arc(px,py,rr,0,6.283)}
+  for(let k=0;k<SB;k++)if(bins[k]){x.fillStyle=rgba(c,.55*(k+.5)/SB);x.fill(bins[k])}
   x.restore();
   if(cur.listen>.02){const ph=(t*.7)%1;x.strokeStyle=rgba([255,255,255],.35*(1-ph)*cur.listen);x.lineWidth=Math.max(1,R*.015);x.beginPath();x.arc(0,0,R*(1+ph*.55),0,6.283);x.stroke()}
   if((cur.mic??cur.listen)>.02){
