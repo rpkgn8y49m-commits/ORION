@@ -7,7 +7,7 @@
  *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake()
  * }
  */
-import { buildSystemPrompt, settingsNote } from "../ai/prompts.js";
+import { buildSystemPrompt, settingsNote, timeNote } from "../ai/prompts.js";
 import { ATTACH_MESSAGES, historyEntry } from "./attachments.js";
 
 const ERROR_MESSAGES = {
@@ -79,6 +79,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     if (files.length) entry.files = files.map(({ name, kind, type, data, text: body }) => ({ name, kind, type, ...(data != null ? { data } : {}), ...(body != null ? { text: body } : {}) }));
     if (!system) { system = buildSystemPrompt({ ...mine, now: now() }); seen = mine; }
     else if (!sameSettings(seen, mine)) { const note = settingsNote(seen, mine); if (note) entry.note = note; seen = mine; }
+    entry.note = [entry.note, timeNote(now())].filter(Boolean).join(" ");
     history.push(entry);
     ui.addUser(text, files.map(historyEntry));
     machine.go("thinking");

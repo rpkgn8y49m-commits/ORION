@@ -133,6 +133,8 @@ test("a whole conversation through Orion's core: the tool call asks first, and e
   const last = r3.messages.at(-1);
   assert.equal(last.content[0].text, "Thanks");
   assert.match(last.content[1].text, /Settings changed\. Answer depth from now on/, "a setting change rides along as a note");
+  assert.match(last.content[1].text, /\(Sent [A-Z][a-z]+day, \d+ [A-Z][a-z]+ \d{4} at \d\d:\d\d\.\)$/, "every message carries the time it was sent");
+  assert.match(r1.messages[0].content.at(-1).text, /^\(Sent /, "the first message too");
   assert.deepEqual(r3.output_config, { effort: "low" });
   assert.equal(machine.state, "idle");
 });

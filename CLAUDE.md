@@ -36,7 +36,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Claude with the official SDK, streaming the same events back as NDJSON.
 - History is append-only (Claude checks that earlier turns, thinking included, are unchanged):
   the system prompt is fixed for a conversation; a settings change rides on the next user message
-  as a note (prompts.settingsNote); Claude's replies are kept as `raw` and sent back exactly.
+  as a note (prompts.settingsNote); every message also carries the time it was sent (prompts.timeNote), so the time
+  Orion gives is never the time the conversation started; Claude's replies are kept as `raw` and sent back exactly.
 - core/assistant.js runs a turn: it moves the state machine, loops tool results back to the model
   (up to config.ai.maxToolRounds) and drives the screen through a small ui adapter.
 - tools/: one file per capability: {name, description, input schema, needsApproval,

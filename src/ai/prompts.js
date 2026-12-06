@@ -50,6 +50,11 @@ export function settingsNote(before = {}, after = {}) {
   return parts.length ? `(Settings changed. ${parts.join(" ")})` : "";
 }
 
+const stamp = (now) => now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+/* The time, sent with every message: the system prompt is written once per conversation (see settingsNote),
+ * so without this Orion would give the time the conversation started (the user heard 10:52 at 11pm). */
+export const timeNote = (now = new Date()) => `(Sent ${stamp(now)}.)`;
+
 export function buildSystemPrompt({ depth = DEFAULT_DEPTH, tone = DEFAULT_TONE, name = "", now = new Date() } = {}) {
   const d = DEPTHS[depth] || DEPTHS[DEFAULT_DEPTH], t = TONES[tone] || TONES[DEFAULT_TONE];
   const who = String(name || "").trim();
@@ -58,6 +63,6 @@ export function buildSystemPrompt({ depth = DEFAULT_DEPTH, tone = DEFAULT_TONE, 
     `Tone: ${t.instruction}`,
     `Answer depth: ${d.instruction}`,
     who ? `The person you are helping likes to be called ${who}.` : "",
-    `It is ${now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}.`,
+    `This conversation started ${stamp(now)}. Each of their messages ends with the time it was sent: use the latest one for anything about the time or date.`,
   ].filter(Boolean).join("\n");
 }
