@@ -38,7 +38,12 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 9. Check the Claude and ElevenLabs spend limits (an always-on hub talks more).
 10. **Sleep mode clears Orion's last words**: when Orion goes to sleep, the text of what Orion
    last said stays on screen. It should fade away when Orion sleeps (the conversation history
-   itself is kept; only what is shown goes).
+   itself is kept; only what is shown goes). Clear it when Orion falls asleep, not the moment the
+   answer ends; waking and asking, or Again, brings it back.
+   With it, **a sleeping pulse**: in sleep the ring's glow brightens and fades very slightly at
+   irregular, slow intervals (about 6-15 seconds, now and then a deeper one, like breathing in
+   sleep), calmer than awake; nearly still with reduce motion. Also a tiny slow drift of the
+   clock's position, so a hub screen showing the same thing for hours does not ghost.
 11. Optional: refilm the promo (it still says "Call with Sam").
 
 ## Only if Orion is ever published
