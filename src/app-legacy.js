@@ -45,6 +45,7 @@ import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
+import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
 
 export function startLegacyApp(config){
@@ -210,10 +211,12 @@ let momentNow="";const rwx=createRingWeather(),RW={a:0,kind:""};
 /* Performance (ui/speed.js): how smoothly the assistant page draws here. Lighter draws fewer sparkles and
  * less mist (the backdrop already adjusts its own detail); Automatic switches to it if frames stay slow. */
 const speed=createSpeedMeter({slowMs:config.ui.slowFrameMs,slowForS:config.ui.slowForSeconds});
+/* while drawing lighter, the assistant page is drawn on an even beat (30, or 20 if 30 is too much): smoother than uneven frames */
+const pacer=createPacer();
 const lite=()=>P.perf==="light"||(P.perf==="auto"&&speed.lighter);
 const PERF_WORD={smooth:"smooth",ok:"a little uneven",struggling:"struggling"};
-function perfText(){const now=lite()?"Drawing less to keep things smooth.":"Full detail.";
-  const m=speed.fps?`On this computer Orion is running at ${speed.fps} frames a second: ${PERF_WORD[speed.verdict]}. `:"Open the assistant page for a few seconds to measure this computer. ";
+function perfText(){const now=lite()?`Drawing less, at a steady ${pacer.rate} frames a second, to keep things smooth.`:"Full detail.";
+  const m=lite()?"":speed.fps?`On this computer Orion is running at ${speed.fps} frames a second: ${PERF_WORD[speed.verdict]}. `:"Open the assistant page for a few seconds to measure this computer. ";
   return m+(P.perf==="auto"?"Automatic draws less if frames stay slow. ":"")+now}
 /* ?perftest: switches parts off in turn and measures (ui/perf-test.js) */
 const PT={bg:true,orb:true,glass:true,sparks:true,glow:true,light:true,ringMax:2};
@@ -717,7 +720,7 @@ const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin
 /* asleep: the glow breathes now and then, and the clock wanders a few pixels over many minutes (ui/sleep.js) */
 const sleepPulse=createSleepPulse();let driftAt=-1e9;
 let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
-function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
+function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)){requestAnimationFrame(frame);return}const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/RING_DRAW_MS);boot=1-(1-bp)**2;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);

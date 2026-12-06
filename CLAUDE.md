@@ -178,6 +178,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   detail drops at once on slow frames and climbs back only after several fast stretches (no back-and-forth resizing);
   the ring's glow is blurred at half size (orb.js glowPass); orbiting cards are restyled only when they move; the ring's
   canvas covers only the part of the stage the ring reaches (app-legacy ringBox, 2.05× its radius), not the whole stage.
+  While drawing lighter, the assistant page is drawn on an even beat (ui/pacer.js: 30 a second, or 20 if frames keep
+  arriving late): uneven frames read as stutter.
   ?perftest switches parts off one at a time and shows frames a second for each (ui/perf-test.js).
 - Settings: five groups (General, Voice, Look, Sounds, Privacy) in a side menu; on a phone the list
   first, then a group with a way back. ?menu=tabs or ?menu=tiles shows the other styles. Look starts
