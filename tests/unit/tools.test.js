@@ -70,7 +70,7 @@ test("prepare fills in details before asking, and can stop a tool before it asks
 test("the default tools: send_message needs approval and sends nothing in the preview", async () => {
   const r = createDefaultTools({ config: DEFAULTS });
   const list = r.list();
-  assert.deepEqual(list.map((t) => t.name).sort(), ["check_email", "check_messages", "get_weather", "read_email", "read_message", "send_message", "show_briefing"]);
+  assert.deepEqual(list.map((t) => t.name).sort(), ["change_setting", "check_email", "check_messages", "get_weather", "go_to_sleep", "read_email", "read_message", "send_message", "set_theme", "set_voice", "show_briefing"]);
   assert.deepEqual(list.filter((t) => t.needsApproval).map((t) => t.name), ["send_message"]); // reading never asks; sending always does
   const res = await r.run("send_message", { text: "Hi Jordan" }, { requestApproval: async () => true });
   assert.deepEqual(res, { ok: true, data: { sent: false, preview: true } });

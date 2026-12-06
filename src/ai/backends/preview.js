@@ -1,5 +1,7 @@
 /* Preview brain: sample replies that behave like a real model (steps, text, tool calls),
  * so the whole app can be built and tested before a model is connected. */
+import { findTheme } from "../../tools/control.js";
+import { THEMES } from "../../ui/backdrop/themes.js";
 
 const REPLIES = [
   { match: /day|plate|today|schedule|briefing|weather/i, briefing: true, text: {
@@ -163,6 +165,49 @@ function sleep(ms, signal) {
   });
 }
 
+/* Voice control in the preview: "goodnight", "switch to Nebular", "speak faster", "hide the clock", "try a different voice".
+ * → { name, input } for a tool in tools/control.js, or null. */
+const CONTROL_TOOLS = new Set(["go_to_sleep", "set_theme", "change_setting", "set_voice"]);
+export function controlIntent(text) {
+  const t = String(text).toLowerCase().replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(orion |please |can you |could you )+/, "").replace(/ please$/, "");
+  if (/^(good ?night|go to sleep|sleep( now)?|that'?s all( for now)?|night night)( orion)?$/.test(t)) return { name: "go_to_sleep", input: {} };
+  let m = t.match(/^(?:switch|change|go|turn)(?: (?:the )?(?:theme|look))?(?: to| into)? (.+?)(?: theme| mode)?$/) || t.match(/^use (?:the |a )?(.+?) (?:theme|look|mode)$/);
+  if (m && !/voice|speed|volume|clock|sound|listen/.test(m[1]) && findTheme(THEMES, m[1])) return { name: "set_theme", input: { theme: m[1] } };
+  if (/\b(speak|talk)\b.*\b(faster|quicker|more quickly)\b|^faster$/.test(t)) return { name: "change_setting", input: { setting: "speaking_speed", value: "faster" } };
+  if (/\b(speak|talk)\b.*\b(slower|more slowly)\b|^slow down$|^slower$/.test(t)) return { name: "change_setting", input: { setting: "speaking_speed", value: "slower" } };
+  if (/\b(louder|volume up|turn (it )?up|speak up)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "up" } };
+  if (/\b(quieter|volume down|turn (it )?down|softer)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "down" } };
+  m = t.match(/\b(hide|show|turn off|turn on|switch off|switch on)\b (?:the )?(clock|launch sound|interface sounds|sounds)/) || t.match(/\b(?:turn|switch) (?:the )?(clock|launch sound|interface sounds|sounds) (on|off)\b/);
+  if (m) {
+    const [verb, what] = /^(on|off)$/.test(m[2]) ? [m[2], m[1]] : [m[1], m[2]];
+    const setting = what === "clock" ? "clock" : what === "launch sound" ? "launch_sound" : "interface_sounds";
+    return { name: "change_setting", input: { setting, value: /hide|off/.test(verb) ? "off" : "on" } };
+  }
+  if (/stop listening after (answers|each answer)|don'?t keep listening/.test(t)) return { name: "change_setting", input: { setting: "keep_listening", value: "off" } };
+  if (/keep listening after (answers|each answer)/.test(t)) return { name: "change_setting", input: { setting: "keep_listening", value: "on" } };
+  if (/\b(back to|use|switch to) my (own )?voice\b/.test(t)) return { name: "set_voice", input: { voice: "own" } };
+  if (/\b(different|another|new|other) voice\b|\bchange (your|the) voice\b/.test(t)) return { name: "set_voice", input: { voice: "next" } };
+  m = t.match(/\b(?:use|switch to|change to) (?:the )?voice (\w+)|\b(?:use|switch to) (\w+)'?s voice\b/);
+  if (m) return { name: "set_voice", input: { voice: m[1] || m[2] } };
+  return null;
+}
+
+/* What Orion says after a voice-control tool has run. */
+export function controlReply(name, res) {
+  const d = res?.ok ? res.data : null;
+  if (name === "go_to_sleep") return "Goodnight. Say my name or tap me when you need me.";
+  if (!d) return "I couldn't change that just now.";
+  if (name === "set_theme") return d.changed ? (d.said || `Switched to ${d.theme}.`) : `I don't have a theme called that. There's ${listOf(d.themes || [])}.`;
+  if (name === "change_setting") return d.said || (d.reason === "unknown-setting" ? "I can't change that by voice. It's in Settings." : "I didn't catch how to change that.");
+  if (name === "set_voice") {
+    if (d.reason === "change-by-asking-off") return "Changing my voice by asking is switched off. You can turn it on in Settings, under Voice.";
+    if (d.reason === "unknown-voice") return `I don't have that voice. I can use ${listOf(d.voices || [])}.`;
+    return d.said || `This is ${d.voice === "Your voice" ? "your voice again" : d.voice}. How's this?`;
+  }
+  return "Done.";
+}
+const listOf = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+
 export function createPreviewBackend() {
   return {
     name: "preview",
@@ -175,6 +220,12 @@ export function createPreviewBackend() {
 
       // a tool has run: say what happened
       if (last.role === "tool") {
+        if (CONTROL_TOOLS.has(last.name)) {
+          await pause(PAUSE.afterTool / 2);
+          yield { type: "text", text: controlReply(last.name, last.content) };
+          yield { type: "done" };
+          return;
+        }
         if (MAIL_TOOLS.has(last.name)) {
           await pause(PAUSE.afterTool);
           yield { type: "text", text: mailReply(last.name, last.content?.ok ? last.content.data : null) };
@@ -202,6 +253,13 @@ export function createPreviewBackend() {
         await pause(PAUSE.start.quick);
         const names = last.files.map((f) => f.name).join(", ");
         yield { type: "text", text: `I can see you've added ${names}. This is a preview, so I can't read files yet. Once Claude is connected I'll be able to look at photos, PDFs and text files.` };
+        yield { type: "done" };
+        return;
+      }
+      const ctl = controlIntent(text);
+      if (ctl) {
+        await pause(PAUSE.start.quick / 2);
+        yield { type: "tool_call", id: `${ctl.name}-${messages.length}`, name: ctl.name, input: ctl.input };
         yield { type: "done" };
         return;
       }

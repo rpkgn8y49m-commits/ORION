@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { applyControl, findTheme, pickVoice, CONTROL_TOOLS } from "../../src/tools/control.js";
+import { controlIntent, controlReply } from "../../src/ai/backends/preview.js";
+import { curateVoices, shortName } from "../../src/voice/device-voice.js";
+import { THEMES } from "../../src/ui/backdrop/themes.js";
+import { DEFAULT_SETTINGS } from "../../src/settings.js";
+import { createDefaultTools } from "../../src/tools/index.js";
+import { DEFAULTS } from "../../src/config.js";
+
+const P = () => structuredClone(DEFAULT_SETTINGS);
+
+test("speed and volume step up and down, and stop at their limits", () => {
+  assert.deepEqual(applyControl({ ...P(), rate: 1 }, "speaking_speed", "faster").patch, { rate: 1.1 });
+  assert.deepEqual(applyControl({ ...P(), rate: 1 }, "speaking_speed", "slower").patch, { rate: 0.9 });
+  const top = applyControl({ ...P(), rate: 1.4 }, "speaking_speed", "faster");
+  assert.equal(top.changed, false); assert.match(top.said, /already/);
+  assert.deepEqual(applyControl({ ...P(), vol: 0.6 }, "volume", "up").patch, { vol: 0.75 });
+  assert.deepEqual(applyControl(P(), "volume", "0.3").patch, { vol: 0.3 });
+});
+
+test("switches go on and off; the launch sound keeps its choice of sound", () => {
+  assert.deepEqual(applyControl(P(), "clock", "off").patch, { faceClock: false });
+  assert.equal(applyControl(P(), "clock", "on").changed, false);
+  const off = applyControl(P(), "launch_sound", "off").patch.launch;
+  assert.equal(off.when, "never"); assert.equal(off.sound, DEFAULT_SETTINGS.launch.sound);
+});
+
+test("privacy, connections and the brain can't change by voice", () => {
+  for (const k of ["brain", "hist", "voiceOK", "outlook", "abil"]) assert.equal(applyControl(P(), k, "off").error, "unknown-setting");
+  assert.equal(applyControl(P(), "clock", "maybe").error, "bad-value");
+});
+
+test("themes are found by name, by part of a name, or as light or dark", () => {
+  assert.deepEqual(findTheme(THEMES, "Nebular"), { key: "nebular" });
+  assert.deepEqual(findTheme(THEMES, "the clear sky theme"), { key: "clearsky" });
+  assert.deepEqual(findTheme(THEMES, "ivory"), { key: "ivory" });
+  assert.ok(THEMES[findTheme(THEMES, "a light theme").key].light);
+  assert.ok(!THEMES[findTheme(THEMES, "dark").key].light);
+  assert.deepEqual(findTheme(THEMES, "automatic"), { auto: true });
+  assert.equal(findTheme(THEMES, "off the lights"), null);
+});
+
+test("a voice is picked by name, as your own, or the next one along", () => {
+  const list = [{ id: "own", name: "Your voice" }, { id: "Daniel (Enhanced)", name: "Daniel" }, { id: "Kate", name: "Kate" }];
+  assert.equal(pickVoice(list, "Kate", "back to my voice".replace("back to ", "")).id, "own");
+  assert.equal(pickVoice(list, "own", "own").id, "own");
+  assert.equal(pickVoice(list, "own", "daniel").id, "Daniel (Enhanced)");
+  assert.equal(pickVoice(list, "Kate", "next").id, "own");
+  assert.equal(pickVoice(list, "own", "Zebedee"), null);
+});
+
+test("the voice page shows a few of the best voices, British and natural first, one per name", () => {
+  const voices = [{ name: "Fred", lang: "en-US", localService: true }, { name: "Daniel", lang: "en-GB", localService: true }, { name: "Daniel (Enhanced)", lang: "en-GB", localService: true },
+    { name: "Amélie", lang: "fr-CA", localService: true }, { name: "Microsoft Sonia Online (Natural) - English (United Kingdom)", lang: "en-GB", localService: false }, { name: "Kate", lang: "en-GB", localService: true }, { name: "Samantha", lang: "en-US", localService: true }];
+  const got = curateVoices(voices).map((v) => v.name);
+  assert.equal(got.length, 4);
+  assert.deepEqual(got.slice(0, 2), ["Daniel (Enhanced)", "Microsoft Sonia Online (Natural) - English (United Kingdom)"]);
+  assert.ok(!got.includes("Daniel") && !got.includes("Amélie"));
+  assert.equal(shortName(got[1]), "Sonia");
+});
+
+test("the preview understands everyday ways of asking", () => {
+  const cases = { "Goodnight Orion": "go_to_sleep", "switch to Nebular": "set_theme", "use a light theme": "set_theme", "speak a bit faster": "change_setting",
+    "hide the clock": "change_setting", "turn off the launch sound": "change_setting", "try a different voice": "set_voice", "back to my voice": "set_voice" };
+  for (const [q, name] of Object.entries(cases)) assert.equal(controlIntent(q)?.name, name, q);
+  for (const q of ["What's the weather?", "Switch off the lights", "Email Jordan saying hi", "What can you do?"]) assert.equal(controlIntent(q), null, q);
+  assert.match(controlReply("set_voice", { ok: true, data: { changed: false, reason: "change-by-asking-off" } }), /Settings/);
+});
+
+test("the voice-control tools are registered and none needs approval", () => {
+  const r = createDefaultTools({ config: DEFAULTS });
+  for (const t of CONTROL_TOOLS) { const got = r.list().find((x) => x.name === t.name); assert.ok(got, t.name); assert.equal(got.needsApproval, false); }
+});

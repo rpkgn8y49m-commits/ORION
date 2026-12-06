@@ -4,8 +4,9 @@ import { sendMessage } from "./send-message.js";
 import { showBriefing } from "./briefing.js";
 import { getWeather } from "./weather.js";
 import { checkEmail, readEmail, checkMessages, readMessage } from "./mail.js";
+import { CONTROL_TOOLS } from "./control.js";
 
-export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage];
+export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage, ...CONTROL_TOOLS];
 
 export function createDefaultTools({ config }) {
   const r = createToolRegistry({ config });

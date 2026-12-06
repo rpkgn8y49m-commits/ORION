@@ -21,6 +21,8 @@ import { createDeviceVoice } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
+import { applyControl, findTheme, pickVoice } from "./tools/control.js";
+import { curateVoices, shortName } from "./voice/device-voice.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
@@ -63,7 +65,7 @@ const sounds=createSounds({get:()=>P,reduceMotion:()=>reduce.matches});
 const ac=()=>sounds.ac(),sfx=(e,k)=>sounds.sfx(e,k),uiSound=k=>sounds.uiSound(k);
 
 /* ---------- voice (built-in device voices) ---------- */
-const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=>ac()}),SY=dvoice.available?window.speechSynthesis:null;
+const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=>ac(),onVoices:()=>renderVoices()}),SY=dvoice.available?window.speechSynthesis:null;
 /* Your own voice (ElevenLabs, through the Orion server) when it is set up and the brain isn't Local;
  * otherwise, or if it fails part-way, the device voice says the rest. */
 const cloudVoice=createCloudVoice({config});
@@ -260,6 +262,7 @@ function fadeAfterRead(){fadeArmed=true;clearTimeout(fadeTimer)}
 function fadeSet(){fadeArmed=false;if(!setOpen)return;const box=$("mailp");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return closeSet();
   box.classList.add("fading");setTimeout(()=>{box.classList.remove("fading");if(fadeArmed)return;closeSet()},900)}
+M.on(({to})=>{if(sleepAfter&&to==='idle'&&!busy){sleepAfter=false;setTimeout(()=>{if(M.state==='idle')goSleep()},600)}});
 M.on(({to})=>{clearTimeout(fadeTimer);if(fadeArmed&&setOpen&&to==="idle")fadeTimer=setTimeout(()=>{if(M.state==="idle")fadeSet()},config.ui.cardsFadeAfterMs)});
 /* for send_message: before asking, find the real address (or the email being answered), so the question shows exactly where it goes */
 async function prepareSend(i){
@@ -342,7 +345,17 @@ const ui={
   sendMail:i=>sendMail(i),
   setBusy(b){busy=b;renderState()},
   wake(){wakeUp(true)},
+  /* voice control (tools/control.js): look-and-feel only, at once */
+  sleepSoon(){sleepAfter=true},
+  setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
+    if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
+    P.theme=f.key;P.auto.on=false;bgDirty=true;sync();save();return {changed:true,theme:THEMES[f.key].name}},
+  changeSetting(k,v){const r=applyControl(P,k,v);if(r.error)return {changed:false,reason:r.error};Object.assign(P,r.patch);sync();save();return {changed:r.changed,said:r.said}},
+  setVoice(want){if(!P.voiceByAsk)return {changed:false,reason:"change-by-asking-off"};const list=voiceChoices(),c=pickVoice(list,voiceNow(),want);
+    if(!c)return {changed:false,reason:"unknown-voice",voices:list.map(v=>v.name)};if(c.id===voiceNow())return {changed:false,voice:c.name,said:`I'm already speaking as ${c.name}.`};chooseVoice(c.id);return {changed:true,voice:c.name}},
 };
+/* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
+let sleepAfter=false;
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
@@ -549,7 +562,7 @@ function sync(){
   document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));$("lwhen").value=P.launch.when;
   $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
-  $("ownrow").hidden=config.voice.backend!=="cloud";
+  renderVoices();
   $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
   $("vol").value=P.vol;$("volv").textContent=Math.round(P.vol*100)+"%";
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
@@ -579,7 +592,19 @@ $("wake").oninput=e=>{P.wake=e.target.value;save();renderState()};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
 $("vol").oninput=e=>{P.vol=+e.target.value;sync();save()};
-$("voice").onchange=e=>{P.voice=e.target.value;save()};
+$("voice").onchange=e=>{P.voice=e.target.value;P.ownVoice=false;save();renderVoices()};
+/* Settings → Voice: your voice first, then the computer's few best voices (voice/device-voice.js). Tap one to choose it and hear it. */
+const hasOwn=()=>config.voice.backend==="cloud";
+function voiceChoices(){const out=hasOwn()?[{id:"own",name:"Your voice",desc:"Made with ElevenLabs. Never used on Local"}]:[];
+  const vs=curateVoices(dvoice.voices||[]);const cur=P.voice&&(dvoice.voices||[]).find(v=>v.name===P.voice);if(cur&&!vs.includes(cur))vs.push(cur);
+  vs.forEach(v=>out.push({id:v.name,name:shortName(v.name),desc:(/^en[-_]GB/i.test(v.lang)?"British":/^en[-_]US/i.test(v.lang)?"American":v.lang)+(v.localService?", on this computer":", online: the text goes to the voice's maker")}));return out}
+const voiceNow=()=>ownVoice()?"own":(P.voice||$("voice").value);
+function chooseVoice(id){if(id==="own")P.ownVoice=true;else{P.ownVoice=false;P.voice=id;$("voice").value=id}save();renderVoices()}
+function renderVoices(){const now=voiceNow();$("vopts").innerHTML=voiceChoices().map(c=>`<button class="op${c.id===now?" on":""}" role="radio" aria-checked="${c.id===now}" data-vo="${esc(c.id)}"><div>${esc(c.name)}</div><small>${esc(c.desc)}</small></button>`).join("")||'<small class="none">No voices on this computer</small>';
+  const m=config.ai.models,b=config.ai.backend==="preview"?"preview":P.brain==="local"?"local":config.ai.backend;
+  $("answering").textContent=b==="preview"?"Preview: sample answers (no AI connected yet)":b==="local"?`Local brain: ${m.local}, on this machine`:modelName(m.cloud)+(P.brain==="hybrid"?" (Hybrid brain)":" (Cloud brain)")}
+const modelName=id=>{const r=String(id).match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?/);return r?`Claude ${r[1][0].toUpperCase()+r[1].slice(1)} ${r[2]}${r[3]?"."+r[3]:""}`:id};
+$("vopts").onclick=e=>{const b=e.target.closest("[data-vo]");if(!b)return;chooseVoice(b.dataset.vo);ac();if(S==="sleeping")wakeUp(true);say(greet()+". This is how I sound.",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};
 $("pitch").oninput=e=>{P.pitch=+e.target.value;sync();save()};
 if(!SY){$("vtest").disabled=true;$("vnote").textContent="This browser has no built-in voices"}

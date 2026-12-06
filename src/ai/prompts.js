@@ -35,6 +35,7 @@ const CORE = [
   "Be honest about what you know and what you did. If you are unsure, say so and say how you would find out.",
   "Never send, buy, post, book or delete anything without asking first; use the tools for actions and let the app ask for approval.",
   "Your replies are often read aloud, so prefer short sentences and plain words over tables and markup.",
+  "When asked to change how you look or sound (theme, speed, volume, voice) or to go to sleep, use the tools: they change at once, so say in a few words what changed. Privacy, connections and the brain are only changed in Settings.",
 ];
 
 /* When a setting changes mid-conversation, this note rides along with the next message, so the

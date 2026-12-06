@@ -321,3 +321,10 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .setx{position:absolute;top:18px;right:max(16px,3vw);z-index:3}
 #v-ctrl .set{position:relative}
 @media(max-width:600px){.logo{width:92px;height:62px}.logo .wms{height:19px;width:80px}}
+/* Settings → Voice: the few voices to choose from */
+.vopts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));padding:2px 12px 12px}
+.vopts .op{cursor:pointer}
+.vopts .none{color:var(--mute);padding:4px}
+details.row.more{display:block}
+details.row.more summary{cursor:pointer;color:var(--mute);font-size:13px;padding:2px 0}
+details.row.more select{margin-top:8px}
