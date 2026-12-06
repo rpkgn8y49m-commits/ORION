@@ -182,7 +182,8 @@ function orb(o,R,t,small,cf){
   /* light themes: deeper shading with bright, near-white highlights, slowly turning (option 3, chosen from mock-ups;
      it replaces the moving light there, which could only show as a dark smudge on a pale ring) */
   if(cg&&LT){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.18,tone.lo);cg.addColorStop(.32,tone.peak||tone.hi);cg.addColorStop(.45,rgba(c,1));cg.addColorStop(.6,tone.lo);cg.addColorStop(.72,rgba(c,.9));cg.addColorStop(.84,tone.peak2||tone.peak||tone.hi);cg.addColorStop(1,rgba(c,1))}
-  else if(cg){cg.addColorStop(0,rgba(c,1));cg.addColorStop(.3,"rgba(255,255,255,1)");cg.addColorStop(.55,rgba(c,.75));cg.addColorStop(.8,"rgba(255,255,255,.9)");cg.addColorStop(1,rgba(c,1))}
+  /* dark themes: the same deeper shading, darker bands in the ring's own colour (option A, chosen from mock-ups) */
+  else if(cg){const lo=rgba(c.map(v=>v*.5),1);cg.addColorStop(0,rgba(c,1));cg.addColorStop(.18,lo);cg.addColorStop(.32,"#ffffff");cg.addColorStop(.45,rgba(c,1));cg.addColorStop(.6,lo);cg.addColorStop(.72,rgba(c,.9));cg.addColorStop(.84,"#fffdf6");cg.addColorStop(1,rgba(c,1))}
   x.globalCompositeOperation="source-over";
   const fl=cur.err>.05?(Math.sin(t*31)>.2?1:.45):1;
   x.globalAlpha=(.35+.65*cur.gm)*fl;
@@ -228,6 +229,8 @@ function orb(o,R,t,small,cf){
       env=Math.pow(Math.sin(Math.PI*Math.min(1,p*1.15)),2)*hl;
     if(env>.01){const a0=((Math.sin(k*12.9898)*43758.5453)%1+1)%1*6.2832,hd=a0+p*.9,T=6.2832,cc=c.map(Math.round).join(","),core="255,252,244";
       x.save();x.globalCompositeOperation="lighter";
+      /* kept on the ring itself: nothing of the glint spills past its edges as a fuzzy ball (the user's choice) */
+      if(!small){const e=R*.045+sw;x.beginPath();x.arc(0,0,R+e,0,T);x.arc(0,0,Math.max(1,R-e),0,T,true);x.clip()}
       /* a soft arc of light behind the head, along the ring (a conic gradient: no edges to jump) */
       const sweep=(span,ahead,wid,al,col)=>{const g=x.createConicGradient(hd-span,0,0),f=span/T,fa=Math.min(.49,(span+ahead)/T);
         g.addColorStop(0,`rgba(${col},0)`);g.addColorStop(f*.55,`rgba(${col},${al*.35})`);g.addColorStop(f,`rgba(${col},${al})`);g.addColorStop(fa,`rgba(${col},0)`);g.addColorStop(1,`rgba(${col},0)`);

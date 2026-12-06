@@ -70,6 +70,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   (no electric sparks: they looked cheap); the name inside the ring is nearly as wide as the inner ring (1.62 × R).
   The travelling light is a soft pulse (chosen from mock-ups over the angled bar, whose jumps showed at low frame
   rates): it fades in, drifts about 50 degrees and fades out every 4.6 s, somewhere new each time.
+  On every theme the glint is kept on the ring itself (clipped to its band: no fuzzy ball past its edges, the user's choice).
+  Dark themes have the same deeper turning shading as the light ones, its darker bands in the ring's own colour (option A).
   Light themes have no travelling light (it could only show as a dark smudge on a pale ring): instead the ring's slowly
   turning shading is deeper, with near-white highlights (LIGHT_TONES peak, peak2; option 3, chosen from mock-ups).
   The ring starts straight above the first O of the name (wordmark.js FIRST_O) and draws round to meet itself.
