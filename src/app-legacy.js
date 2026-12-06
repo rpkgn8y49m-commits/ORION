@@ -258,7 +258,7 @@ const INSIDE_DESC={glow:"A soft light inside Orion, in the colour of what it is 
 /* ---------- views ---------- */
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
 function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
-function show(v){if(!VIEWS[v])v="assistant";V=v;for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
+function show(v){if(!VIEWS[v])v="assistant";const was=V;V=v;if(was==="controls"&&v!=="controls")applyLayout();for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls"){$("perfdesc").textContent=perfText();requestAnimationFrame(paintThumbs)}}
 /* no top bar: the gear opens Settings and Done (or Escape) comes back. The desktop app view shows by itself
  * in the desktop app; in a browser it is a preview, from the foot of Settings. */
@@ -646,7 +646,8 @@ function sync(){
   applyWM();place();syncMode();clock();renderState()}
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
-document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;applyLayout();sync();save()});
+/* chosen in Settings, the layout changes when you leave Settings (Done), so the page behind does not rearrange */
+document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;if(V!=="controls")applyLayout();sync();save()});
 document.querySelectorAll("#perf button").forEach(b=>b.onclick=()=>{P.perf=b.dataset.pf;bgDirty=true;sync();save()});
 document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
 document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});

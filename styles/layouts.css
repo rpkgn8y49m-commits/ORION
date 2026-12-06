@@ -73,7 +73,7 @@ body.lay-minimal.show-all .convo{position:absolute;z-index:4;left:50%;transform:
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:20px;overscroll-behavior:contain}
 
 /* ---------- Split: the conversation in a pane on the right ---------- */
-body.lay-split #v-chat{display:grid;grid-template-columns:minmax(0,1fr) min(420px,36%);grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
+body.lay-split #v-chat.on{display:grid;grid-template-columns:minmax(0,1fr) min(420px,36%);grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
 body.lay-split .stage{grid-column:1;grid-row:1/3;height:100%}
 body.lay-split .convo{grid-column:2;grid-row:1;display:flex;flex-direction:column;max-width:none;overflow-y:auto;padding:20px 20px 8px;border-left:1px solid var(--line);
   background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
