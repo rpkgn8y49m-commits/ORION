@@ -60,7 +60,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   index.html), in the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes).
   It replaced the Russo One / Audiowide styles because they looked too like a film studio's mark: do not bring those back.
   The app icon is the cut O (assets/icon-*.png, rendered from the font).
-- Metal (Settings → Look; ui/metal.js): White gold (default, the brand), Champagne, Platinum or Yellow gold.
+- Metal (Settings → Look → Ring colour; ui/metal.js): White gold (default, the brand), Champagne, Platinum or Yellow gold.
+  It changes only Orion's ring at rest (and the clock, which follows the ring); the lettering, --acc and --mt always stay
+  White gold's, and the lettering always follows the theme (the Lettering choice is hidden): the user's decision.
   It is Orion's resting colour on themes without their own (Clear Sky and Fresh Paper keep blue), the
   lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails. The small logo
   has its own paler gradient (#wgL: warm silver for White gold, which looked too golden at that size).

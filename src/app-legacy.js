@@ -192,7 +192,8 @@ const WV=WAVES;
 /* the theme showing now: the chosen one, or the scheduled one when Automatic is on */
 let curTheme=activeTheme(P);
 const THM=()=>THEMES[curTheme];
-const wmKey=()=>P.letter&&P.letter!=="match"&&WM[P.letter]?P.letter:THM().wordmark;
+/* the lettering always follows the theme (the user's choice: only the ring's colour is theirs to change) */
+const wmKey=()=>THM().wordmark;
 const isLight=()=>!!THM().light;
 const tone=()=>LIGHT_TONES[THM().light]||LIGHT_TONES.warm;
 /* state colour, with the theme's own idle colour where it has one */
@@ -641,7 +642,7 @@ $("lsopts").innerHTML=Object.entries(LAUNCH_SOUNDS).map(([k,s])=>`<div class="op
 $("lwhen").innerHTML=Object.entries(LAUNCH_WHEN).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
-  applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion at rest, the clock and the logo";
+  applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion's ring at rest. The lettering always stays the same";
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
   document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
