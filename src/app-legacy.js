@@ -233,7 +233,7 @@ function panels(o){if(o){closeSet();setCards([])}panelsOpen=o;$("panels").classL
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
   (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
-function showSet(kind,items,sample=true){setSample=sample;fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+function showSet(kind,items,sample=true){setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
   box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;
@@ -307,7 +307,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-ra]");if(!
   else{P.rate=SPEEDS.find(v=>v>+P.rate+.001)??SPEEDS[0];sync();save();render()}});
 /* Picture cards beside the O for the weather, times and places Orion mentions (ui/mention-cards.js). */
 const CARD_ICONS={...WEATHER_ICONS,clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'};let cardsKey="";
-function setCards(list){const k=JSON.stringify(list);if(k===cardsKey)return;cardsKey=k;
+function setCards(list){if(panelsOpen||setOpen)list=[]; // never over the briefing or email cards
+  const k=JSON.stringify(list);if(k===cardsKey)return;cardsKey=k;
   $("pcards").innerHTML=list.map(c=>`<div class="pcard ${c.kind}"><svg class="i" viewBox="0 0 24 24">${CARD_ICONS[c.icon]||""}</svg><div><b>${esc(c.label)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:""}</div></div>`).join("")}
 /* The caption with the word being spoken glowing. */
 const capHTML=c=>{const i=c.lastIndexOf(" ");return i<0?`<b class="w">${esc(c)}</b>`:esc(c.slice(0,i+1))+`<b class="w">${esc(c.slice(i+1))}</b>`};
