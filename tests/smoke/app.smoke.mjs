@@ -400,7 +400,7 @@ try {
       await v.evaluate((k) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ launch: { sound: "horizon", when: "never", last: "" } })); }, DEFAULTS.storage.settingsKey);
       await v.reload(); await v.waitForTimeout(1500);
       await v.click('#snav button[data-sg="voice"]');
-      check(await v.isVisible("#ownrow"), "Settings shows the Your voice switch when it is set up");
+      check(await v.isVisible('#vopts [data-vo="own"]'), "Settings → Voice offers Your voice when it is set up");
       await v.click("#setx");
       await v.mouse.click(5, 300); // a click first, so the browser lets the page play sound
       await v.click("#sugg button:nth-child(4)");

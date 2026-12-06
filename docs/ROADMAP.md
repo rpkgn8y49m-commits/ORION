@@ -19,7 +19,7 @@ The numbered lists further down hold the details; this is the order to do them i
 3. ~~Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
    (the voice switch is one of the voice commands).~~ Done 6 Dec (the wake word itself is still phase 2).
 4. ~~Live answers from the web (Claude web search).~~ Done 6 Dec.
-5. Reminders, timers and alarms.
+5. ~~Reminders, timers and alarms.~~ Done 6 Dec (the Reminders card in the briefing is real now).
 
 **Phase 2: onto the hub (11 December)**
 6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.
@@ -102,7 +102,7 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
    a setting for how chatty it may be.
 2. **Memory**: remembers what you tell it ("Priya's my sister", "MOT is in March") and uses it.
    "Forget that" works; a page to see and delete everything remembered. Rules go in CLAUDE.md first.
-3. **Reminders, timers and alarms**: "remind me at 6 to call Mum", "10-minute timer",
+3. **Done.** **Reminders, timers and alarms**: "remind me at 6 to call Mum", "10-minute timer",
    "wake me at 7 with the briefing".
 4. **Done.** **Live answers from the web**: news, sport, opening times, "what's that film with...".
    Claude's web search.

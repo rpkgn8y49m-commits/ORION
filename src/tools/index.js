@@ -5,8 +5,9 @@ import { showBriefing } from "./briefing.js";
 import { getWeather } from "./weather.js";
 import { checkEmail, readEmail, checkMessages, readMessage } from "./mail.js";
 import { CONTROL_TOOLS } from "./control.js";
+import { REMINDER_TOOLS } from "./reminders.js";
 
-export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage, ...CONTROL_TOOLS];
+export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage, ...CONTROL_TOOLS, ...REMINDER_TOOLS];
 
 export function createDefaultTools({ config }) {
   const r = createToolRegistry({ config });

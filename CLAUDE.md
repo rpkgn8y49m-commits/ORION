@@ -132,6 +132,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   web: true (cloud brain, Settings → Privacy → Web search on; never on Local). Haiku gets web_search_20250305; models
   with dynamic filtering get web_search_20260209. ai.webSearchMaxUses per answer (about 1p a search). A paused
   search turn (pause_turn) is sent back as it is, at most 3 times.
+- Reminders, timers and alarms (core/reminders.js, tools/reminders.js): kept in this browser's storage
+  (settingsKey + ".reminders"), rung by the open window once each (the hub is always on; one missed while closed
+  rings when Orion next opens, as "Earlier…"). A card with Stop / Snooze 10 min, a chime, and Orion says it; an
+  alarm with briefing: true opens the briefing on Stop. A bare hour means whichever comes next ("wake me at 7" is
+  the morning). Setting is instant; cancel_reminder asks first. The briefing's Reminders card lists the next three.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
   (only the look-and-feel list in CONTROLS) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.

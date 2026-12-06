@@ -170,7 +170,9 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
 
   /* Say an answer again (the last one, or the text given: the screen may hold answers from an
    * earlier visit). Nothing is sent to a model. */
-  async function replay(text) {
+  /* say(text): Orion speaks up by itself (a reminder going off); shown and spoken, not added to the conversation sent to the brain */
+  const say = (text) => replay(text, { again: false });
+  async function replay(text, { again = true } = {}) {
     text = String(text ?? "").trim() || [...history].reverse().find((m) => m.role === "assistant" && m.content)?.content || "";
     if (!text) return false;
     if (busy() || machine.state === "speaking") stop();
@@ -178,7 +180,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     run = me;
     try {
       machine.go("speaking");
-      await ui.speak(text, { mode: getSettings().depth, signal: me.ctl.signal, again: true });
+      await ui.speak(text, { mode: getSettings().depth, signal: me.ctl.signal, again });
       if (me.ctl.signal.aborted) return true;
       await new Promise((r) => timers.setTimeout(r, config.timeouts.afterSpeakingMs));
       if (run === me && !me.ctl.signal.aborted) machine.go("idle");
@@ -189,5 +191,5 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
   /* Start a new conversation (the screen was cleared). */
   function reset() { abort(); history = []; system = null; seen = null; }
 
-  return { send, stop, replay, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
+  return { send, stop, replay, say, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }

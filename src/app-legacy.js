@@ -23,6 +23,7 @@ import { captionAt } from "./ui/caption.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
+import { createReminders, resolveWhen, whenText } from "./core/reminders.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
@@ -227,7 +228,7 @@ function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(pa
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){if(o)closeSet();panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+function panels(o){if(o){closeSet();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
@@ -347,6 +348,13 @@ const ui={
   wake(){wakeUp(true)},
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
+  /* reminders, timers and alarms (core/reminders.js) */
+  addReminder({kind,text="",at,in_minutes,briefing}){if(kind==="alarm"&&/^(tomorrow\s*(at\s*)?)?\d{1,2}([:.]\d{2})?$/i.test(String(at||"").trim())&&parseInt(String(at).replace(/\D*(\d+).*/,"$1"))<12)at=String(at).trim()+"am"; // "wake me at 7" is the morning
+    const due=resolveWhen({at,in_minutes});if(!due)return {set:false,reason:"bad-time"};
+    const it=REM.add({kind,text,due,briefing,...(kind==="timer"?{mins:+in_minutes}:{})});paintReminders();return {set:true,kind,text,when:whenText(due),time:new Date(due).toTimeString().slice(0,5),...(briefing?{briefing:true}:{})}},
+  listReminders(){return {items:REM.list().map(i=>({kind:i.kind,text:i.text,when:whenText(i.due)}))}},
+  findReminder(w){const i=REM.find(w);return i?{id:i.id,label:remLabel(i)}:null},
+  cancelReminder(id){const ok=REM.remove(id);paintReminders();return ok},
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
     if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
     P.theme=f.key;P.auto.on=false;bgDirty=true;sync();save();return {changed:true,theme:THEMES[f.key].name}},
@@ -354,6 +362,24 @@ const ui={
   setVoice(want){if(!P.voiceByAsk)return {changed:false,reason:"change-by-asking-off"};const list=voiceChoices(),c=list.length>1||/own|mine|my/.test(String(want))?pickVoice(list,voiceNow(),want):null;
     if(!c)return {changed:false,reason:"unknown-voice",voices:list.map(v=>v.name)};if(c.id===voiceNow())return {changed:false,voice:c.name,said:`I'm already speaking as ${c.name}.`};chooseVoice(c.id);return {changed:true,voice:c.name}},
 };
+/* ---------- reminders, timers and alarms: rung by this window, once each ---------- */
+const REM=createReminders({storage:localStorage,key:config.storage.settingsKey+".reminders"});
+const remLabel=i=>i.kind==="timer"?`the ${i.text?i.text+" ":""}timer (${whenText(i.due).replace(/^in /,"")} left)`:i.kind==="alarm"?`the alarm ${whenText(i.due)}`:`the reminder to ${i.text} ${whenText(i.due)}`;
+function paintReminders(){const l=REM.list().slice(0,3);$("remlist").innerHTML=l.length?l.map(i=>`<li>${esc(i.kind==="timer"?(i.text?cap1(i.text)+" timer":"Timer"):i.kind==="alarm"?"Alarm":cap1(i.text))}<small>${esc(whenText(i.due))}</small></li>`).join(""):"<li>Nothing set. Say \u201cremind me\u2026\u201d</li>"}
+const cap1=t=>t?t[0].toUpperCase()+t.slice(1):t;
+let ringing=null,ringT=0,ringEnd=0;
+function ringOut(it){if(ringing){setTimeout(()=>ringOut(it),4000);return}ringing=it;if(S==="sleeping")wakeUp(true);
+  $("ringk").textContent=it.kind==="timer"?"Timer":it.kind==="alarm"?"Alarm":"Reminder";
+  $("ringt").textContent=it.kind==="timer"?(it.text?`${cap1(it.text)}: time's up`:"Time's up"):it.kind==="alarm"?`${greet()}. It's ${new Date().toTimeString().slice(0,5)}`:cap1(it.text);
+  $("ringsnooze").hidden=it.kind==="timer";$("ring").hidden=false;document.body.classList.add("ringing");ac();
+  const late=Date.now()-it.due>5*60000,said=it.kind==="timer"?`Your ${it.text?it.text+" ":""}timer is done.`:it.kind==="alarm"?`${greet()}. It's ${new Date().toTimeString().slice(0,5)}. Time to get up.`:`${late?"Earlier, you asked me to remind you":"Reminder"}: ${it.text}.`;
+  let n=0;ringEnd=Date.now()+(it.kind==="alarm"?10:2)*60000;const chime=()=>{if(ringing!==it)return;sfx("confirm");if(++n===2)core.say(said);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
+function stopRing(snooze){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");if(core.busy())core.stop();
+  if(snooze){REM.snooze(it,10);paintReminders();notice("Snoozed for 10 minutes.")}else if(it.kind==="alarm"&&it.briefing){panels(true);setTimeout(()=>core.say("Here's your day."),400)}}
+$("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(true);
+addEventListener("keydown",e=>{if(ringing&&e.key==="Escape")stopRing(false)});
+setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintReminders()}else if(REM.list().some(i=>i.kind==="timer"))paintReminders()},1000);
+paintReminders();
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});

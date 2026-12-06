@@ -194,6 +194,45 @@ export function controlIntent(text) {
   return null;
 }
 
+/* Reminders, timers and alarms in the preview: "remind me at 6 to call Mum", "10-minute timer", "wake me at 7 with the briefing". */
+const REMINDER_TOOLS = new Set(["set_reminder", "set_timer", "set_alarm", "list_reminders", "cancel_reminder"]);
+const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty-five": 45, half: 0.5 };
+const num = (w) => COUNT[String(w).toLowerCase()] ?? +w;
+const span = (n, unit) => /^s/.test(unit) ? n / 60 : /^h/.test(unit) ? n * 60 : n;
+export function reminderIntent(text) {
+  const t = String(text).replace(/[!?]+/g, "").replace(/\s+/g, " ").trim().replace(/^(orion,? |please |can you |could you )+/i, "").replace(/\.$/, "");
+  const T = "(?:at |for )?((?:tomorrow (?:at )?)?\\d{1,2}(?:[:.]\\d{2})?(?: ?[ap]\\.?m\\.?)?|noon|midday|midnight)";
+  const IN = "in (\\w+(?:-\\w+)?|\\d+(?:\\.\\d+)?) (second|sec|minute|min|hour)s?";
+  let m;
+  if ((m = t.match(new RegExp(`^remind me ${IN} to (.+)$`, "i")))) return { name: "set_reminder", input: { text: m[3], in_minutes: span(num(m[1]), m[2]) } };
+  if ((m = t.match(new RegExp(`^remind me to (.+?) ${IN}$`, "i")))) return { name: "set_reminder", input: { text: m[1], in_minutes: span(num(m[2]), m[3]) } };
+  if ((m = t.match(new RegExp(`^remind me ${T} to (.+)$`, "i")))) return { name: "set_reminder", input: { text: m[2], at: m[1] } };
+  if ((m = t.match(new RegExp(`^remind me to (.+?) ${T}$`, "i")))) return { name: "set_reminder", input: { text: m[1], at: m[2] } };
+  if ((m = t.match(/(?:set |start )?(?:a |an )?(\w+(?:-\w+)?|\d+(?:\.\d+)?)[- ](second|sec|minute|min|hour)s?(?: long)? timer(?: for (?:the )?(.+))?$/i)) && Number.isFinite(num(m[1]))) return { name: "set_timer", input: { minutes: span(num(m[1]), m[2]), ...(m[3] ? { label: m[3] } : {}) } };
+  if ((m = t.match(/(?:set )?(?:a )?timer for (\w+(?:-\w+)?|\d+(?:\.\d+)?) (second|sec|minute|min|hour)s?(?: for (?:the )?(.+))?$/i)) && Number.isFinite(num(m[1]))) return { name: "set_timer", input: { minutes: span(num(m[1]), m[2]), ...(m[3] ? { label: m[3] } : {}) } };
+  if ((m = t.match(new RegExp(`^(?:wake me(?: up)?|set (?:an |my )?alarm) ${T}( with the briefing)?$`, "i")))) return { name: "set_alarm", input: { at: m[1], ...(m[2] ? { briefing: true } : {}) } };
+  if (/^(what|which) (reminders|timers|alarms)|^(do i have|have i got) any (reminders|timers|alarms)|^what('?s| have i got| is) set\b/i.test(t)) return { name: "list_reminders", input: {} };
+  if ((m = t.match(/^(?:cancel|delete|remove|stop|turn off) (?:the |my )?(.*\b(?:timer|alarm|reminder)\b.*)$/i))) return { name: "cancel_reminder", input: { which: m[1] } };
+  return null;
+}
+export function reminderReply(name, res) {
+  const d = res?.ok ? res.data : null;
+  if (name === "cancel_reminder") {
+    if (res?.error === "declined") return "Okay, I've left it as it is.";
+    if (res?.error === "not-found") return "I couldn't find anything set like that.";
+    return d?.cancelled ? "Cancelled." : "I couldn't cancel that.";
+  }
+  if (!d) return "I couldn't set that just now.";
+  if (name === "list_reminders") {
+    if (!d.items?.length) return "Nothing's set.";
+    return d.items.map((i) => i.kind === "timer" ? `a ${i.text ? i.text + " " : ""}timer, done ${i.when}` : i.kind === "alarm" ? `an alarm ${i.when}` : `${i.text}, ${i.when}`).join("; ").replace(/^./, (c) => c.toUpperCase()) + ".";
+  }
+  if (d.set === false) return d.reason === "bad-time" ? "I didn't catch the time. Try something like \u201cat 6pm\u201d or \u201cin 20 minutes\u201d." : "I couldn't set that just now.";
+  if (name === "set_timer") return `Timer set. It goes off ${d.when}.`;
+  if (name === "set_alarm") return `Alarm set for ${d.time}${/tomorrow/.test(d.when) ? " tomorrow" : ""}${d.briefing ? ", with the briefing" : ""}.`;
+  return `I'll remind you ${d.when}.`;
+}
+
 /* What Orion says after a voice-control tool has run. */
 export function controlReply(name, res) {
   const d = res?.ok ? res.data : null;
@@ -222,6 +261,12 @@ export function createPreviewBackend() {
 
       // a tool has run: say what happened
       if (last.role === "tool") {
+        if (REMINDER_TOOLS.has(last.name)) {
+          await pause(PAUSE.afterTool / 2);
+          yield { type: "text", text: reminderReply(last.name, last.content) };
+          yield { type: "done" };
+          return;
+        }
         if (CONTROL_TOOLS.has(last.name)) {
           await pause(PAUSE.afterTool / 2);
           yield { type: "text", text: controlReply(last.name, last.content) };
@@ -258,7 +303,7 @@ export function createPreviewBackend() {
         yield { type: "done" };
         return;
       }
-      const ctl = controlIntent(text);
+      const ctl = reminderIntent(text) || controlIntent(text);
       if (ctl) {
         await pause(PAUSE.start.quick / 2);
         yield { type: "tool_call", id: `${ctl.name}-${messages.length}`, name: ctl.name, input: ctl.input };
