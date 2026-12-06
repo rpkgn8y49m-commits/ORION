@@ -7,7 +7,7 @@ import SHADER_SOFT from "./shaders/soft.js";
 import SHADER_SHARP from "./shaders/sharp.js";
 import { THEMES } from "./themes.js";
 
-const UNIFORMS = ["R", "OFF", "M", "T", "E", "TK", "BR", "SL", "KS", "DP", "TH", "ORB", "SC", "G", "FR", "FS", "IN"];
+const UNIFORMS = ["R", "OFF", "M", "T", "E", "TK", "BR", "SL", "KS", "DP", "TH", "ORB", "SC", "G", "FR", "FS", "IN", "MM", "MT", "MO", "AMB"];
 /* Inside the O: how the backdrop looks within the ring. */
 export const INSIDE = { shadow: 0, clear: 1, glow: 2, lens: 3, react: 4 };
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
@@ -39,6 +39,12 @@ export function createBackdropRenderer(canvas) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const tex = gl.createTexture(), fbo = gl.createFramebuffer();
+  /* NASA's map of the Moon (Scientific Visualization Studio, CGI Moon Kit, from the Lunar Reconnaissance Orbiter; free to use), for the Christmas Eve moon */
+  const mtex = gl.createTexture(); let moonOK = 0;
+  { const img = new Image(); img.onload = () => { gl.bindTexture(gl.TEXTURE_2D, mtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); moonOK = 1; };
+    img.src = "assets/moon.jpg"; }
   let fw = 0, fh = 0;
   const size = (w, h) => {
     if (w === fw && h === fh) return;
@@ -55,11 +61,12 @@ export function createBackdropRenderer(canvas) {
     const u = Q.u;
     gl.uniform1f(u.T, o.t); gl.uniform1f(u.E, o.e); gl.uniform1f(u.TK, o.tk); gl.uniform1f(u.BR, o.br || 0); gl.uniform1f(u.SL, o.sl); gl.uniform1f(u.IN, INSIDE[o.inside] ?? INSIDE.shadow);
     gl.uniform3f(u.SC, o.c[0] / 255, o.c[1] / 255, o.c[2] / 255); gl.uniform2f(u.M, o.mx, o.my);
+    const mm = o.mm || [0, 0, 0, 0]; gl.uniform4f(u.MM, mm[0], mm[1], mm[2], mm[3]); gl.uniform1f(u.AMB, o.amb || 0);
     return u;
   };
 
   /* o: { W, H (CSS px), dq (screen scale), sq (soft scale), th (theme key), cx, cy, R (orb, CSS px),
-   *      inside (a key of INSIDE), t (time), e (energy), tk (talk level), br (talk level, followed slowly: the scene brightens gently), sl (sleep), c (state colour), mx, my (pointer) } */
+   *      inside (a key of INSIDE), amb (little touches, 0..1), mm (dated moments, ui/moments.js), t (time), e (energy), tk (talk level), br (talk level, followed slowly: the scene brightens gently), sl (sleep), c (state colour), mx, my (pointer) } */
   function draw(o) {
     const T = THEMES[o.th], bw = Math.round(o.W * o.dq), bh = Math.round(o.H * o.dq);
     if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
@@ -75,6 +82,7 @@ export function createBackdropRenderer(canvas) {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, bw, bh);
     const u = use(sharp, o);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mtex); gl.uniform1i(u.MT, 1); gl.uniform1f(u.MO, moonOK);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u.G, 0);
     gl.uniform2f(u.FS, fw, fh); gl.uniform1f(u.DP, o.dq);
     gl.uniform2f(u.R, bw, bh); gl.uniform2f(u.OFF, 0, 0); gl.uniform3f(u.ORB, o.cx * o.dq, (o.H - o.cy) * o.dq, o.R * o.dq);

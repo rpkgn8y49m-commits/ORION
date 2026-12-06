@@ -137,6 +137,16 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   rings when Orion next opens, as "Earlier…"). A card with Stop / Snooze 10 min, a chime, and Orion says it; an
   alarm with briefing: true opens the briefing on Stop. A bare hour means whichever comes next ("wake me at 7" is
   the morning). Setting is instant; cancel_reminder asks first. The briefing's Reminders card lists the next three.
+- Little touches (Settings → Look, P.touches, default on; off for reduced motion): rare events drawn in the backdrop
+  shaders (sharp.js), each shown by the AMB uniform, which eases to 0 while cards are out or Orion sleeps. Clear Sky:
+  planes at any heading within about 30 degrees of level (two schedules, 170 s and 290 s) and one to three birds
+  (230 s); Midnight Glass a passing light (40 s); Ivory Gold a sheen (36 s); Fresh Paper a watercolour bloom (45 s).
+  The Clear Sky sun sits top left, by the name. Dated moments (ui/moments.js, MM uniform): Geminids on the nights of
+  13 and 14 December, Christmas Eve from 4pm (NASA's moon map, assets/moon.jpg, from the SVS CGI Moon Kit; a sleigh
+  every 25 minutes) and snow on Christmas Day. The weather in the ring (ui/ring-weather.js): rain or snow inside
+  the O and a soft distant flicker for thunder, only while the briefing is open and the real forecast says so;
+  never anything sitting on the ring (the user turned that down), never a hard flash. Previews: ?moment=geminids|
+  christmas-eve|christmas and ?weather=rain|thunder|snow.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
   (only the look-and-feel list in CONTROLS) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.

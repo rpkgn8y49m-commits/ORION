@@ -5,6 +5,8 @@ uniform vec2 R,OFF,M;
 uniform float T,E,TK,SL,KS,DP,BR,IN;
 uniform int TH;
 uniform vec3 ORB,SC;
+uniform vec4 MM;  /* dated moments (ui/moments.js): x Geminids, y Christmas Eve, z Christmas Day snow */
+uniform float AMB; /* little touches: 1 shown, 0 hidden (switched off, cards out, asleep); eased */
 #define PI 3.14159265
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float h2(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}

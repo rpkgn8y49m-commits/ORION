@@ -38,6 +38,8 @@ import { createSampleSource, brief, findItem } from "./connectors/mail.js";
 import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
+import { createRingWeather } from "./ui/ring-weather.js";
+import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
@@ -168,8 +170,14 @@ const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
 const mouse={x:0,y:0,tx:0,ty:0};
 addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1)});
-const bgS={e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
+const bgS={amb:0,e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
 let bgDirty=true;
+/* Little touches (Settings → Look): rare planes and birds, passing lights, the weather in the ring, a few dates
+ * of the year. Hidden while cards are out and while asleep; off with the switch or reduced motion.
+ * ?moment=geminids|christmas-eve|christmas shows a dated one any day; ?weather=rain|thunder|snow puts that in the ring. */
+const QS=new URLSearchParams(location.search),MOMENT_ASKED=MOMENT_NAMES.includes(QS.get("moment"))?QS.get("moment"):null,WX_ASKED=["rain","thunder","snow"].includes(QS.get("weather"))?QS.get("weather"):null;
+const touches=()=>P.touches&&!reduce.matches;
+let momentNow="";const rwx=createRingWeather(),RW={a:0,kind:""};
 /* Performance (ui/speed.js): how smoothly the assistant page draws here. Lighter draws fewer sparkles and
  * less mist (the backdrop already adjusts its own detail); Automatic switches to it if frames stay slow. */
 const speed=createSpeedMeter({slowMs:config.ui.slowFrameMs,slowForS:config.ui.slowForSeconds});
@@ -180,7 +188,7 @@ function perfText(){const now=lite()?"Drawing less to keep things smooth.":"Full
   return m+(P.perf==="auto"?"Automatic draws less if frames stay slow. ":"")+now}
 function drawBg(now,dt){
   if(!bgGL)return;
-  const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
+  const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;bgS.amb+=((touches()&&!panelsOpen&&!setOpen&&S!=="sleeping"?1:0)-bgS.amb)*k*.6;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
   const still=!P.drift||reduce.matches;
   if(still){if(!bgDirty&&now-bgS.lastT<.25)return}else bgS.tf+=dt;
   /* Lighter: the soft nebula layer at lower detail (it is blurred anyway) and the backdrop redrawn at most 30 times a second */
@@ -188,7 +196,7 @@ function drawBg(now,dt){
   bgDirty=false;bgS.lastT=now;
   const v=$("v-chat"),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;
   const sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),q=+(new URLSearchParams(location.search).get("q")||0);
-  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:orbSm.r||Math.min(sr.width*.26,sr.height*.22)*P.size,inside:P.inside,
+  bgGL.draw({W,H,dq:q||dpr*bgS.a2,sq:q?1:bgS.a1,th:curTheme,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:orbSm.r||Math.min(sr.width*.26,sr.height*.22)*P.size,inside:P.inside,amb:bgS.amb,mm:momentUniform(touches()?momentNow:""),
     t:20+bgS.tf,e:bgS.e,tk:S==="speaking"?cur.amp:0,br:breath,sl:bgS.sl,c:cur.c,mx:still?0:mouse.x,my:still?0:mouse.y});
   if(q||still)return;
   bgS.acc+=dt;bgS.n++;if(bgS.n>=40){const avg=bgS.acc/bgS.n;
@@ -552,7 +560,7 @@ $("olbtn").onclick=async()=>{const st=OL.state,b=$("olbtn");b.disabled=true;
   b.disabled=false};
 $("olcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("olc").textContent);$("olcopy").textContent="Copied"}catch{$("olcopy").textContent="Select it"}setTimeout(()=>$("olcopy").textContent="Copy code",1600)};
 olCheck();
-const clock=()=>{const d=new Date();paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
+const clock=()=>{const d=new Date();momentNow=MOMENT_ASKED||datedMoment(d);paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
 
@@ -684,7 +692,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1],Math.min(big.H*L.y,big.H*(1-L.y),big.W/2)/O_OUTER)*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
-    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(big,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,metal(P.metal).idle))}
   requestAnimationFrame(frame)}

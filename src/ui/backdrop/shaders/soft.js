@@ -78,8 +78,8 @@ vec4 ivoryS(vec2 u){
   col=mix(col,col*vec3(1.02,.88,.6)+vec3(.04,.025,0.),sweep*.55*(.3+.7*d));
   return vec4(clamp(col,0.,1.),1.);
 }
-/* clear sky: morning sky, soft clouds, sun in the top right corner */
-vec2 sunP(){return vec2(.5*R.x/R.y-.16,.4);}
+/* clear sky: morning sky, soft clouds, the sun up in the top left, by the name */
+vec2 sunP(){return vec2(-.5*R.x/R.y+.2,.38);}
 vec4 skyS(vec2 u){
   float t=T*(.008+.01*E),y=u.y;
   vec3 col=mix(vec3(.95,.97,1.),vec3(.7,.84,.97),smoothstep(-.55,.05,y));
