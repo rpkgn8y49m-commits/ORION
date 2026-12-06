@@ -35,9 +35,9 @@ const CLOUD_HIGHER = '<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0
 
 export const WEATHER_ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  moon: '<path d="M15 3.5A9 9 0 1 0 15 20.5A9 9 0 0 1 15 3.5z"/>',
   partly: '<circle cx="8.5" cy="8.5" r="3"/><path d="M8.5 2.5v1.2M2.5 8.5h1.2M4.3 4.3l.9.9M12.7 4.3l-.9.9"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.3-.6A3.8 3.8 0 0 0 9 20z"/>',
-  "partly-night": '<path d="M12.5 9.2A4.2 4.2 0 0 1 7 3.7a4.2 4.2 0 1 0 5.5 5.5z"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.3-.6A3.8 3.8 0 0 0 9 20z"/>',
+  "partly-night": '<path d="M9.7 2.8A4.8 4.8 0 1 0 9.7 11.8A4.8 4.8 0 0 1 9.7 2.8z"/><path d="M9 20h8a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.3-.6A3.8 3.8 0 0 0 9 20z"/>',
   cloud: CLOUD,
   rain: CLOUD_HIGH + '<path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
   snow: CLOUD_HIGHER + '<path d="M8 18h.01M12 20h.01M16 18h.01"/>',
