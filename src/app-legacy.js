@@ -25,6 +25,7 @@ import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
 import { createReminders, resolveWhen, whenText } from "./core/reminders.js";
+import { createNotes } from "./core/notes.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
@@ -406,6 +407,11 @@ const ui={
   listReminders(){return {items:REM.list().map(i=>({kind:i.kind,text:i.text,when:whenText(i.due)}))}},
   findReminder(w){const i=REM.find(w);return i?{id:i.id,label:remLabel(i)}:null},
   cancelReminder(id){const ok=REM.remove(id);paintReminders();return ok},
+  /* notes (core/notes.js): only what the user asks to note, on this machine */
+  addNote(note,text){const n=NOTES.add(note,text);paintNotes();return n?{added:true,note:n.name,lines:n.lines.length}:{added:false,reason:"empty"}},
+  readNotes(note){if(note){const n=NOTES.get(note);return n?{notes:[{name:n.name,lines:n.lines}]}:{notes:[],missing:note}}return {notes:NOTES.list().map(n=>({name:n.name,lines:n.lines}))}},
+  findNote(note){const n=NOTES.get(note);return n?{name:n.name,lines:n.lines}:null},
+  removeNote(note,text){const ok=text?NOTES.removeLine(note,text):NOTES.remove(note);paintNotes();return ok},
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
     if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
     P.theme=f.key;P.auto.on=false;bgDirty=true;sync();save();return {changed:true,theme:THEMES[f.key].name}},
@@ -432,6 +438,17 @@ $("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(t
 addEventListener("keydown",e=>{if(ringing&&e.key==="Escape")stopRing(false)});
 setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintReminders()}else if(REM.list().some(i=>i.kind==="timer"))paintReminders()},1000);
 paintReminders();
+/* ---------- notes: the briefing card and Settings → General → Notes ---------- */
+const NOTES=createNotes({storage:localStorage,key:config.storage.settingsKey+".notes"});
+function paintNotes(){const all=NOTES.list();
+  $("notelist").innerHTML=all.length?all.slice(0,2).map(n=>`<li><small>${esc(n.name)}</small></li>`+n.lines.slice(-3).reverse().map(l=>`<li>${esc(l)}</li>`).join("")).join(""):"<li>Nothing yet. Say \u201cnote that\u2026\u201d</li>";
+  const box=$("notesset");if(!box)return;
+  box.innerHTML=all.length?all.map(n=>`<div class="nrow" data-n="${esc(n.id)}"><div class="nh"><b>${esc(n.name)}</b><small>${n.lines.length} ${n.lines.length===1?"line":"lines"}</small><button class="btn" data-nd>Delete</button></div>`
+    +`<textarea aria-label="${esc(n.name)}, one line each" spellcheck="true">${esc(n.lines.join("\n"))}</textarea></div>`).join("")
+    :`<div class="nempty">No notes yet. Say \u201cnote that the boiler code is 4471\u201d or \u201cadd milk to my shopping list\u201d. They're kept on this computer only.</div>`}
+$("notesset").addEventListener("change",e=>{const r=e.target.closest(".nrow");if(r&&e.target.tagName==="TEXTAREA"){NOTES.setLines(r.dataset.n,e.target.value.split("\n"));paintNotes()}});
+$("notesset").addEventListener("click",e=>{const r=e.target.closest(".nrow");if(r&&e.target.closest("[data-nd]")){const n=NOTES.get(r.dataset.n);if(n&&confirm(`Delete the ${n.name} note? This can't be undone.`)){NOTES.remove(r.dataset.n);paintNotes()}}});
+paintNotes();
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});

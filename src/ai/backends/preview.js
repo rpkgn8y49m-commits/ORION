@@ -236,6 +236,36 @@ export function reminderReply(name, res) {
   return `I'll remind you ${d.when}.`;
 }
 
+/* Notes in the preview: "note that the boiler code is 4471", "add milk to my shopping list", "what's on my shopping list?",
+ * "take milk off the shopping list", "delete my shopping list". */
+const NOTE_TOOLS = new Set(["add_note", "read_notes", "remove_from_note"]);
+const LIST = "(?:the |my )?([\\w' -]+?) (?:list|note)";
+export function noteIntent(text) {
+  const t = String(text).replace(/[!?]+/g, "").replace(/\s+/g, " ").trim().replace(/^(orion,? |please |can you |could you )+/i, "").replace(/\.$/, "");
+  let m;
+  if ((m = t.match(/^(?:make a |take a )?note(?: down)?(?: that|:)? (.+)$/i)) && !/^(?:of )?my\b/i.test(m[1])) return { name: "add_note", input: { text: m[1].replace(/^of /i, "") } };
+  if ((m = t.match(new RegExp(`^(?:add|put) (.+?) (?:to|on) ${LIST}$`, "i")))) return { name: "add_note", input: { text: m[1], note: m[2] } };
+  if ((m = t.match(new RegExp(`^(?:take|cross) (.+?) off ${LIST}$`, "i")) || t.match(new RegExp(`^remove (.+?) from ${LIST}$`, "i")))) return { name: "remove_from_note", input: { text: m[1], note: m[2] } };
+  if ((m = t.match(new RegExp(`^(?:delete|clear|remove) ${LIST}$`, "i")))) return { name: "remove_from_note", input: { note: m[1] } };
+  if ((m = t.match(new RegExp(`^(?:what'?s|what is) (?:on|in) ${LIST}$`, "i")) || t.match(new RegExp(`^read (?:me )?${LIST}$`, "i")))) return { name: "read_notes", input: { note: m[1] } };
+  if (/^(?:read (?:me )?my notes|what (?:are|'?s in) my notes|what notes do i have|(?:show|list) my notes)$/i.test(t)) return { name: "read_notes", input: {} };
+  return null;
+}
+const listOfLines = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`;
+export function noteReply(name, res) {
+  const d = res?.ok ? res.data : null;
+  if (name === "remove_from_note") {
+    if (res?.error === "declined") return "Okay, I've left it as it is.";
+    if (res?.error === "not-found") return res.message || "I couldn't find that note.";
+    return d?.removed ? "Done, it's gone." : "I couldn't remove that.";
+  }
+  if (!d) return "I couldn't do that just now.";
+  if (name === "add_note") return d.added ? (d.note === "Notes" ? "Noted." : `Added to your ${d.note.toLowerCase()} list.`) : "I didn't catch what to note.";
+  if (!d.notes?.length) return d.missing ? `You don't have a ${d.missing} note yet.` : "You haven't got any notes yet.";
+  if (d.notes.length === 1) { const n = d.notes[0]; return n.name === "Notes" ? `Your notes: ${listOfLines(n.lines)}.` : `On your ${n.name.toLowerCase()} list: ${listOfLines(n.lines)}.`; }
+  return d.notes.map((n) => `${n.name}: ${listOfLines(n.lines)}`).join(". ") + ".";
+}
+
 /* What Orion says after a voice-control tool has run. */
 export function controlReply(name, res) {
   const d = res?.ok ? res.data : null;
@@ -264,9 +294,9 @@ export function createPreviewBackend() {
 
       // a tool has run: say what happened
       if (last.role === "tool") {
-        if (REMINDER_TOOLS.has(last.name)) {
+        if (REMINDER_TOOLS.has(last.name) || NOTE_TOOLS.has(last.name)) {
           await pause(PAUSE.afterTool / 2);
-          yield { type: "text", text: reminderReply(last.name, last.content) };
+          yield { type: "text", text: NOTE_TOOLS.has(last.name) ? noteReply(last.name, last.content) : reminderReply(last.name, last.content) };
           yield { type: "done" };
           return;
         }
@@ -306,7 +336,7 @@ export function createPreviewBackend() {
         yield { type: "done" };
         return;
       }
-      const ctl = reminderIntent(text) || controlIntent(text);
+      const ctl = noteIntent(text) || reminderIntent(text) || controlIntent(text);
       if (ctl) {
         await pause(PAUSE.start.quick / 2);
         yield { type: "tool_call", id: `${ctl.name}-${messages.length}`, name: ctl.name, input: ctl.input };

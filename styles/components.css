@@ -345,3 +345,14 @@ details.row.more select{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.ringc,.ringc>svg{animation:none}}
 #remlist small{color:var(--mute);margin-left:6px}
 body.ringing .convo,body.ringing .sugg{opacity:0!important;transition:opacity .3s}
+
+/* Notes: the briefing card (a few lines from the latest notes) and the list in Settings → General */
+.pn .nl li{display:block;padding:3px 0}
+.pn .nl li small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--mt));opacity:.8;margin-top:6px}
+.nrow{padding:12px 16px;border-top:1px solid var(--line)}
+.nrow:first-child{border-top:0}
+.nrow .nh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.nrow .nh b{flex:1;font-weight:500}
+.nrow .nh small{color:var(--mute);font-size:12px}
+.nrow textarea{width:100%;min-height:72px;resize:vertical;background:var(--s2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;line-height:1.5}
+.nempty{padding:14px 16px;color:var(--mute);font-size:14px}

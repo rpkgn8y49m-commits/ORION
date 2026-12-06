@@ -141,6 +141,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   rings when Orion next opens, as "Earlier…"). A card with Stop / Snooze 10 min, a chime, and Orion says it; an
   alarm with briefing: true opens the briefing on Stop. A bare hour means whichever comes next ("wake me at 7" is
   the morning). Setting is instant; cancel_reminder asks first. The briefing's Reminders card lists the next three.
+- Notes (core/notes.js, tools/notes.js: add_note, read_notes, remove_from_note): named notes of lines ("shopping",
+  "ideas"; none named goes to the general "Notes"), kept in this browser's storage (settingsKey + ".notes"). Adding and
+  reading are instant; remove_from_note (a line, or the whole note) asks first. The briefing's Notes card shows the two
+  latest notes; Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
+  "note that…", "add … to my … list", "what's on my … list", "take … off …", "delete my … list", "read my notes".
 - Little touches (Settings → Look, P.touches, default on; off for reduced motion): rare events drawn in the backdrop
   shaders (sharp.js), each shown by the AMB uniform, which eases to 0 while cards are out or Orion sleeps. Clear Sky:
   planes at any heading within about 30 degrees of level (two schedules, 170 s and 290 s) and one to three birds
@@ -233,6 +238,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 - Long-term memory (later): only what you ask Orion to remember, or approve when it offers.
   Kept on your machine, listed in Settings, editable and deletable. Never health, money,
   passwords or other people's details without asking first.
+- Notes ("note that…", "add milk to my shopping note"): only what you ask Orion to note, kept in this browser's
+  storage on this machine (a local file in the desktop apps), never synced or sent anywhere except as part of the
+  conversation that asks about them (so with Hybrid or Cloud, a note Orion reads out goes to Claude with that
+  conversation, like anything else said there). Listed in Settings → General → Notes, where they can be edited or
+  deleted. Deleting a note, or a line from one, by voice asks first. The model never browses notes by itself: it reads
+  them only when a request needs them ("what's on my shopping list?").
 - Connectors (calendar, mail, files): off until you turn each on; read only what a request
   needs; nothing copied into memory; anything that sends, books, buys or deletes asks first.
 - Voice typing in the browser uses the browser's speech service (Apple in Safari, Google in

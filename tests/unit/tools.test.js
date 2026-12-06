@@ -70,8 +70,8 @@ test("prepare fills in details before asking, and can stop a tool before it asks
 test("the default tools: send_message needs approval and sends nothing in the preview", async () => {
   const r = createDefaultTools({ config: DEFAULTS });
   const list = r.list();
-  assert.deepEqual(list.map((t) => t.name).sort(), ["cancel_reminder", "change_setting", "check_email", "check_messages", "get_weather", "go_to_sleep", "list_reminders", "read_email", "read_message", "send_message", "set_alarm", "set_reminder", "set_theme", "set_timer", "set_voice", "show_briefing"]);
-  assert.deepEqual(list.filter((t) => t.needsApproval).map((t) => t.name).sort(), ["cancel_reminder", "send_message"]); // reading never asks; sending always does
+  assert.deepEqual(list.map((t) => t.name).sort(), ["add_note", "cancel_reminder", "change_setting", "check_email", "check_messages", "get_weather", "go_to_sleep", "list_reminders", "read_email", "read_message", "read_notes", "remove_from_note", "send_message", "set_alarm", "set_reminder", "set_theme", "set_timer", "set_voice", "show_briefing"]);
+  assert.deepEqual(list.filter((t) => t.needsApproval).map((t) => t.name).sort(), ["cancel_reminder", "remove_from_note", "send_message"]); // reading never asks; sending always does
   const res = await r.run("send_message", { text: "Hi Jordan" }, { requestApproval: async () => true });
   assert.deepEqual(res, { ok: true, data: { sent: false, preview: true } });
   let shown = false;
