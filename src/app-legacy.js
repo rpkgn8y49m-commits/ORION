@@ -151,11 +151,12 @@ const big=mk($("cv")),mini=mk($("mini")),wave=mk($("wave"));
 /* The ring's canvas covers only the part of the stage the ring can reach (sparkles go out to about 2× its radius),
  * not the whole stage: far fewer pixels to fill each frame, which is what slows older Macs. It is re-sized only
  * when the ring needs more room or has a good deal too much, and moved with a transform.
- * ringBox(stage W, H, ring radius, ring centre y) → the canvas to draw on, centred on the ring, as orb() expects. */
+ * ringBox(stage W, H, ring radius, centre y, the radius and centre y it is easing to) → the canvas to draw on, centred on the ring, as orb() expects. */
 const STG={W:0,H:0},stageSize=()=>{const e=$("stage");STG.W=e.clientWidth;STG.H=e.clientHeight};new ResizeObserver(stageSize).observe($("stage"));stageSize();
 const RB={l:0,t:0,w:0,h:0,css:""},RING_REACH=2.05;
-function ringBox(sw,sh,r,cy){
-  const h=RING_REACH*r,l=Math.max(0,sw/2-h),t=Math.max(0,cy-h),rt=Math.min(sw,sw/2+h),bt=Math.min(sh,cy+h);
+function ringBox(sw,sh,r,cy,r2,cy2){
+  /* covers both where the ring is and where it is heading, so a layout change re-sizes it once, not every frame */
+  const h=RING_REACH*Math.max(r,r2),l=Math.max(0,sw/2-h),t=Math.max(0,Math.min(cy,cy2)-h),rt=Math.min(sw,sw/2+h),bt=Math.min(sh,Math.max(cy,cy2)+h);
   const fits=l>=RB.l&&t>=RB.t&&rt<=RB.l+RB.w&&bt<=RB.t+RB.h,loose=RB.w*RB.h>1.3*(rt-l)*(bt-t)+4000;
   if(!fits||loose){const m=Math.max(16,h*.08);RB.l=Math.max(0,Math.floor(l-m));RB.t=Math.max(0,Math.floor(t-m));RB.w=Math.min(Math.ceil(sw),Math.ceil(rt+m))-RB.l;RB.h=Math.min(Math.ceil(sh),Math.ceil(bt+m))-RB.t;
     big.cv.style.width=RB.w+"px";big.cv.style.height=RB.h+"px";big.fit()}
@@ -711,9 +712,9 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
   if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
-  if(V==="assistant"){drawBg(now/1000,dt);{const SW=STG.W,SH=STG.H,L=LAYOUTS[LAY],tR=Math.min(SW*L.r[0],SH*L.r[1],Math.min(SH*L.y,SH*(1-L.y),SW/2)/O_OUTER)*P.size,tY=SH*L.y;
+  if(V==="assistant"){drawBg(now/1000,dt);{if(!STG.W)stageSize();const SW=STG.W,SH=STG.H,L=LAYOUTS[LAY],tR=Math.min(SW*L.r[0],SH*L.r[1],Math.min(SH*L.y,SH*(1-L.y),SW/2)/O_OUTER)*P.size,tY=SH*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
-    const ro=ringBox(SW,SH,orbSm.r,orbSm.y),cf=.5;if(PT.orb)orb(ro,orbSm.r,t,false,cf);else big.ctx.clearRect(0,0,big.W,big.H);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(ro,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(ro,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+    const ro=ringBox(SW,SH,orbSm.r,orbSm.y,tR,tY),cf=.5;if(PT.orb)orb(ro,orbSm.r,t,false,cf);else big.ctx.clearRect(0,0,big.W,big.H);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(ro,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(ro,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,metal(P.metal).idle))}
   requestAnimationFrame(frame)}
