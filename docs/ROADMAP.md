@@ -26,7 +26,11 @@ The numbered lists further down hold the details; this is the order to do them i
 7. "Orion" wake word (needs the real mic in the real room).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (Orion
    already expects Ollama's usual address, http://localhost:11434). Check the model can use
-   tools, so weather, email and voice commands work on Local too.
+   tools, so weather, email and voice commands work on Local too. Planned first try: a Qwen 27B at
+   4-bit (about 25-29 GB of the 32 GB in use; roughly speaking pace once started, but a long wait
+   before the first word). Also try a mixture-of-experts version (e.g. "30B-A3B", often 4-6x
+   faster) or an 8B-14B model. Keep the instructions Orion sends to Local short; measure speed
+   on the mini PC. Claude stays the everyday brain, Local the private mode.
 
 **Phase 3: the Microsoft bundle**: one extra permission approval for all of it.
 8. Real calendar and briefing. 9. To-do lists (Microsoft To Do). 10. Full email window with
