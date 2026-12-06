@@ -10,7 +10,40 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 - Connect Outlook again on the mini PC (Settings → Privacy → Connect; same Application (client) ID).
 - Once it runs there: call it version 1.0.
 
-## To do, in the agreed order
+## Plan: order of work (agreed 6 December 2026)
+The numbered lists further down hold the details; this is the order to do them in.
+
+**Phase 1: quick wins before the mini PC (now to 10 December)**: no new software or sign-ins.
+1. Email cards fade away after reading.
+2. Sleep tidy-up: Orion's last words fade when it sleeps, the irregular sleeping pulse, clock drift.
+3. Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
+   (the voice switch is one of the voice commands).
+4. Live answers from the web (Claude web search).
+5. Reminders, timers and alarms.
+
+**Phase 2: onto the hub (11 December)**
+6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.
+7. "Orion" wake word (needs the real mic in the real room).
+
+**Phase 3: the Microsoft bundle**: one extra permission approval for all of it.
+8. Real calendar and briefing. 9. To-do lists (Microsoft To Do). 10. Full email window with
+Reply / Forward. 11. Writing help.
+
+**Phase 4: the Jarvis brain**: needs phase 3's real data.
+12. Memory (rules in CLAUDE.md first). 13. Commute and traffic. 14. Speaking up first (proactive).
+
+**Phase 5: around the home**: shared setup (Home Assistant on the mini PC).
+15. Smart home. 16. Music and TV. 17. Who's at the door.
+
+**Phase 6: beyond the hub**: connecting other devices securely.
+18. Orion on the iPhone (and Siri hand-off). 19. Messages (the Mac relays texts).
+
+**Phase 7: private and personal computer**
+20. Local brain (private mode). 21. Your computer: files and "what's on my screen?".
+
+**Whenever**: 22. Refilm the promo.
+
+## Details: core to-do (numbers are references, not the order)
 1. **Email cards fade away** once Orion has finished reading an email (no closing by hand).
 2. **Real calendar and briefing**: Outlook calendar through the same Microsoft sign-in
    (adds the Calendars.Read permission, approved once). The briefing becomes your real day:
@@ -53,7 +86,7 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
    clock's position, so a hub screen showing the same thing for hours does not ghost.
 11. Optional: refilm the promo (it still says "Call with Sam").
 
-## Jarvis-level abilities (agreed; order to be decided)
+## Details: Jarvis-level abilities (numbers are references, not the order)
 Capable like Jarvis, but Orion's own voice: direct, never butler-toned (see CLAUDE.md).
 Anything that sends, buys, books, posts or deletes still asks for Approve.
 1. **Speaks up first (proactive)**: heads-ups without being asked ("rain in 20 minutes",
