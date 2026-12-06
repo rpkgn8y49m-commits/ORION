@@ -16,8 +16,8 @@ The numbered lists further down hold the details; this is the order to do them i
 **Phase 1: quick wins before the mini PC (now to 10 December)**: no new software or sign-ins.
 1. ~~Email cards fade away after reading.~~ Done 6 Dec, with the new card layout (tilted orbit, main card bottom left and 10% larger, five briefing cards).
 2. ~~Sleep tidy-up: Orion's last words fade when it sleeps, the irregular sleeping pulse, clock drift.~~ Done 6 Dec.
-3. Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
-   (the voice switch is one of the voice commands).
+3. ~~Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
+   (the voice switch is one of the voice commands).~~ Done 6 Dec (the wake word itself is still phase 2).
 4. Live answers from the web (Claude web search).
 5. Reminders, timers and alarms.
 
@@ -62,7 +62,7 @@ you install it; Orion connects to it in 7b.)
    goes in .env). Alternative: openWakeWord (open source, needs Python). Ask before adding either.
    Settings: Wake word "Orion" (default) / "Hey Orion" (if it wakes by mistake) / Off, plus a
    small sign when it is listening for its name. Tune sensitivity in the real room.
-3b. **Control Orion by voice** (right after the wake word): new tools so any brain that uses
+3b. **Done.** **Control Orion by voice** (right after the wake word): new tools so any brain that uses
    tools can do it. "Go to sleep" / "goodnight" (sleep mode; "Orion" or a tap wakes it),
    themes ("switch to Nebular", "use a light theme"), simple settings ("speak a bit faster",
    "launch sound off", "stop listening after answers", "hide the clock"), and the voice switch
@@ -71,7 +71,7 @@ you install it; Orion connects to it in 7b.)
    switching to or from the Local brain ask first or stay in Settings only.
 4. **Full email window**: tapping an email card opens a larger window with the whole email and
    Reply / Forward (both still ask for Approve before anything is sent).
-5. **Voice settings page, redone**: "Voice of Orion: your voice (default)", then a small set of
+5. **Done.** **Voice settings page, redone**: "Voice of Orion: your voice (default)", then a small set of
    4-5 good alternative voices (not the long list of computer voices), and a switch "Change by
    asking" so the AI in use can switch voice when asked ("try a different voice", "back to my
    voice"; a set_voice tool, no approval needed). Show which AI is answering (e.g. Claude Haiku

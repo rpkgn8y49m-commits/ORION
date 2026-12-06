@@ -201,7 +201,7 @@ export function controlReply(name, res) {
   if (name === "change_setting") return d.said || (d.reason === "unknown-setting" ? "I can't change that by voice. It's in Settings." : "I didn't catch how to change that.");
   if (name === "set_voice") {
     if (d.reason === "change-by-asking-off") return "Changing my voice by asking is switched off. You can turn it on in Settings, under Voice.";
-    if (d.reason === "unknown-voice") return `I don't have that voice. I can use ${listOf(d.voices || [])}.`;
+    if (d.reason === "unknown-voice") return (d.voices || []).length > 1 ? `I don't have that voice. I can use ${listOf(d.voices)}.` : "This computer only gives me one voice to use, so there's nothing to switch to.";
     return d.said || `This is ${d.voice === "Your voice" ? "your voice again" : d.voice}. How's this?`;
   }
   return "Done.";

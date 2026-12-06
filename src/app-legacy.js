@@ -351,7 +351,7 @@ const ui={
     if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
     P.theme=f.key;P.auto.on=false;bgDirty=true;sync();save();return {changed:true,theme:THEMES[f.key].name}},
   changeSetting(k,v){const r=applyControl(P,k,v);if(r.error)return {changed:false,reason:r.error};Object.assign(P,r.patch);sync();save();return {changed:r.changed,said:r.said}},
-  setVoice(want){if(!P.voiceByAsk)return {changed:false,reason:"change-by-asking-off"};const list=voiceChoices(),c=pickVoice(list,voiceNow(),want);
+  setVoice(want){if(!P.voiceByAsk)return {changed:false,reason:"change-by-asking-off"};const list=voiceChoices(),c=list.length>1||/own|mine|my/.test(String(want))?pickVoice(list,voiceNow(),want):null;
     if(!c)return {changed:false,reason:"unknown-voice",voices:list.map(v=>v.name)};if(c.id===voiceNow())return {changed:false,voice:c.name,said:`I'm already speaking as ${c.name}.`};chooseVoice(c.id);return {changed:true,voice:c.name}},
 };
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */

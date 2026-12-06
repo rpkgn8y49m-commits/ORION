@@ -128,6 +128,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Asleep (ui/sleep.js): what Orion last said fades and any cards close (the history is kept); the glow breathes
   now and then (every 6-15 s, sometimes deeper; nearly still with reduce motion); the clock wanders a few pixels
   over many minutes so a hub screen does not ghost.
+- Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
+  (only the look-and-feel list in CONTROLS) and set_voice (only while Settings → Voice → Change by asking is on).
+  They change at once, no approval. Privacy, connections, history and the brain are never in that list.
+  Settings → Voice opens with Voice of Orion: your voice, then the computer's few best voices (curateVoices),
+  the full list folded away, and which AI is answering.
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
   (renderer INSIDE: shadow, clear, glow, lens, react).
   While Orion speaks
