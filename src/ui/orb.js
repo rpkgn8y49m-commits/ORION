@@ -16,6 +16,7 @@ import { ringSegments } from "./progress-ring.js";
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
 export const O_OUTER=1.6;
 
+const PT_ON={sparks:true,glow:true,light:true};let PT=PT_ON;
 export function createOrbPainter(get){
 /* the half-size canvas the ring's glow is drawn on */
 const GLOW={cv:null,ctx:null};
@@ -134,7 +135,7 @@ function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
 /* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
 function orb(o,R,t,small,cf){
-  const{P,cur,boot,bootAge=99,bootDur=1,bootStart=-1.5708,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite}=get();RM=reduce;LITE=!!lite;S0=bootStart;
+  const{P,cur,boot,bootAge=99,bootDur=1,bootStart=-1.5708,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite,pt}=get();PT=pt||PT_ON;RM=reduce;LITE=!!lite;S0=bootStart;
   const LT=light&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);
   if(!small){
@@ -158,7 +159,7 @@ function orb(o,R,t,small,cf){
       x.beginPath();x.moveTo(Math.cos(q)*tr,Math.sin(q)*tr);x.lineTo(Math.cos(q)*(tr+R*len),Math.sin(q)*(tr+R*len));x.stroke();x.lineCap="butt"});x.lineWidth=1;
     const ar=R*1.46,a0=-t*.06+1;x.strokeStyle=rgba(c,ha*.8);x.beginPath();x.arc(0,0,ar,a0,a0+1.9);x.stroke();x.beginPath();x.arc(0,0,ar,a0+3.3,a0+4.1);x.stroke();
     moons(x,R,ar,S,cur,a,t,B,LT,c);x.restore()}
-  const n=Math.floor((small?70:LITE?Math.min(P.halo,150):P.halo)*B*cur.gm),rot=t*.25*cur.spin*P.spin;
+  const n=small||PT.sparks?Math.floor((small?70:LITE?Math.min(P.halo,150):P.halo)*B*cur.gm):0,rot=t*.25*cur.spin*P.spin;
   /* sparkles: drawn in towards the ring while Orion listens, streaming out while it speaks */
   const inF=small?0:cur.listen,outF=small||S!=="speaking"?0:Math.min(1,a*1.6);
   x.save();x.translate(pl.sparks[0],pl.sparks[1]);
@@ -201,6 +202,7 @@ function orb(o,R,t,small,cf){
   if(B>=1)x.closePath();x.stroke()}};
   /* The glow: drawn at half resolution (it is a soft blur, so it looks the same) and laid under the ring;
    * a big canvas blur every frame was the costliest thing Orion drew. */
+  if(!small&&!PT.glow)x.shadowBlur=0;
   if(!small&&x.shadowBlur>0&&glowPass(x,shape))x.shadowBlur=0;
   shape(x);x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
   if(!small&&!RM&&bootAge<bootDur+.7)launchSparks(x,R,ringR,B,bootAge,bootDur,c,LT);
@@ -218,7 +220,7 @@ function orb(o,R,t,small,cf){
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
   /* the light that travels round the ring: a polished bar across the ring's width (gold edges, a white core), leaning
      forward like the cut in the lettering, with a long soft gold trail; it steps back while Orion speaks */
-  if(B>=1&&cur.gm>.5){const ha=t*.7*Math.max(cur.spin,.3),hl=small?1:1-.8*Math.min(1,breath*1.8);if(hl>.03){x.globalCompositeOperation=LT?"source-over":"lighter";
+  if(B>=1&&cur.gm>.5&&(small||PT.light)){const ha=t*.7*Math.max(cur.spin,.3),hl=small?1:1-.8*Math.min(1,breath*1.8);if(hl>.03){x.globalCompositeOperation=LT?"source-over":"lighter";
     const LEAN=.62,W=Math.max(1.5,R*.022),L=R*.12,gold=`rgba(${c.map(Math.round).join(",")},`,core=LT?"rgba(60,40,10,":"rgba(255,255,255,";
     const ends=(th,len)=>{const r=ringR(th),px=Math.cos(th)*r,py=Math.sin(th)*r,an=th+LEAN,dx=Math.cos(an)*len/2,dy=Math.sin(an)*len/2;return[px-dx,py-dy,px+dx,py+dy]};
     const bar=(th,len,wid,style,glow=0)=>{const[x0,y0,x1,y1]=ends(th,len);x.save();x.lineCap="butt";x.lineWidth=wid;x.strokeStyle=style;

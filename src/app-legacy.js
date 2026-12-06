@@ -152,7 +152,7 @@ let boot=1,bootT=-1e6,panelsOpen=false;
 let listenAt=-1e6,heardAt=-1e6,prevS="";const MIC_MIN_MS=1000,MIC_AFTER_MS=500;
 const RING_DRAW_MS=1100; // the ring draws round in this long at launch, with a spark at each end (orb.js)
 
-const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite()}));
+const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart,bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite(),pt:PT}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -188,7 +188,7 @@ function perfText(){const now=lite()?"Drawing less to keep things smooth.":"Full
   const m=speed.fps?`On this computer Orion is running at ${speed.fps} frames a second: ${PERF_WORD[speed.verdict]}. `:"Open the assistant page for a few seconds to measure this computer. ";
   return m+(P.perf==="auto"?"Automatic draws less if frames stay slow. ":"")+now}
 /* ?perftest: switches parts off in turn and measures (ui/perf-test.js) */
-const PT={bg:true,orb:true,glass:true};
+const PT={bg:true,orb:true,glass:true,sparks:true,glow:true,light:true,ringMax:2};
 function drawBg(now,dt){
   if(!bgGL||!PT.bg)return;
   const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;bgS.amb+=((touches()&&!panelsOpen&&!setOpen&&S!=="sleeping"?1:0)-bgS.amb)*k*.6;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
@@ -705,7 +705,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   requestAnimationFrame(frame)}
 applyLayout();WIDE.addEventListener("change",applyLayout);
 render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
-if(QS.has("perftest"))setTimeout(()=>createPerfTest({flags:PT}).run(),3000);
+if(QS.has("perftest"))setTimeout(()=>createPerfTest({flags:PT,onStep:()=>{if(big.max!==PT.ringMax){big.max=PT.ringMax;big.fit()}}}).run(),3000);
 /* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
  * so the letters and the chord always arrive together. */
 if(shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()})){

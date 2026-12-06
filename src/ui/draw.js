@@ -2,5 +2,6 @@
 export const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
 export const rnd=(a,b)=>a+Math.random()*(b-a);
 export const lerp=(a,b,k)=>a+(b-a)*k;
-/* A 2D canvas that keeps its pixels matched to its size on screen (up to 2× for sharp screens). */
-export function fitCanvas(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0};const fit=()=>{const d=Math.min(devicePixelRatio||1,2);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.max(1,o.W*d);cv.height=Math.max(1,o.H*d);o.ctx.setTransform(d,0,0,d,0,0)};o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
+/* A 2D canvas that keeps its pixels matched to its size on screen (up to 2× for sharp screens, or o.max if set).
+ * o.fit() re-measures it, e.g. after o.max changes. */
+export function fitCanvas(cv){const o={cv,ctx:cv.getContext("2d"),W:0,H:0,max:2};const fit=()=>{const d=Math.min(devicePixelRatio||1,o.max);o.W=cv.clientWidth;o.H=cv.clientHeight;cv.width=Math.max(1,o.W*d);cv.height=Math.max(1,o.H*d);o.ctx.setTransform(d,0,0,d,0,0)};o.fit=fit;o.ro=new ResizeObserver(fit);o.ro.observe(cv);fit();return o}
