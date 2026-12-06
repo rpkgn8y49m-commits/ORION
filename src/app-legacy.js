@@ -59,7 +59,20 @@ const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new UR
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
   b.add("lay");b.toggle("lay-minimal",LAY==="minimal");b.toggle("lay-split",LAY==="split");if(LAY==="split")b.remove("show-all","typing");
-  document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%");if(typeof syncOrbit==="function")syncOrbit()}
+  document.documentElement.style.setProperty("--orb-y",LAYOUTS[LAY].y*100+"%");placeCards();if(typeof syncOrbit==="function")syncOrbit()}
+/* In the conversation pane the cards are part of the conversation: they go at the end of it, one under another,
+ * as on a phone; in Minimal they go back beside Orion. Called on a layout change and whenever a set opens. */
+function toggleLayout(){P.layout=P.layout==="split"?"minimal":"split";applyLayout();sync();save()}
+$("laymin").onclick=()=>{P.layout="minimal";applyLayout();sync();save()};
+/* the latest message, if it is Orion's (the cards can sit after it in the conversation pane) */
+function lastOr(){const ch=[...$("convo").children].filter(c=>!c.classList.contains("panels")),m=ch[ch.length-1];return m?.matches(".msg.or")?m:null}
+/* where the cards sit among the messages (how many came before them), so later messages follow them */
+let cardsAt=-1;
+const withCards=(parts,n)=>{if(n&&cardsAt>=0)parts.splice(Math.min(cardsAt,parts.length),0,'<i data-cards hidden></i>');return parts};
+function putCards(keep){const cv=$("convo"),ph=cv.querySelector(":scope>[data-cards]");keep.forEach(k=>ph?ph.before(k):cv.appendChild(k));ph?.remove()}
+function placeCards(){const cv=$("convo"),split=LAY==="split";
+  for(const id of ["panels","mailp"]){const el=$(id);if(split){if(el.parentNode!==cv||cv.lastElementChild!==el&&el.classList.contains("open")){cv.appendChild(el);cardsAt=msgs.length}}else if(el.parentNode===cv)cv.before(el)}
+  if(split)requestAnimationFrame(()=>{cv.scrollTop=cv.scrollHeight})}
 const RING_URL=new URLSearchParams(location.search).get("ring");
 const speakRing=()=>SPEAK_RINGS.includes(RING_URL)?RING_URL:P.speakRing;
 const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringify(P));if(P.hist)localStorage.setItem(config.storage.historyKey,JSON.stringify(msgs));else localStorage.removeItem(config.storage.historyKey)}catch(e){}};
@@ -261,7 +274,7 @@ function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(pa
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){if(o){closeSet();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+function panels(o){if(o){closeSet();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
@@ -269,8 +282,8 @@ const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tab
 function showSet(kind,items,sample=true){setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
-  box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;
-  const order=items.map(m=>box.querySelector(`[data-id="${CSS.escape(m.id)}"]`));
+  box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;placeCards();
+  const order=items.map(m=>box.querySelector(`[data-id="${CSS.escape(m.id)}"]`));order.forEach((c,i)=>{if(c)c.style.order=i});
   setOrbit=createCardOrbit({box,stage:$("stage"),cards:order,reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});syncOrbit()}
 function closeSet(){fadeArmed=false;clearTimeout(fadeTimer);if(!setOpen)return;setOrbit?.close();setOrbit=null;setOpen=null;$("mailp").classList.remove("open");syncOrbit()}
 function focusSet(id){const i=setList.findIndex(m=>m.id===id);if(i<0)return;$("mailp").querySelectorAll(".pn").forEach(c=>c.classList.toggle("sel",c.dataset.id===id));
@@ -325,12 +338,13 @@ document.body.classList.toggle("preview",config.ai.backend==="preview");
 const NOTE=()=>(config.ai.backend==="preview"?"Preview. Orion isn't connected to a model yet, so replies and briefing cards are samples."
   :`Answers come from Claude (${config.ai.models.cloud}). Briefing cards are still samples.`)+(OL.connected?" Email is your real Outlook: nothing is sent until you press Approve.":" Actions are samples.");
 function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me"),lastOr=msgs.map(m=>m.w).lastIndexOf("or");document.body.classList.toggle("has-convo",msgs.length>0);
-  $("convo").innerHTML=`<p class="note">${esc(NOTE())}</p>`+msgs.map((m,i)=>{const o=i<cut?" old":"";
+  const keep=[...$("convo").querySelectorAll(":scope>.panels")]; /* the cards, in the conversation pane: kept, after the messages */
+  $("convo").innerHTML=`<p class="note">${esc(NOTE())}</p>`+withCards(msgs.map((m,i)=>{const o=i<cut?" old":"";
   if(m.w==="me")return (m.f&&m.f.length?`<div class="mfs${o}">${m.f.map(fileChip).join("")}</div>`:"")+(m.t?`<div class="msg me${o}">${esc(m.t)}</div>`:"");
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
   const ctl=i===lastOr&&m.done!==false&&m.t?`<div class="racts"><button type="button" data-ra="again" aria-label="Play this answer again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg>Again</button><button type="button" data-ra="speed" aria-label="Speaking speed, ${speedLabel()}">${speedLabel()}</button></div>`:"";
-  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span>${ctl}</div>`}).join("");
+  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span>${ctl}</div>`}),keep.length).join("");putCards(keep);
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
 /* Speaking speed: the quick button steps through these (Settings → Speed has the fine control). */
@@ -363,8 +377,8 @@ const ui={
     const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
     const off=()=>signal&&signal.aborted;
     const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
-      const el=$("convo").querySelector(".msg.or:last-child p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
-      const cap=$("convo").querySelector(".msg.or:last-child .cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
+      const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
+      const cap=lm?.querySelector(".cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
     const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();sfx("done");save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
@@ -392,7 +406,8 @@ const ui={
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
     if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
     P.theme=f.key;P.auto.on=false;bgDirty=true;sync();save();return {changed:true,theme:THEMES[f.key].name}},
-  changeSetting(k,v){const r=applyControl(P,k,v);if(r.error)return {changed:false,reason:r.error};Object.assign(P,r.patch);sync();save();return {changed:r.changed,said:r.said}},
+  changeSetting(k,v){const r=applyControl(P,k,v);if(r.error)return {changed:false,reason:r.error};Object.assign(P,r.patch);if("layout" in r.patch)applyLayout();sync();save();
+    if(r.patch.layout==="split"&&!WIDE.matches)return {changed:true,said:"Saved, but the conversation pane needs a wider window: on this screen it stays minimal."};return {changed:r.changed,said:r.said}},
   setVoice(want){if(!P.voiceByAsk)return {changed:false,reason:"change-by-asking-off"};const list=voiceChoices(),c=list.length>1||/own|mine|my/.test(String(want))?pickVoice(list,voiceNow(),want):null;
     if(!c)return {changed:false,reason:"unknown-voice",voices:list.map(v=>v.name)};if(c.id===voiceNow())return {changed:false,voice:c.name,said:`I'm already speaking as ${c.name}.`};chooseVoice(c.id);return {changed:true,voice:c.name}},
 };
@@ -484,7 +499,7 @@ addEventListener("keydown",e=>{
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
   if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}
-  if(e.key==="\\"){e.preventDefault();P.layout=P.layout==="split"?"minimal":"split";applyLayout();sync();save();return}
+  if(e.key==="\\"){e.preventDefault();toggleLayout();return}
   if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing"))setTyping(true); // the key goes into the box
 });
 addEventListener("keyup",e=>{if(e.key===" ")pressUp()});

@@ -123,7 +123,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place. The orbit is a
   gently tilted oval (TILT in card-orbit.js, agreed from mock-ups): the main card sits front, bottom left, 10%
   larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; text never tilts; the suggestions step back.
-  Otherwise (Conversation pane, narrower screens) two columns or a row. Weather symbols in ui/weather-icons.js.
+  Conversation pane: the cards are part of the conversation (placeCards moves #panels/#mailp into #convo, where they
+  opened; render keeps them), one under another as on a phone; a "Minimal view" button at the top of the pane, \, or
+  saying "back to normal view" / "show the conversation" (change_setting layout) switches. Narrower screens: a row. Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
   Asleep (ui/sleep.js): what Orion last said fades and any cards close (the history is kept); the glow breathes
   now and then (every 6-15 s, sometimes deeper; nearly still with reduce motion); the clock wanders a few pixels
@@ -148,7 +150,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   never anything sitting on the ring (the user turned that down), never a hard flash. Previews: ?moment=geminids|
   christmas-eve|christmas and ?weather=rain|thunder|snow.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
-  (only the look-and-feel list in CONTROLS) and set_voice (only while Settings → Voice → Change by asking is on).
+  (only the look-and-feel list in CONTROLS, the layout included) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.
   Settings → Voice opens with Voice of Orion: your voice, then the computer's few best voices (curateVoices),
   the full list folded away, and which AI is answering.

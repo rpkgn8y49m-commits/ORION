@@ -18,7 +18,10 @@ export const CONTROLS = {
   clock: { sw: "faceClock", name: "the clock" },
   interface_sounds: { sw: "uiSounds", name: "interface sounds" },
   launch_sound: { launch: true, name: "the launch sound" },
+  layout: { layout: true, name: "the layout" },
 };
+/* the layout: "conversation pane" (Orion left, the conversation in a pane on the right) or "minimal"; "toggle" switches */
+const PANE = /^(split|pane|conversation( pane)?|conversation view|on|show|open)$/i, MINIMAL = /^(minimal|normal|default|simple|off|hide|close|back)$/i, FLIP = /^(toggle|switch|other)$/i;
 
 const ON = /^(on|yes|true|show|enable|start)$/i, OFF = /^(off|no|false|hide|disable|stop)$/i;
 const UP = /^(up|more|higher|faster|louder|increase)$/i, DOWN = /^(down|less|lower|slower|quieter|softer|decrease)$/i;
@@ -28,7 +31,7 @@ const round = (v) => Math.round(v * 100) / 100;
 export function applyControl(P, setting, value) {
   const c = CONTROLS[setting];
   if (!c) return { error: "unknown-setting" };
-  const v = String(value ?? "").trim();
+  const v = String(value ?? "").trim().replace(/[_-]+/g, " ");
   if (c.range) {
     const now = +P[c.range];
     let next = UP.test(v) ? now + c.step : DOWN.test(v) ? now - c.step : Number.isFinite(+v) && v !== "" ? +v : NaN;
@@ -37,6 +40,13 @@ export function applyControl(P, setting, value) {
     if (next === round(now)) return { patch: {}, said: `The ${c.name} is already as ${UP.test(v) ? "high" : DOWN.test(v) ? "low" : "set"} as it goes.`, changed: false };
     const word = next > now ? c.up : c.down;
     return { patch: { [c.range]: next }, said: `Done: ${word} now.`, changed: true };
+  }
+  if (c.layout) {
+    const now = P.layout === "split" ? "split" : "minimal";
+    const want = FLIP.test(v) ? (now === "split" ? "minimal" : "split") : PANE.test(v) ? "split" : MINIMAL.test(v) ? "minimal" : null;
+    if (!want) return { error: "bad-value" };
+    if (want === now) return { patch: {}, said: want === "split" ? "The conversation pane is already showing." : "That's already the minimal view.", changed: false };
+    return { patch: { layout: want }, said: want === "split" ? "Here's the conversation pane." : "Back to the minimal view.", changed: true };
   }
   const on = ON.test(v) ? true : OFF.test(v) ? false : null;
   if (on === null) return { error: "bad-value" };
@@ -98,7 +108,7 @@ export const setTheme = {
 
 export const changeSetting = {
   name: "change_setting",
-  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for speaking_speed and volume, up or down (faster/slower, louder/quieter) or a number (speed 0.7-1.4, volume 0-1). Privacy, connections and the brain can't be changed this way: tell the user they're in Settings.`,
+  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for layout, conversation_pane, minimal or toggle ('show the conversation', 'back to normal view'); for speaking_speed and volume, up or down (faster/slower, louder/quieter) or a number (speed 0.7-1.4, volume 0-1). Privacy, connections and the brain can't be changed this way: tell the user they're in Settings.`,
   input: { type: "object", properties: { setting: { type: "string" }, value: { type: "string" } }, required: ["setting", "value"], additionalProperties: false },
   run: async ({ setting, value }, ctx) => {
     if (!ctx.ui?.changeSetting) return { changed: false, reason: "not-available" };

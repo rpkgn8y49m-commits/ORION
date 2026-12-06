@@ -72,3 +72,19 @@ test("the voice-control tools are registered and none needs approval", () => {
   const r = createDefaultTools({ config: DEFAULTS });
   for (const t of CONTROL_TOOLS) { const got = r.list().find((x) => x.name === t.name); assert.ok(got, t.name); assert.equal(got.needsApproval, false); }
 });
+
+test("layout: the conversation pane and back, by name or by toggling", () => {
+  const mini = { layout: "minimal" }, pane = { layout: "split" };
+  assert.deepEqual(applyControl(mini, "layout", "conversation_pane").patch, { layout: "split" });
+  assert.deepEqual(applyControl(mini, "layout", "toggle").patch, { layout: "split" });
+  assert.deepEqual(applyControl(pane, "layout", "toggle").patch, { layout: "minimal" });
+  assert.deepEqual(applyControl(pane, "layout", "back").patch, { layout: "minimal" });
+  assert.equal(applyControl(pane, "layout", "pane").changed, false);
+  assert.equal(applyControl(mini, "layout", "sideways").error, "bad-value");
+});
+
+test("preview understands the layout commands", () => {
+  assert.deepEqual(controlIntent("Back to normal view"), { name: "change_setting", input: { setting: "layout", value: "minimal" } });
+  assert.deepEqual(controlIntent("Orion, show the conversation"), { name: "change_setting", input: { setting: "layout", value: "conversation pane" } });
+  assert.deepEqual(controlIntent("switch view"), { name: "change_setting", input: { setting: "layout", value: "toggle" } });
+});

@@ -86,6 +86,20 @@ body.lay-split .convo .msg.or{border-left-color:rgba(var(--st),.4)}
 body.lay-split .dock{grid-column:2;grid-row:2;max-width:none;border-left:1px solid var(--line);padding-top:10px;
   background:color-mix(in srgb,var(--bg) 55%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 body.lay-split .sugg{flex-wrap:wrap}
+/* the way back to Minimal, top right of the pane (also \ or "back to normal view") */
+.laymin{display:none}
+body.lay-split .laymin{display:inline-flex;align-items:center;gap:6px;grid-column:2;grid-row:1;align-self:start;justify-self:end;z-index:3;margin:12px 14px;
+  padding:6px 12px 6px 9px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 70%,transparent);color:inherit;font:inherit;font-size:13px;cursor:pointer;opacity:.85}
+body.lay-split .laymin:hover,body.lay-split .laymin:focus-visible{opacity:1;border-color:rgba(var(--mt),.6)}
+body.lay-split .laymin .i{width:15px;height:15px;fill:none;stroke:rgb(var(--mt));stroke-width:2}
+body.lay-split .convo{padding-top:54px}
+/* the cards are part of the conversation here: at the end of it, one under another, like on a phone */
+body.lay-split .convo .panels.open{display:flex;flex-direction:column;align-items:stretch;gap:10px;position:static;inset:auto;width:auto;max-width:none;overflow:visible;padding:6px 0 10px;margin:0;pointer-events:auto;z-index:auto;flex:none}
+body.lay-split .convo .panels .col{display:contents}
+body.lay-split .convo .panels .pn{position:relative;flex:none;width:auto;margin:0;transform:none!important;opacity:1!important;filter:none!important;
+  padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 40%,transparent)}
+body.lay-split .convo .panels .pn::before{display:none}
+body.lay-split .convo .panels .pn .big{font-size:36px}
 body.lay-split .comp{border-radius:999px}
 body.lay-split #mic{border-radius:50%}
 

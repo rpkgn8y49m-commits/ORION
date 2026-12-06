@@ -173,6 +173,9 @@ const CONTROL_TOOLS = new Set(["go_to_sleep", "set_theme", "change_setting", "se
 export function controlIntent(text) {
   const t = String(text).toLowerCase().replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(orion |please |can you |could you )+/, "").replace(/ please$/, "");
   if (/^(good ?night|go to sleep|sleep( now)?|that'?s all( for now)?|night night)( orion)?$/.test(t)) return { name: "go_to_sleep", input: {} };
+  if (/\b(back to|switch to|go to|use) (the )?(normal|minimal|simple|default) (view|layout|mode)\b|^(close|hide) the (conversation|pane)( pane)?$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "minimal" } };
+  if (/\b(show|open|switch to|go to|use) (me )?(the )?conversation( pane| view)?\b|^(show|open) the pane$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "conversation pane" } };
+  if (/^(switch|toggle|change) (the )?(view|layout)$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "toggle" } };
   let m = t.match(/^(?:switch|change|go|turn)(?: (?:the )?(?:theme|look))?(?: to| into)? (.+?)(?: theme| mode)?$/) || t.match(/^use (?:the |a )?(.+?) (?:theme|look|mode)$/);
   if (m && !/voice|speed|volume|clock|sound|listen/.test(m[1]) && findTheme(THEMES, m[1])) return { name: "set_theme", input: { theme: m[1] } };
   if (/\b(speak|talk)\b.*\b(faster|quicker|more quickly)\b|^faster$/.test(t)) return { name: "change_setting", input: { setting: "speaking_speed", value: "faster" } };
