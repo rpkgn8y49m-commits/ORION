@@ -39,6 +39,7 @@ import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
 import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { createRingWeather } from "./ui/ring-weather.js";
+import { createPerfTest } from "./ui/perf-test.js";
 import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
@@ -186,8 +187,10 @@ const PERF_WORD={smooth:"smooth",ok:"a little uneven",struggling:"struggling"};
 function perfText(){const now=lite()?"Drawing less to keep things smooth.":"Full detail.";
   const m=speed.fps?`On this computer Orion is running at ${speed.fps} frames a second: ${PERF_WORD[speed.verdict]}. `:"Open the assistant page for a few seconds to measure this computer. ";
   return m+(P.perf==="auto"?"Automatic draws less if frames stay slow. ":"")+now}
+/* ?perftest: switches parts off in turn and measures (ui/perf-test.js) */
+const PT={bg:true,orb:true,glass:true};
 function drawBg(now,dt){
-  if(!bgGL)return;
+  if(!bgGL||!PT.bg)return;
   const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;bgS.amb+=((touches()&&!panelsOpen&&!setOpen&&S!=="sleeping"?1:0)-bgS.amb)*k*.6;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
   const still=!P.drift||reduce.matches;
   if(still){if(!bgDirty&&now-bgS.lastT<.25)return}else bgS.tf+=dt;
@@ -696,12 +699,13 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
   if(V==="assistant"){drawBg(now/1000,dt);{const L=LAYOUTS[LAY],tR=Math.min(big.W*L.r[0],big.H*L.r[1],Math.min(big.H*L.y,big.H*(1-L.y),big.W/2)/O_OUTER)*P.size,tY=big.H*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
-    const cf=orbSm.y/big.H;orb(big,orbSm.r,t,false,cf);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(big,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
+    const cf=orbSm.y/big.H;if(PT.orb)orb(big,orbSm.r,t,false,cf);else big.ctx.clearRect(0,0,big.W,big.H);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(big,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(big,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
   if(V==="controls"){const pa=Math.min(1,.3+.7*Math.abs(Math.sin(now/1000*6.3)*Math.sin(now/1000*2.1+1)));wvPrev.forEach(p=>drawWave(p.o,p.k,t,p.k==="off"?0:pa,metal(P.metal).idle))}
   requestAnimationFrame(frame)}
 applyLayout();WIDE.addEventListener("change",applyLayout);
 render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
+if(QS.has("perftest"))setTimeout(()=>createPerfTest({flags:PT}).run(),3000);
 /* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
  * so the letters and the chord always arrive together. */
 if(shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()})){
