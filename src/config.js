@@ -22,6 +22,8 @@ export const SCHEMA = [
   { path: "ai.endpoints.local", env: "ORION_PUBLIC_ENDPOINT_LOCAL", type: "string", default: "http://localhost:11434", doc: "Local model server" },
   { path: "ai.maxTokens", env: "ORION_PUBLIC_AI_MAX_TOKENS", type: "int", min: 256, default: 16000, doc: "Longest reply in tokens, thinking included" },
   { path: "ai.requestTimeoutMs", env: "ORION_PUBLIC_AI_TIMEOUT_MS", type: "int", min: 1000, default: 120000, doc: "Give up on a model request after this long" },
+  { path: "ai.webSearch", env: "ORION_AI_WEB_SEARCH", type: "bool", default: true, server: true, doc: "Let Claude search the web for live answers (news, sport, opening times). Costs about 1p a search on top of the usual; also needs Settings → Privacy → Web search on" },
+  { path: "ai.webSearchMaxUses", env: "ORION_AI_WEB_SEARCH_MAX_USES", type: "int", min: 1, max: 10, default: 3, server: true, doc: "Most web searches in one answer" },
   { path: "ai.maxToolRounds", env: "ORION_PUBLIC_AI_MAX_TOOL_ROUNDS", type: "int", min: 1, max: 20, default: 5, doc: "Most times one answer may use tools before it must finish" },
   { path: "ai.previewPace", env: "ORION_PUBLIC_AI_PREVIEW_PACE", type: "int", min: 0, max: 400, default: 100, doc: "Preview brain speed, in percent of a realistic pace (0 = instant)" },
 

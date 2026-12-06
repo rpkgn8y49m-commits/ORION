@@ -128,6 +128,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Asleep (ui/sleep.js): what Orion last said fades and any cards close (the history is kept); the glow breathes
   now and then (every 6-15 s, sometimes deeper; nearly still with reduce motion); the clock wanders a few pixels
   over many minutes so a hub screen does not ghost.
+- Web search (live answers): Claude's own server-side search, added by scripts/ai-proxy.mjs when the page sends
+  web: true (cloud brain, Settings → Privacy → Web search on; never on Local). Haiku gets web_search_20250305; models
+  with dynamic filtering get web_search_20260209. ai.webSearchMaxUses per answer (about 1p a search). A paused
+  search turn (pause_turn) is sent back as it is, at most 3 times.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
   (only the look-and-feel list in CONTROLS) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.

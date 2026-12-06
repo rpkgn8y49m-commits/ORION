@@ -27,6 +27,9 @@ function sse(blocks, stop) {
     } else if (b.type === "text") {
       out += ev("content_block_start", { index, content_block: { type: "text", text: "" } });
       for (const part of b.text.match(/.{1,6}/g)) out += ev("content_block_delta", { index, delta: { type: "text_delta", text: part } });
+    } else if (b.type === "server_tool_use") {
+      out += ev("content_block_start", { index, content_block: { type: "server_tool_use", id: b.id, name: "web_search", input: {} } });
+      out += ev("content_block_delta", { index, delta: { type: "input_json_delta", partial_json: JSON.stringify(b.input) } });
     } else if (b.type === "tool_use") {
       out += ev("content_block_start", { index, content_block: { type: "tool_use", id: b.id, name: b.name, input: {} } });
       out += ev("content_block_delta", { index, delta: { type: "input_json_delta", partial_json: JSON.stringify(b.input) } });
@@ -173,4 +176,34 @@ test("no key and no sign-in: the page is told Claude isn't set up", async () => 
   const { reasonFor } = await import("../../scripts/ai-proxy.mjs");
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   assert.equal(reasonFor(new Anthropic.CredentialsError("none")), "no-key");
+});
+
+test("web search: Claude's own search tool is offered only when asked for, and a paused search carries on", async () => {
+  seen.length = 0;
+  script = [{ blocks: [{ type: "text", text: "Hello." }] }];
+  await ask({ messages: [{ role: "user", content: "Hi" }] });
+  assert.equal(seen[0].body.tools, undefined, "no web search unless the page asks");
+
+  seen.length = 0;
+  script = [
+    { blocks: [{ type: "server_tool_use", id: "srvtoolu_1", input: { query: "Arsenal score" } }], stop: "pause_turn" },
+    { blocks: [{ type: "text", text: "Arsenal won 2-1." }] },
+  ];
+  const ev = await ask({ messages: [{ role: "user", content: "Did Arsenal win?" }], web: true });
+  assert.equal(seen.length, 2, "the paused turn is sent back once");
+  assert.deepEqual(seen[0].body.tools, [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }], "Haiku gets the basic search");
+  const again = seen[1].body.messages;
+  assert.equal(again.length, 2);
+  assert.equal(again[1].role, "assistant");
+  assert.equal(again[1].content[0].type, "server_tool_use");
+  assert.ok(ev.some((e) => e.type === "progress" && e.steps.includes("Searching the web")));
+  assert.equal(ev.filter((e) => e.type === "text").map((e) => e.text).join(""), "Arsenal won 2-1.");
+  assert.deepEqual(ev.at(-1).raw.map((b) => b.type), ["server_tool_use", "text"]);
+});
+
+test("the newest search, which filters its own results, goes to the models that have it", async () => {
+  const { webSearchTool } = await import("../../scripts/ai-proxy.mjs");
+  assert.equal(webSearchTool("claude-opus-5-5", 3).type, "web_search_20260209");
+  assert.equal(webSearchTool("claude-sonnet-5-5", 3).type, "web_search_20260209");
+  assert.equal(webSearchTool("claude-haiku-5-5", 3).type, "web_search_20250305");
 });

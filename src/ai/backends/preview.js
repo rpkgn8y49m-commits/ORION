@@ -28,6 +28,8 @@ const STEPS = {
   deep: ["Breaking the question into parts", "Searching the web", "Reading 4 sources", "Comparing what they say", "Writing it up"],
 };
 const ACTION = /send|email|delete|book|buy|post|message/i, QUESTION = /what|can you/i;
+/* questions only a live web search can answer */
+const WEB = /\b(news|headlines|score|who won|opening (times|hours)|open (today|now|tonight|on \w+day)|latest on|stock price|price of|what'?s on at)\b/i;
 const WEATHER = /\b(weather|rain\w*|umbrella|coat|forecast|temperature|cold|warm|hot|sunny|snow\w*)\b/i;
 
 /* ---- email and messages (sample data until Outlook and Messages are connected) ---- */
@@ -268,6 +270,12 @@ export function createPreviewBackend() {
         await pause(PAUSE.start.quick);
         if (mail.say) yield { type: "text", text: mail.say };
         else yield { type: "tool_call", id: `${mail.name}-${messages.length}`, name: mail.name, input: mail.input };
+        yield { type: "done" };
+        return;
+      }
+      if (WEB.test(text)) {
+        await pause(PAUSE.start.quick);
+        yield { type: "text", text: "That needs a live look on the web, and this preview can't search. Once Claude is connected, ask me again and I'll look it up." };
         yield { type: "done" };
         return;
       }

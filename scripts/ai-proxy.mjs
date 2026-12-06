@@ -75,6 +75,13 @@ export const toClaudeTools = (tools = []) => tools.map((t) => ({
   eager_input_streaming: true,
 }));
 
+/* Claude's own web search (it runs at Anthropic, not here). The newest version filters the results
+ * itself, on the models that have it; the others get the basic version. */
+const FILTERING = /^claude-(fable|mythos|opus-5|opus-4-[678]|sonnet-5|sonnet-4-6)/;
+export function webSearchTool(model, maxUses) {
+  return { type: FILTERING.test(String(model)) ? "web_search_20260209" : "web_search_20250305", name: "web_search", max_uses: maxUses };
+}
+
 /* Why a request failed, as one of the reasons the page knows how to explain. */
 export function reasonFor(e) {
   if (e instanceof Anthropic.CredentialsError) return "no-key"; // no key in .env and no `ant auth login` profile
@@ -87,7 +94,7 @@ export function reasonFor(e) {
 }
 
 /* Ask Claude for one turn and send Orion events through send(). */
-export async function askClaude({ client, config, system, messages, depth, tools, signal, send }) {
+export async function askClaude({ client, config, system, messages, depth, tools, web = false, signal, send }) {
   const d = DEPTHS[depth] || DEPTHS[DEFAULT_DEPTH], steps = d.steps, last = steps.length - 1;
   const thinkAt = Math.max(0, steps.indexOf("Thinking it through"));
   const params = {
@@ -98,22 +105,34 @@ export async function askClaude({ client, config, system, messages, depth, tools
     output_config: { effort: d.effort },
     cache_control: { type: "ephemeral" }, // reuse the unchanged start of the conversation: cheaper and faster
   };
-  if (tools?.length) params.tools = toClaudeTools(tools);
+  const own = tools?.length ? toClaudeTools(tools) : [];
+  if (web && config.ai.webSearch) own.push(webSearchTool(params.model, config.ai.webSearchMaxUses));
+  if (own.length) params.tools = own;
 
-  const stream = client.messages.stream(params, { signal });
-  let at = -1;
+  let at = -1, searching = false, msg, raw = [];
   const step = (n) => { if (n > at) { at = n; send({ type: "progress", steps, at: n }); } };
-  for await (const ev of stream) {
-    if (ev.type === "message_start") step(Math.min(1, thinkAt));
-    else if (ev.type === "content_block_start") step(ev.content_block.type === "thinking" ? thinkAt : last);
-    else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") send({ type: "text", text: ev.delta.text });
+  /* a long web search can pause the turn; send it back as it is and Claude carries on (at most a few times) */
+  for (let resume = 0; ; resume++) {
+    const stream = client.messages.stream(params, { signal });
+    for await (const ev of stream) {
+      if (ev.type === "message_start") step(Math.min(1, thinkAt));
+      else if (ev.type === "content_block_start") {
+        const t = ev.content_block.type;
+        if (t === "server_tool_use" && !searching) { searching = true; send({ type: "progress", steps: [...steps.slice(0, last), "Searching the web", steps[last]], at: Math.max(0, last) }); }
+        else step(t === "thinking" ? thinkAt : last);
+      } else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") send({ type: "text", text: ev.delta.text });
+    }
+    msg = await stream.finalMessage();
+    raw = [...raw, ...msg.content];
+    if (msg.stop_reason !== "pause_turn" || resume >= 3) break;
+    params.messages = [...params.messages.filter((m, i) => !(i === params.messages.length - 1 && m.role === "assistant")), { role: "assistant", content: raw }];
   }
-  const msg = await stream.finalMessage();
+  if (msg.stop_reason === "pause_turn") return send({ type: "error", reason: "timeout" });
   if (msg.stop_reason === "refusal") return send({ type: "error", reason: "refusal" });
   const calls = msg.content.filter((b) => b.type === "tool_use");
   if (msg.stop_reason === "max_tokens" && calls.length) return send({ type: "error", reason: "default", message: "The reply was cut off before a tool call finished" });
   for (const c of calls) send({ type: "tool_call", id: c.id, name: c.name, input: c.input });
-  send({ type: "done", raw: msg.content });
+  send({ type: "done", raw });
 }
 
 /* The HTTP handler for the page's /api/ai route. makeClient is replaceable for tests. */
@@ -151,7 +170,7 @@ export function createAIHandler({ config, makeClient = defaultClient(config), lo
     res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
     const send = (ev) => { if (!res.writableEnded) res.write(JSON.stringify(ev) + "\n"); };
     try {
-      await askClaude({ client, config, system: body.system, messages: body.messages, depth: body.depth, tools: body.tools, signal: ctl.signal, send });
+      await askClaude({ client, config, system: body.system, messages: body.messages, depth: body.depth, tools: body.tools, web: body.web === true, signal: ctl.signal, send });
     } catch (e) {
       if (!ctl.signal.aborted) {
         const reason = reasonFor(e);
