@@ -176,6 +176,9 @@ function ringBox(sw,sh,r,cy,r2,cy2){
   if(!fits||loose){const m=Math.max(16,h*.08);RB.l=Math.max(0,Math.floor(l-m));RB.t=Math.max(0,Math.floor(t-m));RB.w=Math.min(Math.ceil(sw),Math.ceil(rt+m))-RB.l;RB.h=Math.min(Math.ceil(sh),Math.ceil(bt+m))-RB.t;
     big.cv.style.width=RB.w+"px";big.cv.style.height=RB.h+"px";big.fit()}
   const css=`translate(${RB.l}px,${RB.t}px)`;if(css!==RB.css){RB.css=css;big.cv.style.transform=css}
+  /* the drawing scale, set again every frame: Chrome can reset a canvas's settings (seen in a page loading inside
+     another, the promo's phone), and the ring then drew at 1/devicePixelRatio size, up and left of its place */
+  const d=big.cv.width/Math.max(1,big.W);big.ctx.setTransform(d,0,0,d,0,0);
   big.ctx.clearRect(0,0,big.W,big.H);
   return {cv:big.cv,ctx:big.ctx,W:2*(sw/2-RB.l),H:2*(cy-RB.t)}}
 let boot=1,bootT=-1e6,panelsOpen=false;
