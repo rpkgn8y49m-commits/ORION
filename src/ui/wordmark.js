@@ -39,21 +39,23 @@ function ringMarkup(w, texts, id) {
 const plainText = (w, fill) => `<text x="210" ${attrs(w)} text-anchor="middle" textLength="384" lengthAdjust="spacing" fill="${fill}">${WORD}</text>`;
 
 /* The wordmark as one piece of text (thumbnails, and until letters are measured). ring: draw the logo's ring. */
-export function wordmarkMarkup(key, { ring = false, id = "p" } = {}) {
+export function wordmarkMarkup(key, { ring = false, id = "p", logo = false } = {}) {
   const w = style(key);
-  return (ring ? ringMarkup(w, plainText(w, ""), id) : "") + `<g mask="url(#m${w.mask})">${plainText(w, `url(#wg${w.fill})`)}</g>`;
+  return (ring ? ringMarkup(w, plainText(w, ""), id) : "") + `<g mask="url(#m${w.mask})">${plainText(w, `url(#wg${fillOf(w, logo)})`)}</g>`;
 }
 
 /* The wordmark as separate letters, each in a .wl group, with a highlight layer (.wsh) on top
  * whose gradient (id) follows the pointer. letters: [{ x, width }] from measureLetters. */
-export function letterMarkup(key, letters, id, { ring = false } = {}) {
+/* the small logo has its own, paler gradient (#wgL) in the dark-theme style; the big name keeps #wgB */
+const fillOf = (w, logo) => (logo && w.fill === "B" ? "L" : w.fill);
+export function letterMarkup(key, letters, id, { ring = false, logo = false } = {}) {
   const w = style(key);
   const texts = (fill) => letters.map((l, i) => `<text x="${l.x.toFixed(2)}" ${attrs(w)} text-anchor="middle" fill="${fill}">${WORD[i]}</text>`);
   const one = (fill, cls) => texts(fill).map((t, i) => `<g class="${cls}" style="--i:${i}">${t}</g>`).join("");
   return `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="-200" cy="40" r="70">` +
     `<stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>` +
     (ring ? ringMarkup(w, texts("").join(""), id) : "") +
-    `<g mask="url(#m${w.mask})">${one(`url(#wg${w.fill})`, "wl")}<g class="wsh">${one(`url(#${id})`, "wl")}</g></g>`;
+    `<g mask="url(#m${w.mask})">${one(`url(#wg${fillOf(w, logo)})`, "wl")}<g class="wsh">${one(`url(#${id})`, "wl")}</g></g>`;
 }
 
 /* Where the browser places each letter of the plain wordmark, in its own units. */
@@ -75,7 +77,7 @@ export function createWordmark(targets, { reduceMotion = () => false, now = () =
   let key = null, letters = null, sweep = null;
 
   const draw = () => targets.forEach((t) => {
-    t.el.innerHTML = letters ? letterMarkup(key, letters, t.id, { ring: !!t.ring }) : wordmarkMarkup(key, { ring: !!t.ring, id: t.id });
+    t.el.innerHTML = letters ? letterMarkup(key, letters, t.id, { ring: !!t.ring, logo: !!t.logo }) : wordmarkMarkup(key, { ring: !!t.ring, id: t.id, logo: !!t.logo });
     t.el.classList.toggle("letters", !!letters);
   });
 

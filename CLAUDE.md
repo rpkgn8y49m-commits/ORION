@@ -64,8 +64,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   It is Orion's resting colour on themes without their own (Clear Sky and Fresh Paper keep blue), the
   lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails.
 - Launch: the ring draws on in 1.1 s with round ends, a clean flash where it starts and where it joins
-  (no electric sparks: they looked cheap); the name inside the ring is 15% larger than before.
-  The travelling light is the combined comet blade and polished bar with a long tail.
+  (no electric sparks: they looked cheap); the name inside the ring is nearly as wide as the inner ring (1.62 × R).
+  The travelling light is a soft pulse (chosen from mock-ups over the angled bar, whose jumps showed at low frame
+  rates): it fades in, drifts about 50 degrees and fades out every 4.6 s, somewhere new each time.
   The ring starts straight above the first O of the name (wordmark.js FIRST_O) and draws round to meet itself.
 - Moons (orb.js moons()): three tiny rings replace the old dots, each at its own speed. Per state: drift round
   the top at rest; gather at the top and swell with your words while listening; calmer while thinking

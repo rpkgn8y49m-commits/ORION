@@ -14,7 +14,7 @@ button{cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.wms{height:26px;width:109px;filter:drop-shadow(0 0 6px var(--glow))}
+.wms{height:26px;width:109px;filter:drop-shadow(0 0 6px var(--lglow,var(--glow)))}
 main{flex:1;min-height:0;position:relative}
 .view{position:absolute;inset:0;display:none}
 .view.on{display:flex}

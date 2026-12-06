@@ -1,10 +1,11 @@
 /* Orion's metal (Settings → Look): the colour of Orion at rest on the dark themes, the clock, the ticks,
  * the logo and the gold details everywhere. White gold is the brand; the others are a personal choice.
  * idle: Orion's resting colour; word: the lettering's gradient (top, upper middle, the dark band, bottom);
- * deep: the deeper lettering for light backdrops such as Ivory. */
+ * deep: the deeper lettering for light backdrops such as Ivory; logo (optional): the small logo's own, paler gradient
+ * (the user found White gold too golden at that size), logoGlow its glow. Without them the logo uses word. */
 export const METALS = {
   white: { name: "White gold", desc: "Silvery, with a soft gold glow", idle: [239, 229, 207],
-    word: ["#fffdf7", "#f1e8d6", "#bfa77c", "#f4ead6"], deep: ["#d6c8a8", "#a08658", "#4a3a1c", "#857048", "#c4b38c"] },
+    word: ["#fffdf7", "#f1e8d6", "#bfa77c", "#f4ead6"], logo: ["#ffffff", "#f4f2ee", "#cdc6b8", "#f6f3ee"], logoGlow: "rgba(255,252,245,.4)", deep: ["#d6c8a8", "#a08658", "#4a3a1c", "#857048", "#c4b38c"] },
   champagne: { name: "Champagne", desc: "Pale and warm, lighter than yellow gold", idle: [236, 220, 184],
     word: ["#fffaf0", "#f1dfb9", "#c3a066", "#f5e6c4"], deep: ["#e2cb98", "#b38c4c", "#5c3f14", "#957238", "#d2b67c"] },
   platinum: { name: "Platinum", desc: "Nearly white, cool and quiet", idle: [234, 231, 226],
@@ -21,5 +22,6 @@ export function applyMetal(k, doc = document) {
   doc.documentElement.style.setProperty("--acc", hex(m.idle));
   doc.documentElement.style.setProperty("--mt", m.idle.join(","));
   const paint = (id, cols) => doc.querySelectorAll(`#${id} stop`).forEach((s, i) => cols[i] && s.setAttribute("stop-color", cols[i]));
-  paint("wgB", m.word); paint("wgD", m.deep);
+  paint("wgB", m.word); paint("wgD", m.deep); paint("wgL", m.logo || m.word);
+  doc.documentElement.style.setProperty("--lglow", m.logoGlow || "var(--glow)");
 }
