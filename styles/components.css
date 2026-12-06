@@ -1,7 +1,7 @@
 /* Orion styles: stage, briefing, conversation, desktop, settings, developer drawer. Load order: base.css, components.css, light.css. */
 #v-chat{flex-direction:column;align-items:center}
 .stage{position:relative;width:100%;flex:0 0 clamp(270px,52%,520px)}
-#cv{position:absolute;inset:0;width:100%;height:100%}
+#cv{position:absolute;left:0;top:0;will-change:transform} /* sized and placed round the ring by ringBox() */
 [hidden]{display:none!important}
 .wmb{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);height:clamp(30px,11%,56px);aspect-ratio:4.2;width:auto;max-width:80%;filter:drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 14px var(--glow));transition:filter .6s,opacity .6s}
 /* wordmark letters (src/ui/wordmark.js): launch animation, and a highlight and lift that follow the pointer */

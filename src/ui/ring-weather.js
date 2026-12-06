@@ -26,7 +26,7 @@ export function createRingWeather() {
       if (kind === "thunder") {
         if (t > nextFlash) { flashAt = t; nextFlash = t + rnd(6, 11); }
         const k = t - flashAt, env = Math.exp(-Math.pow((k - .12) / .07, 2)) * .7 + Math.exp(-Math.pow((k - .42) / .1, 2));
-        if (env > .01) { x.restore(); x.save(); const g = x.createRadialGradient(o.W * .72, 0, 0, o.W * .72, 0, o.W * .8);
+        if (env > .01) { x.restore(); x.save(); const g = x.createRadialGradient(cx + R * .5, cy - R * .9, 0, cx + R * .5, cy - R * .9, R * 1.1); /* stays inside the ring's canvas */
           g.addColorStop(0, `rgba(235,240,255,${(light ? .1 : .13) * env * a})`); g.addColorStop(1, "rgba(235,240,255,0)"); x.fillStyle = g; x.fillRect(0, 0, o.W, o.H); }
       }
     }
