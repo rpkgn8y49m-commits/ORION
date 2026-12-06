@@ -20,6 +20,7 @@ import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
+import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
@@ -434,7 +435,8 @@ let bootStart=-Math.PI/2;
 function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
-function goSleep(){stop();sfx("sleep");setState("sleeping");$("hint").textContent=""}
+/* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
+function goSleep(){stop();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
 function wakeUp(quiet){runBoot(quiet)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
 $("fs").onclick=()=>{const d=document;
@@ -607,6 +609,8 @@ const reduce=matchMedia("(prefers-reduced-motion: reduce)");
 /* without a voice, a level that rises and falls like speech: uneven syllables, in phrases with pauses */
 const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin(u*.61+1)+.75)*3));
   const sy=.5+.5*(.5*Math.sin(u*9.1)+.3*Math.sin(u*14.3+1)+.2*Math.sin(u*5.3+2));return ph*(.25+.75*sy)};
+/* asleep: the glow breathes now and then, and the clock wanders a few pixels over many minutes (ui/sleep.js) */
+const sleepPulse=createSleepPulse();let driftAt=-1e9;
 let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
   const bp=reduce.matches?1:Math.min(1,(now-bootT)/RING_DRAW_MS);boot=1-(1-bp)**2;
@@ -615,7 +619,8 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V
   /* the mic in the O: on from the moment Orion listens, for at least a second, and while words are arriving */
   if(S==="listening"&&prevS!=="listening")listenAt=now;prevS=S;
   const micOn=S==="listening"||now<Math.max(listenAt+MIC_MIN_MS,heardAt+MIC_AFTER_MS);cur.mic=lerp(cur.mic,micOn?1:0,1-Math.exp(-dt*(micOn?6:4)));cur.heard=Math.exp(-Math.max(0,now-heardAt)/260);
-  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25:1,k*.7);
+  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
+  if(now-driftAt>2000&&orbSm.r){driftAt=now;const d=reduce.matches?{x:0,y:0}:clockDrift(now/1000,orbSm.r),fs=$("face").style;fs.setProperty("--fdx",d.x.toFixed(2)+"px");fs.setProperty("--fdy",d.y.toFixed(2)+"px")}
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));

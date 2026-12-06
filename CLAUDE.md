@@ -125,6 +125,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; text never tilts; the suggestions step back.
   Otherwise (Conversation pane, narrower screens) two columns or a row. Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
+  Asleep (ui/sleep.js): what Orion last said fades and any cards close (the history is kept); the glow breathes
+  now and then (every 6-15 s, sometimes deeper; nearly still with reduce motion); the clock wanders a few pixels
+  over many minutes so a hub screen does not ghost.
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
   (renderer INSIDE: shadow, clear, glow, lens, react).
   While Orion speaks

@@ -97,8 +97,8 @@ body.lay-split #mic{border-radius:50%}
 body.lay .face{position:absolute;left:50%;top:calc(var(--orb-cy,50%) + var(--orb-r,140px)*.03);z-index:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--orb-r,140px)*.07);
   pointer-events:none;color:rgb(var(--st));opacity:0;transform:translate(-50%,-50%) scale(.86);
   filter:drop-shadow(0 0 calc(var(--orb-r,140px)*.035) rgba(var(--st),.65));transition:opacity .45s ease,transform .6s cubic-bezier(.3,.7,.3,1),color .6s}
-body.lay.rested[data-st="idle"]:not(.launching):not(.noface) .face{opacity:1;transform:translate(-50%,-50%)}
-body.lay[data-st="sleeping"]:not(.launching):not(.noface) .face{opacity:.35;transform:translate(-50%,-50%)}
+body.lay.rested[data-st="idle"]:not(.launching):not(.noface) .face{opacity:1;transform:translate(calc(-50% + var(--fdx,0px)),calc(-50% + var(--fdy,0px)))}
+body.lay[data-st="sleeping"]:not(.launching):not(.noface) .face{opacity:.35;transform:translate(calc(-50% + var(--fdx,0px)),calc(-50% + var(--fdy,0px)))}
 .face .ftime{display:flex;align-items:flex-start;gap:calc(var(--orb-r,140px)*.03)}
 .face #ftime{height:calc(var(--orb-r,140px)*.375);width:auto}
 .face svg{overflow:visible}
@@ -108,3 +108,7 @@ body.lay[data-st="sleeping"]:not(.launching):not(.noface) .face{opacity:.35;tran
 .face #fdate{height:calc(var(--orb-r,140px)*.072);width:auto}
 body.light .face{color:color-mix(in srgb,rgb(var(--st)) 58%,#1a1408);filter:drop-shadow(0 1px 3px rgba(255,255,255,.6))}
 @media (prefers-reduced-motion:reduce){body.lay .face{transition:opacity .2s}}
+
+/* Asleep, what Orion last said fades away (the conversation itself is kept: waking and asking, or the history, bring it back). */
+body.asleep .convo{opacity:0!important;pointer-events:none;transition:opacity 2.5s ease!important}
+body.asleep .sugg{opacity:0;pointer-events:none;transition:opacity 2.5s ease}

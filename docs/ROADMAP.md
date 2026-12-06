@@ -15,7 +15,7 @@ The numbered lists further down hold the details; this is the order to do them i
 
 **Phase 1: quick wins before the mini PC (now to 10 December)**: no new software or sign-ins.
 1. ~~Email cards fade away after reading.~~ Done 6 Dec, with the new card layout (tilted orbit, main card bottom left and 10% larger, five briefing cards).
-2. Sleep tidy-up: Orion's last words fade when it sleeps, the irregular sleeping pulse, clock drift.
+2. ~~Sleep tidy-up: Orion's last words fade when it sleeps, the irregular sleeping pulse, clock drift.~~ Done 6 Dec.
 3. Control Orion by voice (sleep, themes, simple settings) together with the voice settings page
    (the voice switch is one of the voice commands).
 4. Live answers from the web (Claude web search).
@@ -84,7 +84,7 @@ you install it; Orion connects to it in 7b.)
 8. **Runs unattended**: comes back by itself after a crash or restart, and says when something
    needs attention (e.g. "Outlook needs signing in again").
 9. Check the Claude and ElevenLabs spend limits (an always-on hub talks more).
-10. **Sleep mode clears Orion's last words**: when Orion goes to sleep, the text of what Orion
+10. **Done.** **Sleep mode clears Orion's last words**: when Orion goes to sleep, the text of what Orion
    last said stays on screen. It should fade away when Orion sleeps (the conversation history
    itself is kept; only what is shown goes). Clear it when Orion falls asleep, not the moment the
    answer ends; waking and asking, or Again, brings it back.
