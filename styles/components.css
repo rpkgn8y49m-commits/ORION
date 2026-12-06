@@ -37,6 +37,8 @@ body.asleep .wmb{opacity:.35}
 /* the writing on every card leans left like the ORION lettering (8.5deg, chosen by the user); pictures stay square. On the children, since card-orbit.js writes .pn transforms */
 .pn{--slant:-8.5deg}
 .pn>*:not(img):not(figure):not(canvas):not(video):not(ul):not(ol),.pn>ul>li,.pn>ol>li{transform:skewX(var(--slant));transform-origin:0 100%}
+/* each list line sits a little left of the one above, so the card follows the lean down its length (tan 8.5deg x the line height, about 4.5px; chosen from mock-ups) */
+.pn>ul>li:nth-child(2){transform:translateX(-4.5px) skewX(var(--slant))}.pn>ul>li:nth-child(3){transform:translateX(-9px) skewX(var(--slant))}.pn>ul>li:nth-child(4){transform:translateX(-13.5px) skewX(var(--slant))}.pn>ul>li:nth-child(5){transform:translateX(-18px) skewX(var(--slant))}.pn>ul>li:nth-child(6){transform:translateX(-22.5px) skewX(var(--slant))}.pn>ul>li:nth-child(7){transform:translateX(-27px) skewX(var(--slant))}.pn>ul>li:nth-child(8){transform:translateX(-31.5px) skewX(var(--slant))}
 .pn::before{content:"";position:absolute;inset:-26px -40px -26px -34px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(6,5,10,.62),rgba(6,5,10,.32) 55%,transparent)}
 .pn:nth-child(2){animation-delay:.12s}
 @keyframes pnIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
@@ -350,8 +352,6 @@ details.row.more select{margin-top:8px}
 body.ringing .convo,body.ringing .sugg{opacity:0!important;transition:opacity .3s}
 
 /* Notes: the briefing card (a few lines from the latest notes) and the list in Settings → General */
-.pn .nl li{display:block;padding:3px 0}
-.pn .nl li small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--mt));opacity:.8;margin-top:6px}
 .nrow{padding:12px 16px;border-top:1px solid var(--line)}
 .nrow:first-child{border-top:0}
 .nrow .nh{display:flex;align-items:center;gap:10px;margin-bottom:8px}

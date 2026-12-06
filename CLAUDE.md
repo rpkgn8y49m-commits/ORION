@@ -145,8 +145,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   the morning). Setting is instant; cancel_reminder asks first. The briefing's Reminders card lists the next three.
 - Notes (core/notes.js, tools/notes.js: add_note, read_notes, remove_from_note): named notes of lines ("shopping",
   "ideas"; none named goes to the general "Notes"), kept in this browser's storage (settingsKey + ".notes"). Adding and
-  reading are instant; remove_from_note (a line, or the whole note) asks first. The briefing's Notes card shows the two
-  latest notes; Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
+  reading are instant; remove_from_note (a line, or the whole note) asks first. Notes have no briefing card (the user's choice: ask Orion instead);
+  Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
   "note that…", "add … to my … list", "what's on my … list", "take … off …", "delete my … list", "read my notes".
 - Little touches (Settings → Look, P.touches, default on; off for reduced motion): rare events drawn in the backdrop
   shaders (sharp.js), each shown by the AMB uniform, which eases to 0 while cards are out or Orion sleeps. Clear Sky:

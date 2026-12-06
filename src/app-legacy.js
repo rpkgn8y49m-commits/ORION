@@ -439,10 +439,9 @@ $("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(t
 addEventListener("keydown",e=>{if(ringing&&e.key==="Escape")stopRing(false)});
 setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintReminders()}else if(REM.list().some(i=>i.kind==="timer"))paintReminders()},1000);
 paintReminders();
-/* ---------- notes: the briefing card and Settings → General → Notes ---------- */
+/* ---------- notes: asked for by voice, and Settings → General → Notes (no briefing card, by the user's choice) ---------- */
 const NOTES=createNotes({storage:localStorage,key:config.storage.settingsKey+".notes"});
 function paintNotes(){const all=NOTES.list();
-  $("notelist").innerHTML=all.length?all.slice(0,2).map(n=>`<li><small>${esc(n.name)}</small></li>`+n.lines.slice(-3).reverse().map(l=>`<li>${esc(l)}</li>`).join("")).join(""):"<li>Nothing yet. Say \u201cnote that\u2026\u201d</li>";
   const box=$("notesset");if(!box)return;
   box.innerHTML=all.length?all.map(n=>`<div class="nrow" data-n="${esc(n.id)}"><div class="nh"><b>${esc(n.name)}</b><small>${n.lines.length} ${n.lines.length===1?"line":"lines"}</small><button class="btn" data-nd>Delete</button></div>`
     +`<textarea aria-label="${esc(n.name)}, one line each" spellcheck="true">${esc(n.lines.join("\n"))}</textarea></div>`).join("")
