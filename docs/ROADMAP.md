@@ -24,6 +24,9 @@ The numbered lists further down hold the details; this is the order to do them i
 **Phase 2: onto the hub (11 December)**
 6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.
 7. "Orion" wake word (needs the real mic in the real room).
+7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (Orion
+   already expects Ollama's usual address, http://localhost:11434). Check the model can use
+   tools, so weather, email and voice commands work on Local too.
 
 **Phase 3: the Microsoft bundle**: one extra permission approval for all of it.
 8. Real calendar and briefing. 9. To-do lists (Microsoft To Do). 10. Full email window with
@@ -38,8 +41,9 @@ Reply / Forward. 11. Writing help.
 **Phase 6: beyond the hub**: connecting other devices securely.
 18. Orion on the iPhone (and Siri hand-off). 19. Messages (the Mac relays texts).
 
-**Phase 7: private and personal computer**
-20. Local brain (private mode). 21. Your computer: files and "what's on my screen?".
+**Phase 7: your computer**
+21. Your computer: files and "what's on my screen?". (Item 20, installing a local AI, is yours:
+you install it; Orion connects to it in 7b.)
 
 **Whenever**: 22. Refilm the promo.
 
