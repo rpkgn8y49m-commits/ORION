@@ -1,7 +1,7 @@
 /* Briefing cards on an orbit round Orion (wide screens, Minimal layout). They appear only when the
  * briefing is opened: they swing in anti-clockwise, then stay still. A swipe, scroll or arrow key moves
  * every card one place round (anti-clockwise; back the other way with ← or a scroll up). Cards on the far
- * side are smaller, softer and fainter, and fade out while they pass behind Orion; the text never tilts.
+ * side are smaller, softer and fainter, and fade out while they pass behind Orion; the text never turns with the oval (its only lean is the 8.5° italic-like slant in components.css).
  * With reduced motion they appear in place and step without moving through. */
 const TAU = Math.PI * 2, ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 export const ORBIT = { arriveMs: 1300, stepMs: 900, swingIn: Math.PI * 0.9, card: 250 };

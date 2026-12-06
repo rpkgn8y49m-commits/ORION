@@ -126,7 +126,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   button or a question). Wide screens, Minimal: they orbit Orion (ui/card-orbit.js): swing in anti-clockwise,
   then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place. The orbit is a
   gently tilted oval (TILT in card-orbit.js, agreed from mock-ups): the main card sits front, bottom left, 10%
-  larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; text never tilts; the suggestions step back.
+  larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; the text never turns with the oval (it only leans 8.5° left like the ORION lettering, a skew in components.css, agreed from mock-ups); the suggestions step back.
   Conversation pane: the cards are part of the conversation (placeCards moves #panels/#mailp into #convo, where they
   opened; render keeps them), one under another as on a phone; a "Minimal view" button at the top of the pane, \, or
   saying "back to normal view" / "show the conversation" (change_setting layout) switches. Narrower screens: a row. Weather symbols in ui/weather-icons.js.
