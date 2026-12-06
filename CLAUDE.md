@@ -62,7 +62,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   The app icon is the cut O (assets/icon-*.png, rendered from the font).
 - Metal (Settings → Look; ui/metal.js): White gold (default, the brand), Champagne, Platinum or Yellow gold.
   It is Orion's resting colour on themes without their own (Clear Sky and Fresh Paper keep blue), the
-  lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails.
+  lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails. The small logo
+  has its own paler gradient (#wgL: warm silver for White gold, which looked too golden at that size).
 - Launch: the ring draws on in 1.1 s with round ends, a clean flash where it starts and where it joins
   (no electric sparks: they looked cheap); the name inside the ring is nearly as wide as the inner ring (1.62 × R).
   The travelling light is a soft pulse (chosen from mock-ups over the angled bar, whose jumps showed at low frame
