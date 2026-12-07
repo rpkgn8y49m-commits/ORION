@@ -150,7 +150,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   the morning). Setting is instant; cancel_reminder asks first. The briefing's Reminders card lists the next three.
 - Notes (core/notes.js, tools/notes.js: add_note, read_notes, remove_from_note): named notes of lines ("shopping",
   "ideas"; none named goes to the general "Notes"), kept in this browser's storage (settingsKey + ".notes"). Adding and
-  reading are instant; remove_from_note (a line, or the whole note) asks first. Notes have no briefing card (the user's choice: ask Orion instead);
+  reading are instant; remove_from_note (a line, or the whole note) asks first. Notes have no briefing card (the user's choice: ask Orion instead); "open my shopping list" opens it in its own frosted window right of Orion (#listwin, never among the rotating cards), which follows changes and stays until "close it" (closeIntent), Escape, or the briefing or email cards; no limit on lines, long lists scroll;
   Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
   "note that…", "add … to my … list", "what's on my … list", "take … off …", "delete my … list", "read my notes".
 - Little touches (Settings → Look, P.touches, default on; off for reduced motion): rare events drawn in the backdrop

@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -282,12 +282,20 @@ function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(pa
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){if(o){closeSet();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+function panels(o){if(o){closeSet();closeList();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
   (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
-function showSet(kind,items,sample=true){setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+/* a note asked for ("open my shopping list") opens in its own window beside Orion, not among the cards, and stays
+   until "close it", Escape, or the briefing or email cards take the screen; it follows changes while open */
+let listOpen=null;
+function showList(names){listOpen=names;const all=names.map(nm=>NOTES.get(nm)).filter(Boolean);if(!all.length){closeList();return}
+  $("listwin").innerHTML=all.map(n=>`<h3>${esc(n.name)}</h3><ul>${n.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`).join("")+`<small>Say \u201cclose it\u201d to put it away</small>`;
+  $("listwin").setAttribute("aria-label",all.map(n=>n.name).join(", "));$("listwin").hidden=false;document.body.classList.add("listing")}
+function closeList(){listOpen=null;$("listwin").hidden=true;document.body.classList.remove("listing")}
+const refreshList=()=>{if(listOpen)showList(listOpen)};
+function showSet(kind,items,sample=true){closeList();setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
   box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;placeCards();
@@ -413,7 +421,7 @@ const ui={
   cancelReminder(id){const ok=REM.remove(id);paintReminders();return ok},
   /* notes (core/notes.js): only what the user asks to note, on this machine */
   addNote(note,text){const n=NOTES.add(note,text);paintNotes();return n?{added:true,note:n.name,lines:n.lines.length}:{added:false,reason:"empty"}},
-  readNotes(note){if(note){const n=NOTES.get(note);return n?{notes:[{name:n.name,lines:n.lines}]}:{notes:[],missing:note}}return {notes:NOTES.list().map(n=>({name:n.name,lines:n.lines}))}},
+  readNotes(note){if(note){const n=NOTES.get(note);if(n)showList([n.name]);return n?{notes:[{name:n.name,lines:n.lines}],shown:true}:{notes:[],missing:note}}const all=NOTES.list();if(all.length)showList(all.map(n=>n.name));return {notes:all.map(n=>({name:n.name,lines:n.lines})),shown:all.length>0}},
   findNote(note){const n=NOTES.get(note);return n?{name:n.name,lines:n.lines}:null},
   removeNote(note,text){const ok=text?NOTES.removeLine(note,text):NOTES.remove(note);paintNotes();return ok},
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
@@ -444,7 +452,7 @@ setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintRe
 paintReminders();
 /* ---------- notes: asked for by voice, and Settings → General → Notes (no briefing card, by the user's choice) ---------- */
 const NOTES=createNotes({storage:localStorage,key:config.storage.settingsKey+".notes"});
-function paintNotes(){const all=NOTES.list();
+function paintNotes(){const all=NOTES.list();refreshList();
   const box=$("notesset");if(!box)return;
   box.innerHTML=all.length?all.map(n=>`<div class="nrow" data-n="${esc(n.id)}"><div class="nh"><b>${esc(n.name)}</b><small>${n.lines.length} ${n.lines.length===1?"line":"lines"}</small><button class="btn" data-nd>Delete</button></div>`
     +`<textarea aria-label="${esc(n.name)}, one line each" spellcheck="true">${esc(n.lines.join("\n"))}</textarea></div>`).join("")
@@ -477,7 +485,7 @@ addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;do
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
 /* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
    say goodnight without using its go_to_sleep tool) */
-const send=t=>{convo=false;if(!pending.length&&sleepIntent(t)){core.stop();goSleep();return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+const send=t=>{convo=false;if(!pending.length&&sleepIntent(t)){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -731,7 +739,7 @@ $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back onli
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
-    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
+    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(listOpen)closeList();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 

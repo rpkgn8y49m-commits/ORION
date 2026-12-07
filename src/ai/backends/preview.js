@@ -181,6 +181,15 @@ export function sleepIntent(text) {
     || /^(orion )?sleep( orion)?$/.test(t);
 }
 
+/* "Close it", "close the list", "put that away", "hide the cards": closes whatever cards are open (a note, email, the
+ * briefing). Short phrases only. */
+export function closeIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^((hey |ok |okay )?orion |please |can you |could you )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");
+  return /^(close|hide|dismiss|put away) (it|that|this|them|those|it away|that away|the (list|note|notes|cards?|email|emails|messages|briefing)|my [\w ]+ (list|note)|the [\w ]+ (list|note))$/.test(t)
+    || /^put (it|that|them|the [\w ]+) away$/.test(t) || /^(close|hide) (it|that)( now)?$/.test(t);
+}
+
 export function controlIntent(text) {
   const t = String(text).toLowerCase().replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(orion |please |can you |could you )+/, "").replace(/ please$/, "");
   if (sleepIntent(text)) return { name: "go_to_sleep", input: {} };
@@ -258,7 +267,7 @@ export function noteIntent(text) {
   if ((m = t.match(new RegExp(`^(?:add|put) (.+?) (?:to|on) ${LIST}$`, "i")))) return { name: "add_note", input: { text: m[1], note: m[2] } };
   if ((m = t.match(new RegExp(`^(?:take|cross) (.+?) off ${LIST}$`, "i")) || t.match(new RegExp(`^remove (.+?) from ${LIST}$`, "i")))) return { name: "remove_from_note", input: { text: m[1], note: m[2] } };
   if ((m = t.match(new RegExp(`^(?:delete|clear|remove) ${LIST}$`, "i")))) return { name: "remove_from_note", input: { note: m[1] } };
-  if ((m = t.match(new RegExp(`^(?:what'?s|what is) (?:on|in) ${LIST}$`, "i")) || t.match(new RegExp(`^read (?:me )?${LIST}$`, "i")))) return { name: "read_notes", input: { note: m[1] } };
+  if ((m = t.match(new RegExp(`^(?:what'?s|what is) (?:on|in) ${LIST}$`, "i")) || t.match(new RegExp(`^(?:read|open|show|bring up|pull up) (?:me )?${LIST}$`, "i")))) return { name: "read_notes", input: { note: m[1] } };
   if (/^(?:read (?:me )?my notes|what (?:are|'?s in) my notes|what notes do i have|(?:show|list) my notes)$/i.test(t)) return { name: "read_notes", input: {} };
   return null;
 }

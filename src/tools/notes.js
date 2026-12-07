@@ -9,7 +9,7 @@ export const addNote = {
 
 export const readNotes = {
   name: "read_notes",
-  description: "Read the user's notes, only when they ask about them (\"what's on my shopping list?\", \"read my notes\"). note: which one, if they named one; leave it out to get every note's name and lines.",
+  description: "Read the user's notes, only when they ask about them (\"what's on my shopping list?\", \"open my shopping list\", \"read my notes\"). The note also opens on screen in its own window and stays until they say close it. note: which one, if they named one; leave it out to get every note's name and lines.",
   input: { type: "object", properties: { note: { type: "string" } }, additionalProperties: false },
   run: async ({ note = "" }, ctx) => ctx.ui?.readNotes ? ctx.ui.readNotes(note) : { notes: [] },
 };

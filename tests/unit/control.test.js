@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyControl, findTheme, pickVoice, CONTROL_TOOLS } from "../../src/tools/control.js";
-import { controlIntent, sleepIntent, controlReply } from "../../src/ai/backends/preview.js";
+import { controlIntent, sleepIntent, closeIntent, noteIntent, controlReply } from "../../src/ai/backends/preview.js";
 import { curateVoices, shortName } from "../../src/voice/device-voice.js";
 import { THEMES } from "../../src/ui/backdrop/themes.js";
 import { DEFAULT_SETTINGS } from "../../src/settings.js";
@@ -94,4 +94,13 @@ test("sleep: short everyday ways of saying it sleep at once; questions and longe
     "That’s all for now", "That's all for now", "Orion sleep", "Okay Orion go to sleep"]) assert.ok(sleepIntent(q), q);
   for (const q of ["how do I get my baby to go to sleep", "what time should I go to bed", "set an alarm and go to sleep",
     "remind me to go to bed at 11", "I couldn't sleep last night, any tips for a better night's sleep?"]) assert.ok(!sleepIntent(q), q);
+});
+
+test("closeIntent: 'close it' puts an open list or cards away; deleting a list is not closing", () => {
+  for (const q of ["close it", "Close it.", "Orion, close it please", "close the list", "close my shopping list", "put it away", "hide the cards", "Close that"]) assert.ok(closeIntent(q), q);
+  for (const q of ["clear my shopping list", "close the garage door at 6", "what should I close", "delete my shopping list"]) assert.ok(!closeIntent(q), q);
+});
+
+test("noteIntent: opening a list reads it", () => {
+  for (const q of ["open my shopping list", "show my shopping list", "bring up my shopping list"]) assert.equal(noteIntent(q)?.name, "read_notes", q);
 });
