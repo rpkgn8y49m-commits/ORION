@@ -3,8 +3,10 @@
  * So Orion asks before the first use, and never uses it when the brain is Local (CLAUDE.md).
  * The private version (speech-to-text on the mini PC) will offer the same interface.
  *
- * createListener({ Recognition, lang, onInterim(text), onFinal(text), onEnd(reason), onError(reason) })
+ * createListener({ Recognition, lang, pauseMs, onInterim(text), onFinal(text), onEnd(reason), onError(reason), timers })
  *   → { start(), finish(), cancel(), active }
+ * It keeps listening through short pauses (the browser's own one-phrase mode stops at the first one): what you
+ * said is sent once you have been quiet for pauseMs, or when you tap the mic.
  * Exactly one of onFinal, onEnd("nothing") or onError(reason) follows each start(), unless cancelled.
  * Error reasons: blocked (no permission), service-off (Dictation/Siri is off), no-mic, network, failed.
  */
@@ -14,27 +16,30 @@ export const findRecognition = (win = globalThis) => win.SpeechRecognition || wi
 
 const REASONS = { "not-allowed": "blocked", "service-not-allowed": "service-off", "audio-capture": "no-mic", network: "network", "no-speech": "nothing" };
 
-export function createListener({ Recognition, lang = "en-GB", onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {} }) {
-  let rec = null, heard = "", failed = null, cancelled = false;
+export function createListener({ Recognition, lang = "en-GB", pauseMs = 2000, onInterim = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis }) {
+  let rec = null, heard = "", latest = "", failed = null, cancelled = false, quiet = 0;
+  const hush = () => { timers.clearTimeout(quiet); quiet = 0; };
 
   function start() {
     if (rec) return false;
-    heard = ""; failed = null; cancelled = false;
+    heard = ""; latest = ""; failed = null; cancelled = false; hush();
     const r = new Recognition();
-    r.lang = lang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    r.lang = lang; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
     r.onresult = (e) => {
       if (r !== rec) return;
       let done = "", now = "";
       for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (done += e.results[i][0].transcript) : (now += e.results[i][0].transcript));
-      heard = done;
-      onInterim((done + now).trim());
+      heard = done; latest = (done + now).trim();
+      onInterim(latest);
+      hush(); // each new word restarts the wait; a pause this long means you have finished
+      if (latest) quiet = timers.setTimeout(() => { if (r === rec) r.stop(); }, pauseMs);
     };
     r.onerror = (e) => { if (r === rec && e.error !== "aborted") failed = REASONS[e.error] || "failed"; };
     r.onend = () => {
       if (r !== rec) return;
-      rec = null;
+      rec = null; hush();
       if (cancelled) return;
-      const text = heard.trim();
+      const text = latest || heard.trim(); // stopped mid-phrase: every word heard so far, the last ones included
       if (failed && failed !== "nothing") onError(failed);
       else if (text) onFinal(text);
       else onEnd("nothing");
@@ -48,7 +53,7 @@ export function createListener({ Recognition, lang = "en-GB", onInterim = () => 
   function finish() { if (rec) rec.stop(); }
 
   /* Stop listening and throw it away. */
-  function cancel() { if (!rec) return; cancelled = true; const r = rec; rec = null; try { r.abort(); } catch { /* already ended */ } }
+  function cancel() { if (!rec) return; hush(); cancelled = true; const r = rec; rec = null; try { r.abort(); } catch { /* already ended */ } }
 
   return { start, finish, cancel, get active() { return !!rec; } };
 }

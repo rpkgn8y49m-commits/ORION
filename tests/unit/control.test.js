@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyControl, findTheme, pickVoice, CONTROL_TOOLS } from "../../src/tools/control.js";
-import { controlIntent, sleepIntent, closeIntent, noteIntent, controlReply } from "../../src/ai/backends/preview.js";
+import { controlIntent, sleepIntent, closeIntent, endIntent, noteIntent, controlReply } from "../../src/ai/backends/preview.js";
 import { curateVoices, shortName } from "../../src/voice/device-voice.js";
 import { THEMES } from "../../src/ui/backdrop/themes.js";
 import { DEFAULT_SETTINGS } from "../../src/settings.js";
@@ -103,4 +103,12 @@ test("closeIntent: 'close it' puts an open list or cards away; deleting a list i
 
 test("noteIntent: opening a list reads it", () => {
   for (const q of ["open my shopping list", "show my shopping list", "bring up my shopping list"]) assert.equal(noteIntent(q)?.name, "read_notes", q);
+});
+
+test("the end of a conversation: that's all, goodbye (the mic closes, no sleep)", () => {
+  for (const t of ["That's all", "that's all thanks", "Goodbye", "bye Orion", "ok thanks, that's it", "Bye for now!", "no that's everything", "see you later", "I'm done"]) {
+    assert.equal(endIntent(t), true, t); assert.equal(sleepIntent(t), false, t);
+  }
+  for (const t of ["that's all for tonight", "goodnight", "go to sleep"]) { assert.equal(endIntent(t), false, t); assert.equal(sleepIntent(t), true, t); }
+  for (const t of ["thanks", "is that all the news?", "say goodbye to Jordan for me", "what's it all about"]) assert.equal(endIntent(t), false, t);
 });

@@ -177,8 +177,16 @@ export function sleepIntent(text) {
   if (!t || t.split(" ").length > 8) return false;
   /* a question about sleep, or sleep as the last step of something else ("set an alarm and go to sleep"): the brain's job */
   if (/\b(how|why|what|when|where|who|did|does|should|help|baby|kids?|children|tips?|and|then|after|alarm|remind\w*|timer)\b/.test(t)) return false;
-  return /\b(go(ing)? (back )?to sleep|go to bed|good ?night|night night|nighty night|sleep (mode|now)|go asleep|time (to|for) (sleep|bed)|thats all for (now|tonight|today)|thats all|lights out)\b/.test(t)
+  return /\b(go(ing)? (back )?to sleep|go to bed|good ?night|night night|nighty night|sleep (mode|now)|go asleep|time (to|for) (sleep|bed)|thats all for (now|tonight|today)|lights out)\b/.test(t)
     || /^(orion )?sleep( orion)?$/.test(t);
+}
+
+/* "That's all", "goodbye", "bye for now", "thanks, that's it": the end of a conversation. The mic closes and the
+ * goodbye chime plays (no sleep: "that's all for tonight", "goodnight" and "go to sleep" are sleepIntent). Short phrases only. */
+export function endIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^((ok|okay|right|great|cool|lovely|perfect|brilliant|cheers|thanks|thank you|no|nope|orion)( |$))+/, "").replace(/( (thanks|thank you|cheers|orion|then|mate))+$/, "").trim();
+  return /^(thats (all|it|everything|enough)|bye|bye bye|goodbye|good bye|bye for now|see you|see ya|see you later|talk later|talk to you later|im done|all done|nothing else|im finished|that will do|thatll do)$/.test(t);
 }
 
 /* "Close it", "close the list", "put that away", "hide the cards": closes whatever cards are open (a note, email, the

@@ -70,3 +70,17 @@ test("no recognizer in the browser is detected", () => {
   assert.equal(findRecognition({ webkitSpeechRecognition: R }), R);
   assert.ok(LISTEN_MESSAGES.unsupported && LISTEN_MESSAGES.local);
 });
+
+test("a short pause doesn't end it: what you said is sent after a longer quiet", () => {
+  const { Rec, made } = fakeRecognition(), log = [], due = [];
+  const timers = { setTimeout: (f, ms) => { due.push({ f, ms, on: true }); return due.length; }, clearTimeout: (i) => { if (due[i - 1]) due[i - 1].on = false; } };
+  const l = createListener({ Recognition: Rec, pauseMs: 2000, timers, onInterim: () => {}, onFinal: (t) => log.push(t), onEnd: (r) => log.push("end " + r) });
+  l.start();
+  assert.equal(made[0].continuous, true, "the browser keeps listening through pauses");
+  made[0].say([["what's on", true]]);
+  assert.equal(due.at(-1).ms, 2000);
+  made[0].say([["what's on", true], [" in the news", false]]); // more words after a pause: the wait starts again
+  assert.equal(due.filter((d) => d.on).length, 1);
+  due.filter((d) => d.on).forEach((d) => d.f()); // then quiet for two seconds
+  assert.deepEqual(log, ["what's on in the news"], "the words heard so far are used, even before the browser calls them final");
+});

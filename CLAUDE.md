@@ -190,6 +190,13 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   Keep listening: after answering something you said, the mic opens again until you go quiet.
+  Voice typing listens through short pauses (continuous recognition) and sends what you said once you have been quiet
+  for config voice.endPauseMs (2 s), or when you tap the mic. Chimes: one per turn. While a spoken conversation goes on,
+  only the mic's chime as it opens again (no "done" chime too: the user found the pair after every answer irritating);
+  the pair (done, then listen) plays once when you end it: "that's all", "goodbye", "bye for now" (endIntent: the mic
+  closes, Orion stays awake), or "done" in Settings. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
+  Up-to-date news: the system prompt tells Claude to search the web for anything current (needs Web search on and the
+  Hybrid or Cloud brain; the Anthropic organisation must also allow web search in the Claude Console).
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,
   platform/files.js reads them); dropping or pasting a file does the same.
   While Orion speaks: start talking (voice/barge-in.js) or tap the O and it stops; the spoken word

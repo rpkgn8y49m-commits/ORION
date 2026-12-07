@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, endIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -401,7 +401,7 @@ const ui={
     const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
       const cap=lm?.querySelector(".cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
-    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();sfx("done");save()}resolve()};
+    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
     if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
@@ -480,7 +480,7 @@ function settingsDo(a){const o=a.opt,open=V==="controls";
   if(a.do==="open"){show("controls");smenu.open(a.group);$("v-ctrl").scrollTop=0;const first=!svTold;svTold=true;
     return (a.group==="general"?"Here's Settings.":`Here's ${groupName(a.group)}.`)+(first?" Say what to change, or done to close.":"")}
   if(a.do==="group"){smenu.open(a.group);$("v-ctrl").scrollTop=0;return groupName(a.group)+"."}
-  if(a.do==="close"){show("assistant");return "Done."}
+  if(a.do==="close"){show("assistant");convo=false;ending=true;return "Done."} // closing Settings ends the conversation: the goodbye chime
   if(a.do==="locked"){svShow(o);return o.kind==="text"?`${o.label} is typed in. It's on screen now.`:`${o.label} needs a tap, so a misheard word can't change it. It's on screen now.`}
   if(open)svShow(o);
   if(a.do==="switch"){const was=o.el.getAttribute("aria-checked")==="true",want=a.value==="toggle"?!was:a.value;
@@ -517,7 +517,14 @@ addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;do
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
 /* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
    say goodnight without using its go_to_sleep tool) */
-const send=t=>{convo=false;if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+/* One chime per turn: while a spoken conversation goes on, only the mic's chime when it opens again (the "done" chime
+   as well made a double chime after every answer). The pair plays once, when you end it: "that's all", "goodbye". */
+let ending=false;
+const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
+const byeChime=()=>{sfx("done");setTimeout(()=>sfx("listen"),450)};
+function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
+const send=(t,{voice=false}={})=>{convo=voice;if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");byeChime();return}
+  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -532,9 +539,9 @@ const heardNothing=r=>{$("q").value="";const quiet=autoHeard&&r==="nothing";auto
   notice(quiet?LISTEN_MESSAGES.closed:LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
 function listenStart(){
   if(busy||S==="speaking")stop();
-  listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",
+  listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",pauseMs:config.voice.endPauseMs,
     onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend()},
-    onFinal:t=>{$("q").value="";autoHeard=false;send(t);convo=true},
+    onFinal:t=>{$("q").value="";autoHeard=false;send(t,{voice:true})},
     onEnd:heardNothing,onError:heardNothing});
   setState("listening");if(S!=="listening")return;
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
