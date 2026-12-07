@@ -158,6 +158,11 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
 
 Not now: knowing when you're in the room (privacy first), buying and booking (much later, always
 behind Approve), banking (no).
+17. **TV mode** (the user's request, 7 Dec; after the mini PC is set up): a TV mode switch, and Orion controls the TV
+   by voice: switch inputs ("HDMI 2", "the PlayStation", apps), volume up, down and mute, and picture settings
+   (brightness, picture mode such as Movie or Game). How depends on the TV's make: most smart TVs can be controlled over
+   the home network (Samsung, LG, Sony, Android/Google TV), or from the mini PC over HDMI. Needs the TV's make and model
+   first; mock-ups first for how TV mode looks.
 
 ## Only if Orion is ever published
 - The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
