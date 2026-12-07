@@ -45,6 +45,9 @@ import { createPerfTest } from "./ui/perf-test.js";
 import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
+import { specialDay, countdown, afterMidnight, nextAt, quietHour, DAY_TOUCHES, DAY_NAMES } from "./ui/special-days.js";
+import { createDateFx } from "./ui/date-fx.js";
+import { playDateSound } from "./audio/date-sounds.js";
 import { parseSettings, readOptions, groupName } from "./ui/settings-voice.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
@@ -219,6 +222,36 @@ let bgDirty=true;
 const QS=new URLSearchParams(location.search),MOMENT_ASKED=MOMENT_NAMES.includes(QS.get("moment"))?QS.get("moment"):null,WX_ASKED=["rain","thunder","snow"].includes(QS.get("weather"))?QS.get("weather"):null;
 const touches=()=>P.touches&&!reduce.matches;
 let momentNow="";const rwx=createRingWeather(),RW={a:0,kind:""};
+/* ---------- special days (ui/special-days.js when, ui/date-fx.js drawn, audio/date-sounds.js heard) ----------
+   ?day=valentine|easter|halloween|bonfire|nye|newyear previews one (a touch every 25 s), ?day=nye-midnight the countdown */
+const DAY_ASKED=DAY_NAMES.includes(QS.get("day"))?QS.get("day"):null,DAY_T0=Date.now();
+const dnow=()=>DAY_ASKED==="nye-midnight"?new Date(new Date(2026,11,31,23,59,42).getTime()+Date.now()-DAY_T0):new Date();
+const dfx=createDateFx($("fx")),dayNext={};
+let dayWas="",dayAwake=false,greetFrom=-1,greetTo=-1,lastCount=0,midnightAt=-1,nextBoom=0;
+function daySound(kind,d,day,pan=0){if(quietHour(d,day)||S!=="idle"&&S!=="sleeping")return;const a=sounds.ctx;if(a)playDateSound(a,sounds.out,kind,{volume:P.vol,pan})}
+function dayFrame(now){const d=dnow(),day=touches()?(DAY_ASKED&&DAY_ASKED!=="nye-midnight"?DAY_ASKED:specialDay(d)):"",ms=Date.now();
+  const ok=!!day&&V==="assistant"&&S!=="sleeping"&&!panelsOpen&&!setOpen&&!document.hidden;
+  if(day!==dayWas){dayWas=day;for(const k in dayNext)delete dayNext[k];if(day==="newyear"){greetFrom=now+1;greetTo=now+26}}
+  if(ok&&!dayAwake&&day==="newyear"&&now>greetTo){greetFrom=now+1;greetTo=now+26} // on New Year's Day the greeting shows as Orion opens or wakes
+  dayAwake=ok;
+  const v=$("v-chat"),sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect();
+  const geo={W:v.clientWidth,H:v.clientHeight,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:(orbSm.r||sr.height*.22)*.92},light=!!THEMES[curTheme]?.light;
+  if(ok)for(const tc of DAY_TOUCHES[day]||[]){if(!dayNext[tc.kind]){dayNext[tc.kind]=ms+(DAY_ASKED?3000:20000+Math.random()*25000);continue}
+    if(ms<dayNext[tc.kind])continue;dayNext[tc.kind]=DAY_ASKED?ms+25000:nextAt(ms,tc.every);
+    const pan=Math.random()<.5?-.5:.5;if(tc.kind!=="meow"&&tc.kind!=="birdsong")dfx.add(tc.kind,now,geo,light);
+    if(tc.sound)daySound(tc.sound==="firework"&&light?"sparkles":tc.sound,d,day,pan)}
+  /* New Year's Eve: the last ten seconds count down in the ring, then a chime, fireworks for a minute and the greeting */
+  const left=ok&&day==="nye"&&countdown(d)?60-d.getSeconds()-d.getMilliseconds()/1000:0;
+  document.body.classList.toggle("countdown",left>0);
+  if(left>0&&Math.ceil(left)!==lastCount){lastCount=Math.ceil(left);daySound("tick",d,day)}if(!left){if(lastCount)clock();lastCount=0} // the clock reads the new year at once, not up to 5 s later
+  const am=afterMidnight(d);
+  if(am>=0&&am<60&&midnightAt<0&&ok){midnightAt=now-am;daySound("midnight",d,day);greetFrom=now+1.2;greetTo=now+120;nextBoom=now}
+  if(am<0||am>3600)midnightAt=-1;
+  if(ok&&midnightAt>=0&&now-midnightAt<60&&now>=nextBoom){nextBoom=now+1+Math.random()*1.4;dfx.add("firework",now,geo,light);daySound(light?"sparkles":"firework",d,day,Math.random()*1.4-.7)}
+  const greet=ok&&now<greetTo?Math.min(1,Math.max(0,(now-greetFrom)/1.2),Math.max(0,(greetTo-now)/1.5)):0;
+  document.body.classList.toggle("greeting",greet>0); // the suggestions step back while it shows
+  if(!ok&&dfx.busy)dfx.clear();
+  dfx.draw(now,geo,{countdown:left,greeting:greet,year:d.getFullYear()})}
 /* Performance (ui/speed.js): how smoothly the assistant page draws here. Lighter draws fewer sparkles and
  * less mist (the backdrop already adjusts its own detail); Automatic switches to it if frames stay slow. */
 const speed=createSpeedMeter({slowMs:config.ui.slowFrameMs,slowForS:config.ui.slowForSeconds});
@@ -833,6 +866,7 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
   if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
+  if(V==="assistant"||dfx.busy)dayFrame(now/1000);
   if(V==="assistant"){drawBg(now/1000,dt);{if(!STG.W)stageSize();const SW=STG.W,SH=STG.H,L=LAYOUTS[LAY],tR=Math.min(SW*L.r[0],SH*L.r[1],Math.min(SH*L.y,SH*(1-L.y),SW/2)/O_OUTER)*P.size,tY=SH*L.y;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const ro=ringBox(SW,SH,orbSm.r,orbSm.y,tR,tY),cf=.5;if(PT.orb)orb(ro,orbSm.r,t,false,cf);else big.ctx.clearRect(0,0,big.W,big.H);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(ro,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(ro,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}

@@ -171,6 +171,18 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   the O and a soft distant flicker for thunder, only while the briefing is open and the real forecast says so;
   never anything sitting on the ring (the user turned that down), never a hard flash. Previews: ?moment=geminids|
   christmas-eve|christmas and ?weather=rain|thunder|snow.
+  Special days (agreed from mock-ups; ui/special-days.js when, ui/date-fx.js drawn on #fx just above the backdrop and
+  below Orion, audio/date-sounds.js heard): Valentine's (14 Feb from 7am: a few soft hearts rise, every ~4 min), Easter
+  Sunday (petals drift, ~4 min; birdsong, ~7 min), Halloween (31 Oct 4pm to 1am: bats and a warm glow, ~4 min; a cat's
+  meow, ~12 min; its sounds are to be improved later, the user's note), Bonfire Night (5 Nov 5pm to 11:30pm: a distant
+  firework about every 10 min), New Year's Eve (from 6pm: a firework every ~12 min; the last ten seconds count down in the
+  ring, the clock stepping aside, with a soft tick each; at midnight a soft chime, a minute of fireworks and "Happy New
+  Year" with the year from the clock under the ring) and New Year's Day ("Happy New Year" and the year as Orion opens or
+  wakes; the suggestions step back while it shows). Light themes get golden sparkles instead of fireworks. Each touch is
+  spaced unevenly (60 to 140% of its interval), only while Orion is awake on the assistant page with no cards out; the
+  sounds only while it is resting, never from 11pm to 7am except on New Year's Eve, at the Sounds volume. Little touches
+  off (or reduce motion) turns them all off. Previews: ?day=valentine|easter|halloween|bonfire|nye|newyear (a touch every
+  25 s) and ?day=nye-midnight (the countdown about 8 s after opening).
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps; "go to sleep", "goodnight" and the like, typed or spoken, skip the brain and sleep at once on every brain, since a model may only say goodnight), set_theme, change_setting
   (only the look-and-feel list in CONTROLS, the layout included) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.
@@ -227,8 +239,8 @@ index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
 src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
-     audio/{sounds,launch,boot-music}.js  voice/{listen,speak}.js
-     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, settings-voice, backdrop/, views, panels)
+     audio/{sounds,launch,boot-music,date-sounds}.js  voice/{listen,speak}.js
+     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, settings-voice, special-days, date-fx, backdrop/, views, panels)
 ```
 
 ## Config and secrets

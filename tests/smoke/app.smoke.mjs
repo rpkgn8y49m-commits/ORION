@@ -381,6 +381,17 @@ try {
   await d.selectOption("#lwhen", "always");
   check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).launch.when === "always", DEFAULTS.storage.settingsKey), "when to play the launch sound is saved");
 
+  // special days: ?day= previews one; its touches are drawn just above the backdrop, the countdown in the ring
+  for (const day of ["valentine", "easter", "halloween", "bonfire", "newyear"]) {
+    await d.goto(srv.url + "?q=1&day=" + day + "#assistant"); await d.waitForTimeout(day === "newyear" ? 2500 : 4200);
+    check(await d.evaluate(() => { const c = document.getElementById("fx"); return c.width > 0 && c.height > 0; }), `${day}: its touches are drawn`);
+  }
+  check(await d.evaluate(() => document.body.classList.contains("greeting")), "New Year's Day: Happy New Year shows as Orion opens");
+  await shot(d, "special-newyear");
+  await d.goto(srv.url + "?q=1&day=nye-midnight#assistant"); await d.waitForTimeout(13000);
+  check(await d.evaluate(() => document.body.classList.contains("countdown")), "New Year's Eve: the countdown in the ring");
+  await shot(d, "special-countdown");
+
   // Settings by voice (typed here, as voice typing would send it): open, go to a group, change options, done
   {
     await open(d, "assistant", { speak: false });

@@ -245,6 +245,10 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 .thumb canvas{position:absolute;inset:0;width:100%;height:100%}
 .thumb svg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);height:20px;width:auto;aspect-ratio:4.2;filter:drop-shadow(0 0 5px rgba(var(--mt),.5))}
 #bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;transition:opacity .6s}
+/* the special days' touches (ui/date-fx.js), above the backdrop and below Orion; the clock steps aside for the countdown */
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+body.countdown .face{opacity:0!important;transition:opacity .3s}
+body.greeting #sugg,body.greeting .note{opacity:0!important;pointer-events:none;transition:opacity .6s}
 .shade{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,transparent 0,transparent 50%,rgba(6,7,10,.5) 66%,rgba(6,7,10,.84) 100%)}
 .stage,.convo,.dock{position:relative;z-index:1}
 .panels{position:relative;z-index:1}
