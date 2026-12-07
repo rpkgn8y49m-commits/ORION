@@ -126,4 +126,16 @@ export const setVoice = {
   },
 };
 
-export const CONTROL_TOOLS = [goToSleep, setTheme, changeSetting, setVoice];
+/* Settings by voice for the model, when the words were too loose for the screen to follow by itself
+ * ("can you make the background a bit less strong"): the request in plain words, done by ui/settings-voice.js. */
+export const useSettings = {
+  name: "use_settings",
+  description: "Open or close Orion's Settings, go to a section (General, Voice, Look, Sounds, Privacy) or change any option shown there, by its name. command: the request in plain words, like 'open sound settings', 'turn on start-up music', 'set the tone to bright', 'volume up', 'set backdrop strength to 40%', 'pick Nebular', 'test the voice' or 'done' (closes Settings). Then say the result's said, in a few words. Privacy, connections, history, the brain and voice typing only open for a tap. If it isn't understood, the result lists the option names: try again with one of them, or ask the user.",
+  input: { type: "object", properties: { command: { type: "string" } }, required: ["command"], additionalProperties: false },
+  run: async ({ command }, ctx) => {
+    if (!ctx.ui?.settingsCommand) return { done: false, reason: "not-available" };
+    return ctx.ui.settingsCommand(command);
+  },
+};
+
+export const CONTROL_TOOLS = [goToSleep, setTheme, changeSetting, setVoice, useSettings];

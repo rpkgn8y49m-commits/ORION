@@ -174,6 +174,14 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps; "go to sleep", "goodnight" and the like, typed or spoken, skip the brain and sleep at once on every brain, since a model may only say goodnight), set_theme, change_setting
   (only the look-and-feel list in CONTROLS, the layout included) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.
+  Settings by voice (ui/settings-voice.js, on every brain without a model: core/assistant.js `instant`): "open settings",
+  "open sound settings", "go to Look", "turn on start-up music", "set the tone to bright", "volume up", "backdrop strength
+  to 40%", "pick Nebular", "test the voice", and "done" or "that's all" to close. Any option in Settings, read from the
+  page by its label (readOptions) and changed through the page's own control, as a tap would; with Settings open a name
+  alone works ("lighter", "tone precise"). Orion says what changed, so Keep listening carries on, and holding the space
+  bar talks in Settings too. Privacy (all of it), the brain and voice typing are never changed this way: Orion opens the
+  option and says it needs a tap; text boxes are typed. The voice changes only while Change by asking is on.
+  use_settings gives the model the same, for looser wording.
   Settings → Voice opens with Voice of Orion: your voice, then the computer's few best voices (curateVoices),
   the full list folded away, and which AI is answering.
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
@@ -213,7 +221,7 @@ src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
      audio/{sounds,launch,boot-music}.js  voice/{listen,speak}.js
-     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, backdrop/, views, panels)
+     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, settings-voice, backdrop/, views, panels)
 ```
 
 ## Config and secrets

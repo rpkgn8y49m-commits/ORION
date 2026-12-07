@@ -20,14 +20,14 @@ function fakeUI() {
   };
   return ui;
 }
-function setup({ overrides = {}, settings = {}, backends, online = true } = {}) {
+function setup({ overrides = {}, settings = {}, backends, online = true, instant = null } = {}) {
   const config = buildConfig({ "ai.previewPace": "0", "timeouts.afterSpeakingMs": "0", ...overrides });
   const machine = createStateMachine({ config, report: () => {} });
   const states = [];
   machine.on((c) => states.push(c.to));
   const ai = createAIClient({ config, backends: backends || { preview: createPreviewBackend() }, isOnline: () => online });
   const ui = fakeUI();
-  const a = createAssistant({ config, machine, ai, tools: createDefaultTools({ config }), ui, report: () => {},
+  const a = createAssistant({ config, machine, ai, tools: createDefaultTools({ config }), ui, instant, report: () => {},
     getSettings: () => ({ depth: "delve", tone: "calm", callme: "", brain: "hybrid", ...settings }) });
   return { a, ui, machine, states };
 }
@@ -154,4 +154,18 @@ test("the conversation history is what the model sees, tool results included", a
   assert.deepEqual(a.history[1].calls.map((c) => c.name), ["send_message"], "the tool call is kept with the turn that made it");
   assert.equal(a.history[2].id, a.history[1].calls[0].id);
   assert.deepEqual(a.history[2].content, { ok: true, data: { sent: false, preview: true } });
+});
+
+test("an instant command (Settings by voice) is said at once, without a model, on every brain", async () => {
+  for (const brain of ["local", "hybrid", "cloud"]) {
+    let asked = 0;
+    const backends = { preview: { async *ask() { asked++; yield { type: "text", text: "no" }; yield { type: "done" }; } } };
+    const { a, ui, states } = setup({ backends, settings: { brain }, instant: (t) => (/settings/.test(t) ? { said: "Here's Settings." } : null) });
+    await a.send("open settings");
+    assert.equal(asked, 0, brain);
+    assert.deepEqual(ui.log, [["user", "open settings"], ["speak", "Here's Settings."]]);
+    assert.deepEqual(states, ["speaking", "idle"]);
+    await a.send("what's the time");
+    assert.equal(asked, 1, "anything else still goes to the brain");
+  }
 });

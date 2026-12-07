@@ -1,7 +1,8 @@
 /* The Settings menu: five groups in a side menu (or ?menu=tabs / ?menu=tiles). On a phone the list of
  * groups comes first, then the chosen group with a way back.
  *
- * createSettingsMenu({ $, menu, onLook }) → { group, inside }: the group showing, and whether it is open. */
+ * createSettingsMenu({ $, menu, onLook }) → { group, inside, open(group) }: the group showing, whether it is open, and
+ * a way to open one (Settings by voice). */
 export function createSettingsMenu({$,menu,onLook}){
 const SGROUPS=[["general","General","Brain, answers and tone",'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'],
   ["voice","Voice","Your voice, listening and speaking",'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'],
@@ -21,5 +22,5 @@ $("sback").onclick=()=>{setGroup(sg,false);$("v-ctrl").scrollTop=0};
 const homeFirst=()=>MENU==="tiles"||(MENU==="side"&&narrowSet.matches);
 narrowSet.addEventListener("change",()=>setGroup(sg,!homeFirst()||sgInside));
 setGroup("general",!homeFirst());
-return {get group(){return sg},get inside(){return sgInside}};
+return {get group(){return sg},get inside(){return sgInside},open:k=>setGroup(k,true)};
 }

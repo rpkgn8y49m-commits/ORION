@@ -45,6 +45,7 @@ import { createPerfTest } from "./ui/perf-test.js";
 import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
+import { parseSettings, readOptions, groupName } from "./ui/settings-voice.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 import { createPacer } from "./ui/pacer.js";
@@ -468,7 +469,33 @@ paintNotes();
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
-const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P});
+/* Settings by voice (ui/settings-voice.js): "open settings", "go to Sounds", "turn on start-up music", "done".
+ * The page's own controls make each change (as a tap would), on every brain. */
+const svParse=t=>parseSettings(t,{options:readOptions($("v-ctrl")),open:V==="controls",group:smenu.group,now:o=>+o.el.value});
+let svTold=false;
+function svShow(o){if(V!=="controls")show("controls");smenu.open(o.group);const el=o.el.closest(".row")||o.el.closest(".grp")||o.el;
+  requestAnimationFrame(()=>el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}))}
+const fire=(el,...evs)=>evs.forEach(e=>el.dispatchEvent(new Event(e,{bubbles:true})));
+function settingsDo(a){const o=a.opt,open=V==="controls";
+  if(a.do==="open"){show("controls");smenu.open(a.group);$("v-ctrl").scrollTop=0;const first=!svTold;svTold=true;
+    return (a.group==="general"?"Here's Settings.":`Here's ${groupName(a.group)}.`)+(first?" Say what to change, or done to close.":"")}
+  if(a.do==="group"){smenu.open(a.group);$("v-ctrl").scrollTop=0;return groupName(a.group)+"."}
+  if(a.do==="close"){show("assistant");return "Done."}
+  if(a.do==="locked"){svShow(o);return o.kind==="text"?`${o.label} is typed in. It's on screen now.`:`${o.label} needs a tap, so a misheard word can't change it. It's on screen now.`}
+  if(open)svShow(o);
+  if(a.do==="switch"){const was=o.el.getAttribute("aria-checked")==="true",want=a.value==="toggle"?!was:a.value;
+    if(want===was)return `${o.label} is already ${was?"on":"off"}.`;o.el.click();return `${o.label}: ${want?"on":"off"}.`}
+  if(a.do==="pick"){const c=a.choice;
+    if((o.key==="vopts"||o.key==="voice")&&!P.voiceByAsk)return "Change by asking is off in Voice settings, so my voice changes only with a tap.";
+    if(o.key==="vopts"){chooseVoice(c.value);return `Now I'm speaking as ${c.label}.`}
+    if(o.el.tagName==="SELECT"){o.el.value=c.value;fire(o.el,"input","change")}else c.el.click();
+    return `${o.label}: ${c.label}.`}
+  if(a.do==="range"){o.el.value=a.to;fire(o.el,"input","change");const v=o.el.parentElement.querySelector(".val")?.textContent;return `${o.label}: ${v||"changed"}.`}
+  if(a.do==="press"){o.el.click();return ""}
+  return null}
+const settingsNow=t=>{const a=svParse(t);if(!a)return null;const said=settingsDo(a);return said==null?null:{said}};
+ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{done:false,reason:"not-understood",options:readOptions($("v-ctrl")).map(o=>o.label)}};
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:settingsNow});
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 let pending=[],reading=0;
 function renderTray(){const a=$("atts");a.hidden=!pending.length&&!reading;
@@ -490,7 +517,7 @@ addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;do
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
 /* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
    say goodnight without using its go_to_sleep tool) */
-const send=t=>{convo=false;if(!pending.length&&sleepIntent(t)){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+const send=t=>{convo=false;if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -535,6 +562,7 @@ $("mic").addEventListener("contextmenu",e=>e.preventDefault());
 $("mic").onclick=e=>{if(e.detail===0)micPress()}; // keyboard: Enter on the focused button
 const typingIn=t=>/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
 addEventListener("keydown",e=>{
+  if(V==="controls"&&e.key===" "&&$("start").hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!typingIn(e.target)&&!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)&&!e.target.closest("[role=button]")){e.preventDefault();if(!e.repeat)pressDown();return} // hold space to talk in Settings too
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
   if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}

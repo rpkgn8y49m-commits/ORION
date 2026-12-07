@@ -28,7 +28,9 @@ export const errorMessage = (reason) => ERROR_MESSAGES[reason] || ERROR_MESSAGES
 const ENDS_RUN = /^(timeout|default|.*-timeout)$/; // machine reasons that end the work in progress
 const sameSettings = (a, b) => a.depth === b.depth && a.tone === b.tone && String(a.name || "").trim() === String(b.name || "").trim();
 
-export function createAssistant({ config, machine, ai, tools, ui, getSettings, timers = globalThis, report = (m) => console.error(m), now = () => new Date() }) {
+/* instant(text) → { said } | null: something the screen does at once without a model (Settings by voice). Orion says
+ * `said` like any answer, so Keep listening carries on; it joins the history so the model knows it happened. */
+export function createAssistant({ config, machine, ai, tools, ui, getSettings, instant = null, timers = globalThis, report = (m) => console.error(m), now = () => new Date() }) {
   let run = null;        // { ctl } while an answer is in progress
   let approval = null;   // { resolve } while waiting for the user's OK
   let history = [];      // the conversation as the model sees it. Append-only: never edit earlier turns
@@ -70,6 +72,24 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, t
     run = me;
     ui.setBusy(true);
     const s = getSettings(), mine = { depth: s.depth, tone: s.tone, name: s.callme };
+    const quick = !files.length && instant ? instant(text) : null;
+    if (quick) {
+      ui.addUser(text, []);
+      try {
+        if (quick.said) {
+          history.push({ role: "user", content: text, note: timeNote(now()) }, { role: "assistant", content: quick.said });
+          machine.go("speaking");
+          await ui.speak(quick.said, { mode: s.depth, signal: me.ctl.signal });
+          if (me.ctl.signal.aborted) return;
+          ui.setBusy(false);
+          await new Promise((r) => timers.setTimeout(r, config.timeouts.afterSpeakingMs));
+        }
+        if (run === me && !me.ctl.signal.aborted) machine.go("idle");
+      } finally {
+        if (run === me) { run = null; ui.setBusy(false); }
+      }
+      return;
+    }
     if (files.length && s.brain === "local") { // on Local nothing leaves this machine
       ui.addUser(text, files.map(historyEntry)); ui.addOrion(ATTACH_MESSAGES.local);
       if (run === me) { run = null; ui.setBusy(false); }

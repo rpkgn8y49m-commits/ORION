@@ -381,6 +381,27 @@ try {
   await d.selectOption("#lwhen", "always");
   check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).launch.when === "always", DEFAULTS.storage.settingsKey), "when to play the launch sound is saved");
 
+  // Settings by voice (typed here, as voice typing would send it): open, go to a group, change options, done
+  {
+    await open(d, "assistant", { speak: false });
+    const say = async (t) => { await d.evaluate((t) => { document.getElementById("q").value = t; document.getElementById("form").requestSubmit(); }, t); await d.waitForTimeout(700); };
+    const saved = () => d.evaluate((k) => JSON.parse(localStorage.getItem(k)), DEFAULTS.storage.settingsKey);
+    await say("open settings");
+    check(await d.evaluate(() => location.hash === "#controls"), "\"open settings\" opens Settings");
+    await say("go to sounds");
+    check(await d.isVisible("#g-sounds"), "\"go to sounds\" opens that group");
+    await say("turn off start-up music");
+    check((await saved()).startMusic === false, "\"turn off start-up music\" changes it");
+    await say("set the tone to bright");
+    check((await saved()).tone === "bright" && await d.isVisible("#tone"), "\"set the tone to bright\" changes it and shows it");
+    await say("lighter");
+    check((await saved()).perf === "light", "with Settings open, a choice's name alone picks it");
+    await say("turn off keep conversation history");
+    check((await saved()).hist !== false && await d.isVisible("#g-privacy"), "privacy settings only open for a tap");
+    await say("done");
+    check(await d.evaluate(() => location.hash === "#assistant"), "\"done\" closes Settings");
+  }
+
   // briefing on phone
   await open(m, "assistant");
   await m.click("#brief");
