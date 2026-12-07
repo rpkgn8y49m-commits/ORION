@@ -216,6 +216,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   "not now" decline; anything else declines and goes on as a new request ("change it to 3pm"). Typed answers work
   the same way. Listening while the card waits never cancels it. Approved or Declined shows for config
   ui.approvalGoneMs (1.5 s), then the card goes (the user found it stayed too long).
+  Alarms: a bare time ("9:21", "7") is the next one, unless that is the evening one more than three hours away and the
+  hour is a waking hour (4 to 10): then the morning (core/reminders.js alarmWhen; before, "9:21" at 9pm went to the next
+  morning). Settings, Sounds, Alarms: five sounds (audio/alarm-sounds.js: Horizon default, Starlight, Orbit,
+  Daybreak, Comet) for alarms and timers (reminders keep the chime), and Alarm volume Soft / Everyday / Intense, on its
+  own so a quiet Volume setting never silences an alarm.
   Up-to-date news: the system prompt tells Claude to search the web for anything current (needs Web search on and the
   Hybrid or Cloud brain; the Anthropic organisation must also allow web search in the Claude Console).
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,

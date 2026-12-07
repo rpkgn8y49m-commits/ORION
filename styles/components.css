@@ -411,3 +411,4 @@ body.booting .note,body.booting #sugg{opacity:0!important;pointer-events:none}
 @keyframes wsd-in{0%{scale:5.5;opacity:.12;filter:brightness(0) blur(16px)}100%{scale:1;opacity:.72;filter:brightness(0) blur(1.5px);translate:7px 9px}}
 @keyframes wsd-out{from{scale:1;opacity:.72;filter:brightness(0) blur(1.5px);translate:7px 9px}to{scale:1;opacity:0;filter:brightness(0) blur(3px);translate:7px 9px}}
 @media(prefers-reduced-motion:reduce){.wsd{display:none}.bootst .skip{animation:none;opacity:.28}}
+.row .seg#alvol{margin:0;flex:none}.row .seg#alvol button{white-space:nowrap;padding-left:12px;padding-right:12px}

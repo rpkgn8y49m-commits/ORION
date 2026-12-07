@@ -77,3 +77,17 @@ export function createReminders({ storage, key, now = () => Date.now() }) {
     snooze(item, minutes = 10) { return this.add({ ...item, due: now() + minutes * MIN }); },
   };
 }
+
+/* An alarm at a bare time ("9:21", "7", "tomorrow 6:30"): the next one, unless that is the evening one more than
+ * three hours away and the hour is a waking hour (4 to 10): then the morning. So at 9pm "9:21" rings in 21 minutes
+ * (the user's alarm went to the next morning before), and at 2pm "wake me at 7" is still 7am. Anything with am, pm,
+ * a 24-hour time (13:00 and up) or in_minutes goes through resolveWhen unchanged. */
+export function alarmWhen({ at, in_minutes } = {}, now = new Date()) {
+  const s = String(at ?? "").trim();
+  const m = s.match(/^(tomorrow\s*(?:at\s*)?)?(\d{1,2})(?:[:.](\d{2}))?$/i);
+  const h = m ? +m[2] : NaN;
+  if (!m || h >= 12 || h === 0) return resolveWhen({ at, in_minutes }, now);
+  const next = resolveWhen({ at: s }, now), am = resolveWhen({ at: s + "am" }, now);
+  if (!m[1] && next != null && new Date(next).getHours() >= 12 && (next - +now <= 3 * 3600000 || h < 4 || h > 10)) return next;
+  return am;
+}

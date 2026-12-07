@@ -24,7 +24,8 @@ import { spoken } from "./voice/spoken.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
-import { createReminders, resolveWhen, whenText } from "./core/reminders.js";
+import { createReminders, resolveWhen, alarmWhen, whenText } from "./core/reminders.js";
+import { ALARM_SOUNDS, ALARM_VOLUMES, playAlarm, alarmSwell } from "./audio/alarm-sounds.js";
 import { createNotes } from "./core/notes.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
@@ -466,8 +467,8 @@ const ui={
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
   /* reminders, timers and alarms (core/reminders.js) */
-  addReminder({kind,text="",at,in_minutes,briefing}){if(kind==="alarm"&&/^(tomorrow\s*(at\s*)?)?\d{1,2}([:.]\d{2})?$/i.test(String(at||"").trim())&&parseInt(String(at).replace(/\D*(\d+).*/,"$1"))<12)at=String(at).trim()+"am"; // "wake me at 7" is the morning
-    const due=resolveWhen({at,in_minutes});if(!due)return {set:false,reason:"bad-time"};
+  addReminder({kind,text="",at,in_minutes,briefing}){
+    const due=kind==="alarm"?alarmWhen({at,in_minutes}):resolveWhen({at,in_minutes}); // alarmWhen: "9:21" at night is tonight, "wake me at 7" the morningif(!due)return {set:false,reason:"bad-time"};
     const it=REM.add({kind,text,due,briefing,...(kind==="timer"?{mins:+in_minutes}:{})});paintReminders();return {set:true,kind,text,when:whenText(due),time:new Date(due).toTimeString().slice(0,5),...(briefing?{briefing:true}:{})}},
   listReminders(){return {items:REM.list().map(i=>({kind:i.kind,text:i.text,when:whenText(i.due)}))}},
   findReminder(w){const i=REM.find(w);return i?{id:i.id,label:remLabel(i)}:null},
@@ -496,7 +497,11 @@ function ringOut(it){if(ringing){setTimeout(()=>ringOut(it),4000);return}ringing
   $("ringt").textContent=it.kind==="timer"?(it.text?`${cap1(it.text)}: time's up`:"Time's up"):it.kind==="alarm"?`${greet()}. It's ${new Date().toTimeString().slice(0,5)}`:cap1(it.text);
   $("ringsnooze").hidden=it.kind==="timer";$("ring").hidden=false;document.body.classList.add("ringing");ac();
   const late=Date.now()-it.due>5*60000,said=it.kind==="timer"?`Your ${it.text?it.text+" ":""}timer is done.`:it.kind==="alarm"?`${greet()}. It's ${new Date().toTimeString().slice(0,5)}. Time to get up.`:`${late?"Earlier, you asked me to remind you":"Reminder"}: ${it.text}.`;
-  let n=0;ringEnd=Date.now()+(it.kind==="alarm"?10:2)*60000;const chime=()=>{if(ringing!==it)return;sfx("confirm");if(++n===2)core.say(said);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
+  /* alarms and timers ring with the alarm sound you chose (Settings → Sounds → Alarms), gently at first; reminders with the soft chime.
+     Orion says it after the second ring, then the alarm keeps ringing (an alarm up to 10 minutes, a timer four times) */
+  let n=0;ringEnd=Date.now()+(it.kind==="alarm"?10:2)*60000;const tone=it.kind!=="reminder"&&ALARM_SOUNDS[P.alarmSound]?P.alarmSound:null;
+  const chime=()=>{if(ringing!==it)return;const a=ac(),gap=tone&&a?playAlarm(a,sounds.out,tone,{volume:alarmSwell(n,P.alarmVol)}):0;if(!gap)sfx("confirm");
+    if(++n===2)core.say(said);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,gap?gap*1000+(n===2?2500:400):it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
 function stopRing(snooze){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");if(core.busy())core.stop();
   if(snooze){REM.snooze(it,10);paintReminders();notice("Snoozed for 10 minutes.")}else if(it.kind==="alarm"&&it.briefing){panels(true);setTimeout(()=>core.say("Here's your day."),400)}}
 $("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(true);
@@ -770,6 +775,7 @@ $("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.en
 $("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
 $("sdopts").innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<div class="op" data-sd="${k}" role="button" tabindex="0"><div>${s.n}</div><small>${s.d}</small>${k==="off"?"":`<button class="play" data-try="${k}" aria-label="Play ${s.n}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`}</div>`).join("");
+$("alopts").innerHTML=Object.entries(ALARM_SOUNDS).map(([k,s])=>`<div class="op" data-al="${k}" role="button" tabindex="0"><div>${s.name}</div><small>${s.desc}</small><button class="play" data-altry="${k}" aria-label="Play ${s.name}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button></div>`).join("");
 $("lsopts").innerHTML=Object.entries(LAUNCH_SOUNDS).map(([k,s])=>`<div class="op" data-ls="${k}" role="button" tabindex="0"><div>${s.name}</div><small>${s.desc}</small><button class="play" data-lstry="${k}" aria-label="Play ${s.name}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button></div>`).join("");
 $("lwhen").innerHTML=Object.entries(LAUNCH_WHEN).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
 $("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
@@ -791,7 +797,7 @@ function sync(){
   $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.dataset.theme=curTheme;document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
   document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
-  document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));$("lwhen").value=P.launch.when;
+  document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));document.querySelectorAll("[data-al]").forEach(b=>b.classList.toggle("on",b.dataset.al===P.alarmSound));document.querySelectorAll("[data-av]").forEach(b=>b.classList.toggle("on",b.dataset.av===P.alarmVol));$("alvdesc").textContent=(ALARM_VOLUMES[P.alarmVol]||ALARM_VOLUMES.everyday).desc;$("lwhen").value=P.launch.when;
   $("wave").style.display=P.wave==="off"?"none":"";
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
   renderVoices();
@@ -815,6 +821,9 @@ $("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
 document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
 document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
 document.querySelectorAll("[data-ls]").forEach(b=>{const pick=()=>{P.launch.sound=b.dataset.ls;sync();save()};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
+document.querySelectorAll("[data-al]").forEach(b=>{const pick=()=>{P.alarmSound=b.dataset.al;sync();save();const a=ac();if(a)playAlarm(a,sounds.out,P.alarmSound,{volume:alarmSwell(0,P.alarmVol)})};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
+document.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>{P.alarmVol=b.dataset.av;sync();save();const a=ac();if(a)playAlarm(a,sounds.out,P.alarmSound,{volume:ALARM_VOLUMES[P.alarmVol].to})}); // you hear how loud it gets
+document.querySelectorAll("[data-altry]").forEach(b=>b.onclick=()=>{const a=ac();if(a)playAlarm(a,sounds.out,b.dataset.altry,{volume:alarmSwell(0,P.alarmVol)})});
 document.querySelectorAll("[data-lstry]").forEach(b=>b.onclick=()=>{const k=b.dataset.lstry;mark.launch(LAUNCH_SOUNDS[k].timing);playLaunch({force:true,key:k})});
 $("lwhen").onchange=e=>{P.launch.when=e.target.value;save()};
 document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.dataset.try;ac();setTimeout(()=>{sfx("wake",k);setTimeout(()=>sfx("done",k),900)},60)});

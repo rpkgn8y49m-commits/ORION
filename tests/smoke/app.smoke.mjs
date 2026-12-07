@@ -381,12 +381,32 @@ try {
   check(!(await a.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "Yes, send it"))), "the yes is an answer, not a new message");
   await a.close();
 
+  // alarms: "9:21" said at 9:10pm rings tonight, with the chosen sound, and Stop clears it
+  const al = await page("desktop");
+  await al.context().clock.install({ time: new Date(2026, 11, 7, 21, 10, 0) });
+  await open(al, "assistant", { speak: false, brain: "local", alarmSound: "comet", alarmVol: "soft" });
+  await al.mouse.click(10, 300);
+  await al.keyboard.type("set an alarm for 9:21"); await al.keyboard.press("Enter");
+  await al.waitForTimeout(2500);
+  check((await al.textContent("#convo")).includes("Alarm set for 21:21") && !(await al.textContent("#convo")).includes("tomorrow"), "an alarm for 9:21, set at 9:10pm, is for tonight");
+  await al.context().clock.pauseAt(new Date(2026, 11, 7, 21, 20, 55)); await al.context().clock.resume();
+  await al.waitForTimeout(9000);
+  check(await al.isVisible("#ring") && /Alarm/.test(await al.textContent("#ring")), "the alarm rings at its time");
+  await al.click("#ringstop"); await al.waitForTimeout(400);
+  check(!(await al.isVisible("#ring")), "Stop silences it");
+  await al.close();
+
   // Settings: five groups; Look has a live preview and the choice of what shows inside the O
   await open(d, "controls");
   check((await d.$$("#snav button")).length === 5, "Settings has five groups");
   check(await d.isVisible("#brain") && !(await d.isVisible("#thopts")), "General is open first; the others wait");
   await group(d, "look");
   check(await d.isVisible("#lpbg") && await d.isVisible("#thopts"), "Look shows the live preview and the themes");
+  await group(d, "sounds");
+  check((await d.$$("#alopts [data-al]")).length === 5 && (await d.$$("#alvol [data-av]")).length === 3, "Sounds has five alarm sounds and three alarm volumes");
+  await d.click('#alvol [data-av="intense"]');
+  check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).alarmVol === "intense", DEFAULTS.storage.settingsKey), "the alarm volume is kept");
+  await group(d, "look");
   await d.click('#inside button[data-in="glow"]');
   check(await d.evaluate((k) => JSON.parse(localStorage.getItem(k)).inside === "glow", DEFAULTS.storage.settingsKey), "choosing what shows inside the O is saved");
   await shot(d, "settings-look");

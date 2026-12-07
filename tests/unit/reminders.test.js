@@ -77,3 +77,29 @@ test("setting is instant; cancelling asks first and says what it will cancel", a
   const none = await r.run("cancel_reminder", { which: "dentist" }, { ui: { findReminder: () => null }, requestApproval: async () => true });
   assert.equal(none.error, "not-found");
 });
+
+test("an alarm at a bare time: tonight if it's soon, the morning for waking hours", async () => {
+  const { alarmWhen } = await import("../../src/core/reminders.js");
+  const at = (h, m = 0) => new Date(2026, 11, 7, h, m);
+  const hm = (ms) => { const d = new Date(ms); return [d.getDate(), d.getHours(), d.getMinutes()]; };
+  assert.deepEqual(hm(alarmWhen({ at: "9:21" }, at(21, 0))), [7, 21, 21], "at 9pm, 9:21 is tonight (the user's alarm that never rang)");
+  assert.deepEqual(hm(alarmWhen({ at: "9:21" }, at(20, 50))), [7, 21, 21]);
+  assert.deepEqual(hm(alarmWhen({ at: "7" }, at(14, 0))), [8, 7, 0], "wake me at 7, asked in the afternoon: the morning");
+  assert.deepEqual(hm(alarmWhen({ at: "7" }, at(23, 0))), [8, 7, 0]);
+  assert.deepEqual(hm(alarmWhen({ at: "3" }, at(10, 0))), [7, 15, 0], "3 is not a waking hour: this afternoon");
+  assert.deepEqual(hm(alarmWhen({ at: "21:21" }, at(21, 0))), [7, 21, 21]);
+  assert.deepEqual(hm(alarmWhen({ at: "9:21pm" }, at(8, 0))), [7, 21, 21]);
+  assert.deepEqual(hm(alarmWhen({ at: "tomorrow 7" }, at(21, 0))), [8, 7, 0]);
+  assert.deepEqual(hm(alarmWhen({ at: "9:21" }, at(8, 0))), [7, 9, 21], "in the morning, 9:21 is soon");
+});
+
+test("alarm sounds: five to choose from, and three volumes", async () => {
+  const { ALARM_SOUNDS, ALARM_VOLUMES, alarmSwell, playAlarm } = await import("../../src/audio/alarm-sounds.js");
+  assert.deepEqual(Object.keys(ALARM_SOUNDS), ["horizon", "starlight", "orbit", "daybreak", "comet"]);
+  assert.deepEqual(Object.keys(ALARM_VOLUMES), ["soft", "everyday", "intense"]);
+  assert.ok(alarmSwell(0, "soft") < alarmSwell(0, "everyday") && alarmSwell(0, "everyday") < alarmSwell(0, "intense"));
+  assert.ok(alarmSwell(30, "everyday") > alarmSwell(0, "everyday"), "everyday grows louder");
+  assert.ok(alarmSwell(30, "soft") <= 0.35, "soft stays gentle");
+  assert.equal(alarmSwell(5, "nonsense"), alarmSwell(5, "everyday"));
+  assert.equal(playAlarm(null, null, "horizon"), 0, "no audio yet: nothing plays");
+});
