@@ -117,7 +117,7 @@ function renderState(){const s=S,k=stateColour(s);$("status").textContent=status
   document.body.classList.toggle("asleep",s==="sleeping");document.body.dataset.st=s;restWait(s);
   document.querySelectorAll("#dst button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
   const ch=$("chip");ch.textContent=lab(s);
-  $("sleep").classList.toggle("on",s==="sleeping");$("mic").disabled=s==="sleeping";
+  $("sleep").classList.toggle("on",s==="sleeping");
   const g=$("go"),stopping=busy||s==="speaking";g.classList.toggle("stop",stopping);g.innerHTML=stopping?'<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   g.setAttribute("aria-label",stopping?"Stop":"Send")}
 /* Ask for a state; the machine decides. Always redraws, so it also refreshes the current state. */
@@ -506,6 +506,7 @@ $("kbd").onclick=()=>setTyping(true);
 $("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!pending.length&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
 /* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
 function micPress(){
+  if(S==="sleeping")wakeUp(true);/* the mic wakes Orion and starts listening straight away */
   if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return "finish"}
   if(!REC){notice(LISTEN_MESSAGES.unsupported);return "no"}
   if(P.brain==="local"){notice(LISTEN_MESSAGES.local);return "no"}
