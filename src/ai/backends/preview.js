@@ -170,9 +170,20 @@ function sleep(ms, signal) {
 /* Voice control in the preview: "goodnight", "switch to Nebular", "speak faster", "hide the clock", "try a different voice".
  * → { name, input } for a tool in tools/control.js, or null. */
 const CONTROL_TOOLS = new Set(["go_to_sleep", "set_theme", "change_setting", "set_voice"]);
+/* "Go to sleep" in any short everyday form ("Hey Orion, go to sleep now", "can you go to sleep please",
+ * "goodnight Orion", "sleep mode"): at most 8 words, so a longer question that mentions sleep still goes to the brain. */
+export function sleepIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['’]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || t.split(" ").length > 8) return false;
+  /* a question about sleep, or sleep as the last step of something else ("set an alarm and go to sleep"): the brain's job */
+  if (/\b(how|why|what|when|where|who|did|does|should|help|baby|kids?|children|tips?|and|then|after|alarm|remind\w*|timer)\b/.test(t)) return false;
+  return /\b(go(ing)? (back )?to sleep|go to bed|good ?night|night night|nighty night|sleep (mode|now)|go asleep|time (to|for) (sleep|bed)|thats all for (now|tonight|today)|thats all|lights out)\b/.test(t)
+    || /^(orion )?sleep( orion)?$/.test(t);
+}
+
 export function controlIntent(text) {
   const t = String(text).toLowerCase().replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(orion |please |can you |could you )+/, "").replace(/ please$/, "");
-  if (/^(good ?night|go to sleep|sleep( now)?|that'?s all( for now)?|night night)( orion)?$/.test(t)) return { name: "go_to_sleep", input: {} };
+  if (sleepIntent(text)) return { name: "go_to_sleep", input: {} };
   if (/\b(back to|switch to|go to|use) (the )?(normal|minimal|simple|default) (view|layout|mode)\b|^(close|hide) the (conversation|pane)( pane)?$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "minimal" } };
   if (/\b(show|open|switch to|go to|use) (me )?(the )?conversation( pane| view)?\b|^(show|open) the pane$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "conversation pane" } };
   if (/^(switch|toggle|change) (the )?(view|layout)$/.test(t)) return { name: "change_setting", input: { setting: "layout", value: "toggle" } };

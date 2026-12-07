@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyControl, findTheme, pickVoice, CONTROL_TOOLS } from "../../src/tools/control.js";
-import { controlIntent, controlReply } from "../../src/ai/backends/preview.js";
+import { controlIntent, sleepIntent, controlReply } from "../../src/ai/backends/preview.js";
 import { curateVoices, shortName } from "../../src/voice/device-voice.js";
 import { THEMES } from "../../src/ui/backdrop/themes.js";
 import { DEFAULT_SETTINGS } from "../../src/settings.js";
@@ -87,4 +87,11 @@ test("preview understands the layout commands", () => {
   assert.deepEqual(controlIntent("Back to normal view"), { name: "change_setting", input: { setting: "layout", value: "minimal" } });
   assert.deepEqual(controlIntent("Orion, show the conversation"), { name: "change_setting", input: { setting: "layout", value: "conversation pane" } });
   assert.deepEqual(controlIntent("switch view"), { name: "change_setting", input: { setting: "layout", value: "toggle" } });
+});
+
+test("sleep: short everyday ways of saying it sleep at once; questions and longer requests go to the brain", () => {
+  for (const q of ["Orion go to sleep", "Hey Orion, go to sleep now.", "can you go to sleep please", "Goodnight Orion", "sleep mode",
+    "That’s all for now", "That's all for now", "Orion sleep", "Okay Orion go to sleep"]) assert.ok(sleepIntent(q), q);
+  for (const q of ["how do I get my baby to go to sleep", "what time should I go to bed", "set an alarm and go to sleep",
+    "remind me to go to bed at 11", "I couldn't sleep last night, any tips for a better night's sleep?"]) assert.ok(!sleepIntent(q), q);
 });
