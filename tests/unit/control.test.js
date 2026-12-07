@@ -15,8 +15,38 @@ test("speed and volume step up and down, and stop at their limits", () => {
   assert.deepEqual(applyControl({ ...P(), rate: 1 }, "speaking_speed", "slower").patch, { rate: 0.9 });
   const top = applyControl({ ...P(), rate: 1.4 }, "speaking_speed", "faster");
   assert.equal(top.changed, false); assert.match(top.said, /already/);
-  assert.deepEqual(applyControl({ ...P(), vol: 0.6 }, "volume", "up").patch, { vol: 0.75 });
+  assert.deepEqual(applyControl({ ...P(), vol: 0.6 }, "volume", "up").patch, { vol: 0.7 });
   assert.deepEqual(applyControl(P(), "volume", "0.3").patch, { vol: 0.3 });
+});
+
+test("volume: eleven levels, 0 to 10, by voice", async () => {
+  const { voiceGain } = await import("../../src/tools/control.js");
+  const v = (vol, value) => applyControl({ ...P(), vol }, "volume", value);
+  assert.deepEqual(v(0.6, "down").patch, { vol: 0.5 });
+  assert.deepEqual(v(0.6, "7").patch, { vol: 0.7 });
+  assert.equal(v(0.6, "7").said, "Volume 7.");
+  assert.deepEqual(v(0.6, "up 3").patch, { vol: 0.9 });
+  assert.deepEqual(v(0.6, "max").patch, { vol: 1 });
+  assert.deepEqual(v(0.6, "min").patch, { vol: 0.1 });
+  assert.match(v(1, "up").said, /as loud as I go/);
+  assert.equal(v(1, "up").changed, false);
+  assert.deepEqual(v(0.1, "mute").patch, { vol: 0 });
+  assert.deepEqual(v(0, "up").patch, { vol: 0.1 });
+  // every level sounds different, 6 is as before (full), and 10 is about twice as loud
+  const g = [...Array(11)].map((_, l) => voiceGain(l / 10));
+  for (let l = 1; l <= 10; l++) assert.ok(g[l] > g[l - 1], `level ${l} is louder than ${l - 1}`);
+  assert.equal(g[0], 0); assert.equal(g[6], 1); assert.ok(g[10] > 1.9 && g[10] < 2.1);
+});
+
+test("volume by voice in the preview: louder, quieter, a level, max", async () => {
+  const { controlIntent } = await import("../../src/ai/backends/preview.js");
+  const val = (t) => controlIntent(t)?.input?.value;
+  assert.equal(val("Orion louder"), "up");
+  assert.equal(val("volume down"), "down");
+  assert.equal(val("set the volume to 8"), "8");
+  assert.equal(val("volume seven"), "7");
+  assert.equal(val("much louder"), "up 3");
+  assert.equal(val("max volume"), "max");
 });
 
 test("switches go on and off; the launch sound keeps its choice of sound", () => {
@@ -118,4 +148,14 @@ test("a spoken answer to Needs your OK", async () => {
   for (const t of ["Yes", "yes please", "Yeah, send it.", "go ahead", "OK Orion", "Sure, do it", "approve", "that's fine", "yep"]) assert.equal(approvalIntent(t), true, t);
   for (const t of ["No", "no thanks", "cancel", "Don't send it", "not now", "hold on", "nope"]) assert.equal(approvalIntent(t), false, t);
   for (const t of ["change it to 3pm", "what time is it", "", "yes but make it Friday instead of Thursday please"]) assert.equal(approvalIntent(t), null, t);
+});
+
+test("while an alarm rings: stop or snooze, by voice", async () => {
+  const { ringIntent } = await import("../../src/ai/backends/preview.js");
+  for (const t of ["Stop", "stop the alarm", "Turn it off", "OK Orion, I'm up", "I'm awake", "off", "dismiss", "Okay thanks"]) assert.deepEqual(ringIntent(t), { stop: true }, t);
+  assert.deepEqual(ringIntent("snooze"), { snooze: 10 });
+  assert.deepEqual(ringIntent("Snooze for 15 minutes"), { snooze: 15 });
+  assert.deepEqual(ringIntent("five more minutes"), { snooze: 5 });
+  assert.deepEqual(ringIntent("snooze it for 5"), { snooze: 5 });
+  for (const t of ["what's the weather", "", "tell me about the history of alarm clocks in Europe please"]) assert.equal(ringIntent(t), null, t);
 });

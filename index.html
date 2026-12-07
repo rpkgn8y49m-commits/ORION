@@ -57,6 +57,7 @@
       </div>
     </div>
     <section class="listwin" id="listwin" role="region" aria-live="polite" hidden></section>
+    <section class="calcwin" id="calcwin" role="region" aria-label="Calculator" hidden><div class="disp"><div class="sum" id="calcsum"></div><div class="res" id="calcres" aria-live="polite">0</div></div><div class="keys"><button class="fn" data-ck="ac" aria-label="All clear">AC</button><button class="fn" data-ck="neg" aria-label="Plus or minus">±</button><button class="fn" data-ck="%" aria-label="Percent">%</button><button class="op" data-ck="÷" aria-label="Divide">÷</button><button class="" data-ck="7">7</button><button class="" data-ck="8">8</button><button class="" data-ck="9">9</button><button class="op" data-ck="×" aria-label="Times">×</button><button class="" data-ck="4">4</button><button class="" data-ck="5">5</button><button class="" data-ck="6">6</button><button class="op" data-ck="−" aria-label="Minus">−</button><button class="" data-ck="1">1</button><button class="" data-ck="2">2</button><button class="" data-ck="3">3</button><button class="op" data-ck="+" aria-label="Plus">+</button><button class="zero" data-ck="0">0</button><button class="" data-ck="." aria-label="Point">.</button><button class="eq" data-ck="=" aria-label="Equals">=</button></div><small>Say a sum, “start again” or “close it”</small></section>
     <div class="panels mailp" id="mailp" aria-label="Messages"><div class="col"></div><div class="col"></div></div>
     <div class="convo" id="convo"></div>
     <button class="laymin" id="laymin" type="button" title="Back to the minimal view (or press \\, or say &ldquo;back to normal view&rdquo;)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg>Minimal view</button>
@@ -197,14 +198,15 @@
       </div></div>
       <div class="grp"><h2>Alarms</h2><div class="card">
         <div class="opts" id="alopts"></div>
-        <div class="row"><div class="tx"><div>Alarm volume</div><small id="alvdesc"></small></div><div class="seg" id="alvol" aria-label="Alarm volume"><button data-av="soft">Soft</button><button data-av="everyday">Everyday</button><button data-av="intense">Intense</button></div></div>
+        <div class="row"><div class="tx"><div>Alarm volume</div><small id="alvdesc"></small></div></div>
+        <div class="seg" id="alvol" aria-label="Alarm volume"><button data-av="soft">Soft</button><button data-av="everyday">Everyday</button><button data-av="intense">Intense</button></div>
         <div class="row"><div class="tx"><small>Alarms and timers ring with this sound. Reminders keep the gentle chime. Tap one to choose it and hear it</small></div></div>
       </div></div>
       <div class="grp"><h2>Sounds</h2><div class="card">
         <div class="opts" id="sdopts"></div>
         <div class="evs" id="evs"></div>
         <div class="row"><div class="tx"><div>Interface sounds</div><small>Quiet, physical sounds as Orion changes and a card comes forward</small></div><button class="sw" role="switch" data-p="uiSounds" aria-label="Interface sounds"></button></div>
-        <div class="row"><div class="tx"><div>Volume</div></div><input type="range" id="vol" min="0" max="1" step=".05" aria-label="Volume"><span class="val" id="volv"></span></div>
+        <div class="row"><div class="tx"><div>Volume</div><small>Orion's voice and sounds, 0 to 10. Or just say "louder", "quieter" or "volume 7"</small></div><input type="range" id="vol" min="0" max="1" step=".1" aria-label="Volume"><span class="val" id="volv"></span></div>
       </div></div>
       </div>
       <div class="spane" id="g-privacy" data-g="privacy" role="region" aria-label="Privacy">

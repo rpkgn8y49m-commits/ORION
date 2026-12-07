@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent, endIntent, approvalIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, endIntent, approvalIntent, ringIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -22,9 +22,10 @@ import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { spoken } from "./voice/spoken.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
-import { applyControl, findTheme, pickVoice } from "./tools/control.js";
+import { applyControl, findTheme, pickVoice, voiceGain } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
 import { createReminders, resolveWhen, alarmWhen, whenText } from "./core/reminders.js";
+import { createCalculator, calcIntent, spokenSum, format as calcFormat } from "./core/calculator.js";
 import { ALARM_SOUNDS, ALARM_VOLUMES, playAlarm, alarmSwell } from "./audio/alarm-sounds.js";
 import { createNotes } from "./core/notes.js";
 import { createDefaultTools } from "./tools/index.js";
@@ -94,7 +95,13 @@ const ac=()=>sounds.ac(),sfx=(e,k)=>sounds.sfx(e,k),uiSound=k=>sounds.uiSound(k)
 const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=>ac(),onVoices:()=>renderVoices()}),SY=dvoice.available?window.speechSynthesis:null;
 /* Your own voice (ElevenLabs, through the Orion server) when it is set up and the brain isn't Local;
  * otherwise, or if it fails part-way, the device voice says the rest. */
-const cloudVoice=createCloudVoice({config});
+/* Orion's voice follows the volume (0 to 10, tools/control.js voiceGain): up to 6 the audio's own volume, above that through a
+   gain on the shared audio (with a limiter), so 7 to 10 really are louder. Until the audio has started (a click), it tops out at 6. */
+let VG=null;
+function voiceRoute(a){const c=sounds.ctx;if(!c||c.state!=="running")return a;try{if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;VG.connect(lim).connect(c.destination)}
+  c.createMediaElementSource(a).connect(VG)}catch{/* left as it is: its own volume still works */}return a}
+const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(VG)VG.gain.value=Math.max(1,g);return Math.min(1,g)};
+const cloudVoice=createCloudVoice({config,makeAudio:()=>voiceRoute(new Audio())});
 /* "Save what Orion just said" (Settings, Voice): the last answer spoken wholly in your voice, downloaded as an MP3 on this computer */
 $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc").textContent="Nothing to save yet: ask Orion something with \u201cYour voice\u201d chosen, let it finish speaking, then press Save.";return}
   const u=URL.createObjectURL(b),a=document.createElement("a"),d=new Date(),pad=n=>String(n).padStart(2,"0");a.href=u;a.download=`Orion - last answer ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.mp3`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
@@ -103,7 +110,7 @@ const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local"
 function say(shown,onWord0,onEnd,force){if(!P.speak&&!force)return false;
   /* the voice says "9 degrees" where the caption shows 9°C (voice/spoken.js); the glow maps back */
   const sp=spoken(shown),text=sp.text,onWord=i=>onWord0(sp.back(i));
-  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:Math.min(1,.4+P.vol),onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
+  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:voiceLevel(),onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);if(!sayDevice(text.slice(from),i=>onWord(from+i),onEnd))onEnd()}});return true}
   return sayDevice(text,onWord,onEnd)}
 const sayDevice=(text,onWord,onEnd)=>dvoice.say(text,onWord,onEnd);
@@ -140,7 +147,11 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start();
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
   if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
+  if(from==="speaking"&&to==="idle"&&ringing)setTimeout(listenForRing,config.voice.keepListeningDelayMs);
   if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0)}); // still waiting for your OK
+/* While something rings, the mic opens now and then for "stop" or "snooze" (the ring holds its sound meanwhile) */
+function listenForRing(){if(!ringing||S!=="idle"||busy||P.brain==="local"||!REC||!P.voiceOK)return;
+  autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say stop, or snooze.";else autoHeard=false}
 /* In a spoken conversation, the mic opens for your answer when something needs your OK ("yes", "send it", "no") */
 function listenForOK(){if(!convo||S!=="confirm"||!core.awaiting||P.brain==="local"||!REC||!P.voiceOK||document.hidden)return;
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say yes to approve, or no.";else autoHeard=false}
@@ -344,10 +355,33 @@ const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tab
 /* a note asked for ("open my shopping list") opens in its own window beside Orion, not among the cards, and stays
    until "close it", Escape, or the briefing or email cards take the screen; it follows changes while open */
 let listOpen=null;
-function showList(names){listOpen=names;const all=names.map(nm=>NOTES.get(nm)).filter(Boolean);if(!all.length){closeList();return}
+function showList(names){if(calcOpen)closeCalc();listOpen=names;const all=names.map(nm=>NOTES.get(nm)).filter(Boolean);if(!all.length){closeList();return}
   $("listwin").innerHTML=all.map(n=>`<h3>${esc(n.name)}</h3><ul>${n.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`).join("")+`<small>Say \u201cclose it\u201d to put it away</small>`;
   $("listwin").setAttribute("aria-label",all.map(n=>n.name).join(", "));$("listwin").hidden=false;document.body.classList.add("listing")}
 function closeList(){listOpen=null;$("listwin").hidden=true;document.body.classList.remove("listing")}
+/* ---------- the calculator (core/calculator.js; Option B, approved): asked by voice, or tapped ---------- */
+const CALC=createCalculator();let calcOpen=false,calcEntry="";
+function paintCalc(){const last=CALC.tape.at(-1),r=$("calcres");$("calcsum").textContent=calcEntry||(last?last.shown:"");
+  const big=calcEntry?(calcEntry.match(/[\d.]+%?$/)||[""])[0]||(last?calcFormat(last.value):"0"):last?calcFormat(last.value):"0";r.textContent=big;r.classList.toggle("long",big.length>8&&big.length<=12);r.classList.toggle("longer",big.length>12)}
+function showCalc(){closeList();calcOpen=true;paintCalc();$("calcwin").hidden=false;document.body.classList.add("calcing")}
+function closeCalc(){calcOpen=false;calcEntry="";$("calcwin").hidden=true;document.body.classList.remove("calcing")}
+const CALC_WHY={"divide-by-zero":"I can't divide by zero.","negative-root":"There's no square root of a negative number here.","too-big":"That's too big for me to show.","not-a-sum":"I didn't catch the sum. Try something like 12 times 7."};
+/* a sum, a step from the last answer, start again or close: the calculator shows it, and this is what Orion says */
+function calcDo(action,sum=""){
+  if(action==="close"){closeCalc();return {done:true,said:"Calculator closed."}}
+  if(action==="open"){showCalc();return {done:true,said:"Here's the calculator. Tell me a sum."}}
+  if(action==="clear"){CALC.clear();calcEntry="";showCalc();return {done:true,said:"Starting again."}}
+  const r=CALC.run(sum);if(r.error){if(calcOpen)paintCalc();return {done:false,reason:r.error,said:CALC_WHY[r.error]||CALC_WHY["not-a-sum"]}}
+  calcEntry="";showCalc();return {done:true,result:r.result,shown:r.shown,said:cap1(`${spokenSum(r.shown)} is ${r.result}.`)}}
+const calcNow=t=>{const c=calcIntent(t,{open:calcOpen,value:CALC.value});if(!c)return null;const r=calcDo(c.do==="sum"?"calculate":c.do,t);return {said:r.said}};
+/* the keys: tap a sum and press =; an operator first carries on from the answer */
+document.querySelectorAll("#calcwin [data-ck]").forEach(b=>b.onclick=()=>{const k=b.dataset.ck;
+  if(k==="ac"){CALC.clear();calcEntry=""}
+  else if(k==="="){if(calcEntry){const r=CALC.run(calcEntry.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"));if(r.error){$("calcres").textContent="Error";calcEntry="";return}calcEntry=""}}
+  else if(k==="neg"){const m=calcEntry.match(/(-?)([\d.]+)$/);if(m)calcEntry=calcEntry.slice(0,m.index)+(m[1]?"":"-")+m[2];else if(!calcEntry&&CALC.value!=null)calcEntry="× -1"}
+  else if(/[+−×÷%]/.test(k)){if(k!=="%"&&!calcEntry&&CALC.value==null)return;calcEntry+=(k==="%"?"%":` ${k} `)}
+  else calcEntry+=k;
+  calcEntry=calcEntry.replace(/\s+/g," ").replace(/^ /,"");paintCalc()});
 const refreshList=()=>{if(listOpen)showList(listOpen)};
 function showSet(kind,items,sample=true){closeList();setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
@@ -500,10 +534,11 @@ function ringOut(it){if(ringing){setTimeout(()=>ringOut(it),4000);return}ringing
   /* alarms and timers ring with the alarm sound you chose (Settings → Sounds → Alarms), gently at first; reminders with the soft chime.
      Orion says it after the second ring, then the alarm keeps ringing (an alarm up to 10 minutes, a timer four times) */
   let n=0;ringEnd=Date.now()+(it.kind==="alarm"?10:2)*60000;const tone=it.kind!=="reminder"&&ALARM_SOUNDS[P.alarmSound]?P.alarmSound:null;
-  const chime=()=>{if(ringing!==it)return;const a=ac(),gap=tone&&a?playAlarm(a,sounds.out,tone,{volume:alarmSwell(n,P.alarmVol)}):0;if(!gap)sfx("confirm");
-    if(++n===2)core.say(said);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,gap?gap*1000+(n===2?2500:400):it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
-function stopRing(snooze){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");if(core.busy())core.stop();
-  if(snooze){REM.snooze(it,10);paintReminders();notice("Snoozed for 10 minutes.")}else if(it.kind==="alarm"&&it.briefing){panels(true);setTimeout(()=>core.say("Here's your day."),400)}}
+  const chime=()=>{if(ringing!==it)return;if(S==="listening"){ringT=setTimeout(chime,800);return} // quiet while it listens for "stop" or "snooze"
+    const a=ac(),gap=tone&&a?playAlarm(a,sounds.out,tone,{volume:alarmSwell(n,P.alarmVol)}):0;if(!gap)sfx("confirm");
+    if(++n===2)core.say(said);else if(n>2&&n%3===0)setTimeout(listenForRing,(gap||2)*1000);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,gap?gap*1000+(n===2?2500:400):it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
+function stopRing(snooze,mins=10){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");if(core.busy())core.stop();
+  if(snooze){REM.snooze(it,mins);paintReminders();notice(`Snoozed for ${mins} minute${mins===1?"":"s"}.`)}else if(it.kind==="alarm"&&it.briefing){panels(true);setTimeout(()=>core.say("Here's your day."),400)}}
 $("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(true);
 addEventListener("keydown",e=>{if(ringing&&e.key==="Escape")stopRing(false)});
 setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintReminders()}else if(REM.list().some(i=>i.kind==="timer"))paintReminders()},1000);
@@ -547,7 +582,8 @@ function settingsDo(a){const o=a.opt,open=V==="controls";
   return null}
 const settingsNow=t=>{const a=svParse(t);if(!a)return null;const said=settingsDo(a);return said==null?null:{said}};
 ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{done:false,reason:"not-understood",options:readOptions($("v-ctrl")).map(o=>o.label)}};
-const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:settingsNow});
+ui.calculator=(action,sum)=>calcDo(action,sum);
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||calcNow(t)}); // plain sums are answered at once, here
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 let pending=[],reading=0;
 function renderTray(){const a=$("atts");a.hidden=!pending.length&&!reading;
@@ -576,10 +612,12 @@ const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK
 const byeChime=()=>{sfx("done");setTimeout(()=>sfx("listen"),450)};
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 const send=(t,{voice=false}={})=>{convo=voice;
+  /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
+  if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
   /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */
   if(!pending.length&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
 if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");byeChime();return}
-  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen||calcOpen)&&closeIntent(t)&&!calcOpen){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -802,7 +840,7 @@ function sync(){
   $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
   renderVoices();
   $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
-  $("vol").value=P.vol;$("volv").textContent=Math.round(P.vol*100)+"%";
+  $("vol").value=P.vol;$("volv").textContent=String(Math.round(P.vol*10));
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
   applyWM();place();syncMode();clock();renderState()}
 document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
@@ -834,7 +872,7 @@ $("bday").onchange=e=>{P.birthday=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.t
 $("wake").oninput=e=>{P.wake=e.target.value;save();renderState()};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
-$("vol").oninput=e=>{P.vol=+e.target.value;sync();save()};
+$("vol").oninput=e=>{P.vol=Math.round(+e.target.value*10)/10;sync();save()};
 $("voice").onchange=e=>{P.voice=e.target.value;P.ownVoice=false;save();renderVoices()};
 /* Settings → Voice: your voice first, then the computer's few best voices (voice/device-voice.js). Tap one to choose it and hear it. */
 const hasOwn=()=>config.voice.backend==="cloud";

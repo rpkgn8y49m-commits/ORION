@@ -4,14 +4,14 @@
  * changed). Privacy and connections never change by a misheard word: disconnecting Outlook,
  * deleting history and switching to or from the Local brain stay in Settings.
  *
- * Pure helpers (tested): findTheme(themes, words), applyControl(P, setting, value), pickVoice(choices, P, want)
+ * Pure helpers (tested): findTheme(themes, words), applyControl(P, setting, value), pickVoice(choices, P, want), voiceGain(vol)
  * Tools: go_to_sleep, set_theme, change_setting, set_voice. The screen does the changing (ctx.ui).
  */
 
 /* What can change by voice. Switches take on/off; ranges take up/down (or faster/slower, louder/quieter) or a number. */
 export const CONTROLS = {
   speaking_speed: { range: "rate", min: 0.7, max: 1.4, step: 0.1, name: "speaking speed", up: "faster", down: "slower" },
-  volume: { range: "vol", min: 0, max: 1, step: 0.15, name: "volume", up: "louder", down: "quieter" },
+  volume: { levels: 10, name: "volume" }, // 0 to 10 (P.vol is a tenth of the level); voiceGain gives what you hear
   speak_replies: { sw: "speak", name: "speaking answers aloud" },
   keep_listening: { sw: "keepListening", name: "listening again after each answer" },
   interrupt_by_talking: { sw: "bargeIn", name: "interrupting by talking" },
@@ -27,11 +27,26 @@ const ON = /^(on|yes|true|show|enable|start)$/i, OFF = /^(off|no|false|hide|disa
 const UP = /^(up|more|higher|faster|louder|increase)$/i, DOWN = /^(down|less|lower|slower|quieter|softer|decrease)$/i;
 const round = (v) => Math.round(v * 100) / 100;
 
+/* How loud Orion's voice plays at a volume (P.vol, 0 to 1 in tenths): 6, the default, is as before (full), 10 is about
+ * twice as loud, 1 is a whisper. Above 1 needs the audio routed through a gain (app-legacy voiceRoute). */
+export const voiceGain = (vol) => { const l = Math.max(0, Math.min(10, Math.round(+vol * 10))); return l === 0 ? 0 : +Math.pow(l / 6, 1.35).toFixed(3); };
+
 /* → { patch, said } or { error } (unknown setting or value). patch holds only top-level settings keys. */
 export function applyControl(P, setting, value) {
   const c = CONTROLS[setting];
   if (!c) return { error: "unknown-setting" };
   const v = String(value ?? "").trim().replace(/[_-]+/g, " ");
+  if (c.levels) {
+    /* "up", "down", "up 3" (much louder), a level 0 to 10, a share 0 to 1, "max" or "min" */
+    const now = Math.round(+P.vol * 10), n = v.match(/^(up|down|louder|quieter|higher|lower|more|less|increase|decrease|softer)\s*(\d+)?$/i);
+    let next = n ? now + (UP.test(n[1]) ? 1 : -1) * Math.max(1, Math.min(10, +(n[2] || 1)))
+      : /^(max|maximum|full|loudest|highest|all the way up)$/i.test(v) ? 10 : /^(min|minimum|lowest|quietest)$/i.test(v) ? 1
+      : /^(mute|silent|silence|zero)$/i.test(v) ? 0 : Number.isFinite(+v) && v !== "" ? (+v <= 1 && /\./.test(v) ? Math.round(+v * 10) : Math.round(+v)) : NaN;
+    if (!Number.isFinite(next)) return { error: "bad-value" };
+    next = Math.max(0, Math.min(10, next));
+    if (next === now) return { patch: {}, said: next === 10 ? "That's as loud as I go: volume 10." : next === 0 ? "I'm already muted." : `The volume is already ${next}.`, changed: false };
+    return { patch: { vol: next / 10 }, said: next === 0 ? "Muted. Say volume up when you want me back." : `Volume ${next}.`, changed: true };
+  }
   if (c.range) {
     const now = +P[c.range];
     let next = UP.test(v) ? now + c.step : DOWN.test(v) ? now - c.step : Number.isFinite(+v) && v !== "" ? +v : NaN;
@@ -108,7 +123,7 @@ export const setTheme = {
 
 export const changeSetting = {
   name: "change_setting",
-  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for layout, conversation_pane, minimal or toggle ('show the conversation', 'back to normal view'); for speaking_speed and volume, up or down (faster/slower, louder/quieter) or a number (speed 0.7-1.4, volume 0-1). Privacy, connections and the brain can't be changed this way: tell the user they're in Settings.`,
+  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for layout, conversation_pane, minimal or toggle ('show the conversation', 'back to normal view'); for speaking_speed, up or down (faster/slower) or a number 0.7-1.4; for volume, a level 0 to 10 (6 is normal), up or down one level, up 3 or down 3 for much louder or quieter, max or min. Privacy, connections and the brain can't be changed this way: tell the user they're in Settings.`,
   input: { type: "object", properties: { setting: { type: "string" }, value: { type: "string" } }, required: ["setting", "value"], additionalProperties: false },
   run: async ({ setting, value }, ctx) => {
     if (!ctx.ui?.changeSetting) return { changed: false, reason: "not-available" };

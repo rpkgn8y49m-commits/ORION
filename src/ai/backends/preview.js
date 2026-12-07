@@ -194,6 +194,19 @@ export function approvalIntent(text) {
 
 /* "That's all", "goodbye", "bye for now", "thanks, that's it": the end of a conversation. The mic closes and the
  * goodbye chime plays (no sleep: "that's all for tonight", "goodnight" and "go to sleep" are sleepIntent). Short phrases only. */
+/* While an alarm, timer or reminder rings: "stop", "turn it off", "I'm up" → { stop: true };
+ * "snooze", "snooze for 15 minutes", "five more minutes" → { snooze: minutes } (10 unless said); anything else → null. */
+const RING_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30 };
+export function ringIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^((hey |ok |okay |alright |all right )?orion )+/, "").replace(/( (please|thanks|thank you|orion|mate))+$/, "").trim();
+  if (!t || t.split(" ").length > 8) return null;
+  const mins = (s) => { const m = s.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\b/); return m ? (RING_NUM[m[1]] || +m[1]) : 0; };
+  if (/\bsnooze\b/.test(t) || /^(give me |just )?(\w+ )?(more )?minutes?( more)?$/.test(t) || /\b(\w+) more minutes?\b/.test(t)) { const n = mins(t); return { snooze: n > 0 && n <= 60 ? n : 10 }; }
+  if (/^(stop|stop it|stop that|stop the (alarm|timer|reminder)|stop ringing|turn (it|that|the alarm|the timer) off|turn off( the (alarm|timer))?|off|alarm off|dismiss|cancel( it| the alarm)?|quiet|shush|shut up|silence|enough|ok|okay|thanks|thank you|got it|im up|im awake|i am up|i am awake|im getting up|yes im up|done)$/.test(t)) return { stop: true };
+  return null;
+}
+
 export function endIntent(text) {
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((ok|okay|right|great|cool|lovely|perfect|brilliant|cheers|thanks|thank you|no|nope|orion)( |$))+/, "").replace(/( (thanks|thank you|cheers|orion|then|mate))+$/, "").trim();
@@ -219,6 +232,13 @@ export function controlIntent(text) {
   if (m && !/voice|speed|volume|clock|sound|listen/.test(m[1]) && findTheme(THEMES, m[1])) return { name: "set_theme", input: { theme: m[1] } };
   if (/\b(speak|talk)\b.*\b(faster|quicker|more quickly)\b|^faster$/.test(t)) return { name: "change_setting", input: { setting: "speaking_speed", value: "faster" } };
   if (/\b(speak|talk)\b.*\b(slower|more slowly)\b|^slow down$|^slower$/.test(t)) return { name: "change_setting", input: { setting: "speaking_speed", value: "slower" } };
+  { const lv = t.match(/\b(?:volume|level)(?: (?:to|at|on))? (\d{1,2}|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/) || t.match(/\b(?:set|turn|put) (?:the |your )?volume (?:to |at )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b/);
+    const W = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+    if (lv) return { name: "change_setting", input: { setting: "volume", value: String(W[lv[1]] ?? +lv[1]) } }; }
+  if (/\b(max(imum)? volume|volume (to )?(max|maximum|full)|full volume|as loud as (you can|possible)|loudest)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "max" } };
+  if (/\b(min(imum)? volume|volume (to )?(min|minimum)|quietest)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "min" } };
+  if (/\b(much|lot|way) louder\b|\bturn (it )?(right|way) up\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "up 3" } };
+  if (/\b(much|lot|way) quieter\b|\bturn (it )?(right|way) down\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "down 3" } };
   if (/\b(louder|volume up|turn (it )?up|speak up)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "up" } };
   if (/\b(quieter|volume down|turn (it )?down|softer)\b/.test(t)) return { name: "change_setting", input: { setting: "volume", value: "down" } };
   m = t.match(/\b(hide|show|turn off|turn on|switch off|switch on)\b (?:the )?(clock|launch sound|interface sounds|sounds)/) || t.match(/\b(?:turn|switch) (?:the )?(clock|launch sound|interface sounds|sounds) (on|off)\b/);

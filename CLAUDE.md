@@ -221,6 +221,18 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   morning). Settings, Sounds, Alarms: five sounds (audio/alarm-sounds.js: Horizon default, Starlight, Orbit,
   Daybreak, Comet) for alarms and timers (reminders keep the chime), and Alarm volume Soft / Everyday / Intense, on its
   own so a quiet Volume setting never silences an alarm.
+  Stop or snooze by voice: while something rings, the mic opens by itself after Orion says it and then every few rings
+  (the ring holds its sound while it listens). ringIntent (ai/backends/preview.js): "stop", "turn it off", "I'm up"
+  stop it; "snooze", "snooze for 15 minutes", "five more minutes" snooze it (10 minutes unless said). Typed works too.
+  Volume: 0 to 10 (P.vol in tenths; Settings, Sounds shows the level). By voice: "louder" / "quieter" one level,
+  "much louder" three, "volume 7", "max volume", "mute". Orion's own voice follows it (tools/control.js voiceGain):
+  6 sounds as before, 7 to 10 go louder through a gain and limiter on the shared audio (app-legacy voiceRoute); the
+  browser's voices top out at 6. The user found "louder" did nothing above 6 before. Alarms keep their own volume.
+  Calculator (Option B, approved; core/calculator.js, tools/calculator.js, #calcwin): a plain sum ("12 times 7", "15% of
+  80", "square root of 144") is answered at once in the app, no brain needed; while it's open, "add 10", "divide that
+  by 2", "half of that", "start again" and "close it" carry on. The keys can be tapped too. A small parser, never eval.
+  Claude has a calculator tool for sums inside longer questions. Timers, reminders, volume, dates and clock times are
+  never taken as sums.
   Up-to-date news: the system prompt tells Claude to search the web for anything current (needs Web search on and the
   Hybrid or Cloud brain; the Anthropic organisation must also allow web search in the Claude Console).
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,

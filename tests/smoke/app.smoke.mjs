@@ -392,9 +392,58 @@ try {
   await al.context().clock.pauseAt(new Date(2026, 11, 7, 21, 20, 55)); await al.context().clock.resume();
   await al.waitForTimeout(9000);
   check(await al.isVisible("#ring") && /Alarm/.test(await al.textContent("#ring")), "the alarm rings at its time");
-  await al.click("#ringstop"); await al.waitForTimeout(400);
-  check(!(await al.isVisible("#ring")), "Stop silences it");
+  await al.fill("#q", "snooze for 5 minutes").catch(async () => { await al.keyboard.type("snooze for 5 minutes"); });
+  await al.keyboard.press("Enter"); await al.waitForTimeout(600);
+  check(!(await al.isVisible("#ring")) && /Snoozed for 5 minutes/.test(await al.textContent("#hint")), "saying snooze for 5 minutes snoozes it");
+  check(await al.evaluate((k) => JSON.parse(localStorage.getItem(k + ".reminders")).length === 1, DEFAULTS.storage.settingsKey), "and it comes back later");
   await al.close();
+  // the calculator: a sum shows beside Orion, carries on, can be tapped, starts again and closes
+  const cc = await page("desktop");
+  await open(cc, "assistant", { speak: false });
+  await cc.mouse.click(10, 300);
+  const ask = async (t) => { await cc.keyboard.type(t); await cc.keyboard.press("Enter"); await cc.waitForTimeout(1200); };
+  await ask("what's 12 times 7");
+  check(await cc.isVisible("#calcwin") && (await cc.textContent("#calcres")) === "84", "\"what's 12 times 7\" shows 84 on the calculator");
+  await shot(cc, "calculator");
+  await ask("add 10");
+  check((await cc.textContent("#calcres")) === "94" && (await cc.textContent("#convo")).includes("84 plus 10 is 94"), "\"add 10\" carries on from the answer");
+  for (const k of ["×", "3", "="]) await cc.click(`#calcwin [data-ck="${k}"]`);
+  check((await cc.textContent("#calcres")) === "282", "the keys can be tapped");
+  await ask("start again");
+  check((await cc.textContent("#calcres")) === "0", "\"start again\" clears it");
+  await ask("close it");
+  check(!(await cc.isVisible("#calcwin")), "\"close it\" puts it away");
+  await ask("set a timer for 5 minutes");
+  check(!(await cc.isVisible("#calcwin")), "a timer is not a sum");
+  await cc.close();
+
+  // volume by voice: a level 0 to 10, and louder / quieter one step
+  const vv = await page("desktop");
+  await open(vv, "assistant", { speak: false });
+  await vv.mouse.click(10, 300);
+  const volNow = () => vv.evaluate((k) => JSON.parse(localStorage.getItem(k)).vol, DEFAULTS.storage.settingsKey);
+  await vv.keyboard.type("set the volume to 8"); await vv.keyboard.press("Enter"); await vv.waitForTimeout(2000);
+  check((await volNow()) === 0.8 && (await vv.textContent("#convo")).includes("Volume 8."), "\"set the volume to 8\" sets it to 8 of 10");
+  await vv.keyboard.type("quieter"); await vv.keyboard.press("Enter"); await vv.waitForTimeout(2000);
+  check((await volNow()) === 0.7, "\"quieter\" goes down one level");
+  await vv.close();
+  // ...and by voice: while it rings the mic opens by itself, and "stop" stops it
+  const av = await page("desktop");
+  await av.addInitScript(() => {
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { window.__heard = (window.__heard || 0) + 1; setTimeout(() => { this.onresult({ results: [Object.assign([{ transcript: "Stop" }], { isFinal: true })] }); this.onend(); }, 300); }
+      stop() {} abort() { this.onend(); } };
+  });
+  await av.context().clock.install({ time: new Date(2026, 11, 7, 7, 0, 0) });
+  await open(av, "assistant", { speak: false, voiceOK: true });
+  await av.mouse.click(10, 300);
+  await av.keyboard.type("wake me at 7:01"); await av.keyboard.press("Enter");
+  await av.waitForTimeout(2500);
+  await av.context().clock.pauseAt(new Date(2026, 11, 7, 7, 0, 58)); await av.context().clock.resume();
+  await av.waitForFunction(() => !document.getElementById("ring").hidden, null, { timeout: 15000 });
+  await av.waitForFunction(() => document.getElementById("ring").hidden, null, { timeout: 30000 }).catch(() => {});
+  check(await av.evaluate(() => document.getElementById("ring").hidden && window.__heard >= 1), "saying stop while the alarm rings stops it, without touching anything");
+  await av.close();
 
   // Settings: five groups; Look has a live preview and the choice of what shows inside the O
   await open(d, "controls");
