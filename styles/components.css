@@ -385,3 +385,25 @@ body.ringing .convo,body.ringing .sugg{opacity:0!important;transition:opacity .3
   @keyframes listIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}}}
 body.listing #sugg{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.listwin{animation:none}}
+
+/* the start-up (app-legacy startUp): while the music plays the ring pulses faintly, the dots light with its beats and
+   "Waking up" shows; then the normal launch. A faint "Tap to skip" comes in after a second */
+.bootst{position:absolute;left:50%;top:calc(var(--orb-y,50%) + var(--orb-r,140px) * 1.55);transform:translateX(-50%);z-index:4;pointer-events:none;
+  display:grid;justify-items:center;gap:12px;font-size:12px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--card-ink,#e8eeff);transition:opacity .5s ease}
+.bootst[hidden]{display:none}
+.bootst.out{opacity:0}
+.bootst .lb{opacity:.75;text-shadow:0 0 12px var(--glow)}
+.bootst .dots{display:flex;gap:14px}
+.bootst .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.16);transition:background .25s,box-shadow .25s}
+.bootst .dots i.on{background:#f3f6ff;box-shadow:0 0 10px #bcd0ff,0 0 22px var(--glow)}
+.bootst .skip{margin-top:10px;font-size:10px;letter-spacing:.2em;font-weight:500;opacity:0;animation:skipIn 1s ease 1s forwards}
+@keyframes skipIn{to{opacity:.28}}
+body.waking .face,body.waking #sugg,body.waking .wmb{opacity:0!important}
+body.booting .note,body.booting #sugg{opacity:0!important;pointer-events:none}
+/* the letters' shadows at launch (letterShadows): each starts large and blurred, as if the letter were above, on the
+   watcher's side of the screen, and shrinks and sharpens until it lands under its letter */
+.wsd{filter:none!important;pointer-events:none;overflow:visible}
+.wsd .wl{opacity:0;animation:wsd-in .95s cubic-bezier(.2,.7,.3,1) calc(var(--start) + var(--i) * var(--gap) - .95s) both,wsd-out .5s ease-out calc(var(--start) + var(--i) * var(--gap)) forwards}
+@keyframes wsd-in{0%{scale:5.5;opacity:.12;filter:brightness(0) blur(16px)}100%{scale:1;opacity:.72;filter:brightness(0) blur(1.5px);translate:7px 9px}}
+@keyframes wsd-out{from{scale:1;opacity:.72;filter:brightness(0) blur(1.5px);translate:7px 9px}to{scale:1;opacity:0;filter:brightness(0) blur(3px);translate:7px 9px}}
+@media(prefers-reduced-motion:reduce){.wsd{display:none}.bootst .skip{animation:none;opacity:.28}}

@@ -52,9 +52,17 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   daytime and an evening theme; choosing a theme by hand turns it off.
 - Launch: the wordmark's letters grow in turn while the launch sound (audio/launch.js: Choir,
   Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
-  The sound plays on the first launch of the day by default. Browsers hold sound back until a
-  click or key press, so when the launch will play a start screen ("Click anywhere to begin")
-  takes that click first; the desktop app will not need it.
+  Start-up (Settings → Sounds → Start-up screen, on by default; agreed from mock-ups): every start, first the
+  start-up music (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up
+  music turns it off) while a faint ring pulses with its beats, five dots light and "Waking up" shows (#bootst, with a
+  barely-there "Tap to skip"); when the music has finished (BOOT_MUSIC.length), the normal launch: the ring draws on
+  from above the first O and Orion sings its name at its usual speed, then "Ready" and the clock. A tap or any key skips
+  to the launch. At every launch each letter's shadow (letterShadows, .wsd) starts large and blurred, as if the letter
+  were above, on the watcher's side of the screen, and shrinks and sharpens until it lands under its letter.
+  Waking from sleep sings the name again at its usual speed (Sing when waking), but not when the mic woke it.
+  Without the start-up screen the sound plays on the first launch of the day by default (Play the launch sound).
+  Browsers hold sound back until a click or key press, so while sound is held back and will play, a start screen
+  ("Click anywhere to begin") takes that click first; on the hub, Edge may play sound at once and skips it.
 - No top bar. Top left: the logo (the ORION wordmark with Orion's ring, in the state colour, passing
   behind the word through the middle of the first O and the N, with a thin gap round the letters).
 - Lettering: Frontier Blade only (Tomorrow ExtraBold Italic, one slanted cut through each O, mask mB in
@@ -204,7 +212,7 @@ index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
 src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
-     audio/{sounds,launch}.js  voice/{listen,speak}.js
+     audio/{sounds,launch,boot-music}.js  voice/{listen,speak}.js
      ui/ (dom, orb, wordmark, caption, progress-ring, waveform, backdrop/, views, panels)
 ```
 

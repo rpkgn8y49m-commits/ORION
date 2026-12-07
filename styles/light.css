@@ -31,3 +31,5 @@ body.light:not(.cool).lay .face .off{opacity:.09}
 body.light .listwin{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.8);box-shadow:0 16px 50px rgba(60,50,30,.14)}
 body.light .listwin li{border-top-color:rgba(0,0,0,.08)}
 body.light .listwin li::before{box-shadow:none}
+body.light .bootst .dots i{background:rgba(0,0,0,.12)}
+body.light .bootst .dots i.on{background:var(--acc);box-shadow:0 0 10px rgba(255,255,255,.9)}

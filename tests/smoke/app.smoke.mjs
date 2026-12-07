@@ -43,7 +43,7 @@ async function page(size) {
   return p;
 }
 // the start screen (it appears when the launch sound will play) is checked on its own below
-const QUIET = { launch: { sound: "horizon", when: "never", last: "" } };
+const QUIET = { launch: { sound: "horizon", when: "never", last: "" }, startScreen: false };
 /* Settings is in five groups: open one before using what is in it. */
 const group = async (p, k) => { await p.click(`#snav button[data-sg="${k}"]`); await p.waitForTimeout(300); };
 const open = async (p, view, settings, { start = false } = {}) => {
@@ -184,6 +184,16 @@ try {
   await d.mouse.click(400, 400);
   await d.waitForTimeout(900);
   check(!(await d.isVisible("#start")), "one click removes the start screen");
+  check(await d.evaluate(() => document.body.classList.contains("waking") && !document.getElementById("bootst").hidden), "then the start-up: the ring wakes with the music, \"Waking up\"");
+  await shot(d, "startup-waking");
+  await d.mouse.click(400, 400);
+  await d.waitForTimeout(300);
+  check(await d.evaluate(() => !document.body.classList.contains("waking") && document.getElementById("wmb").classList.contains("launch") && !!document.getElementById("wmbS")), "a tap skips to the launch: the letters land with their shadows");
+  // without the start-up screen, the launch sound plays on the first launch of the day only
+  await open(d, "assistant", { startScreen: false }, { start: true });
+  check(await d.isVisible("#start"), "without the start-up screen, the start screen still shows when the launch will play");
+  await d.mouse.click(400, 400);
+  await d.waitForTimeout(900);
   check(await d.evaluate(() => document.getElementById("wmb").classList.contains("launch")), "the letters launch after the click");
   await d.reload(); await d.waitForTimeout(SETTLE);
   check(!(await d.isVisible("#start")), "no start screen again the same day");
@@ -397,7 +407,7 @@ try {
       v.on("pageerror", (e) => errors.push(`[voice] ${e.message}`));
       v.on("console", (msg) => { if (msg.type() === "error" && !/401/.test(msg.text())) errors.push(`[voice] console: ${msg.text()}`); });
       await v.goto(vs.url + "?q=1#controls");
-      await v.evaluate((k) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ launch: { sound: "horizon", when: "never", last: "" } })); }, DEFAULTS.storage.settingsKey);
+      await v.evaluate((k) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ launch: { sound: "horizon", when: "never", last: "" }, startScreen: false })); }, DEFAULTS.storage.settingsKey);
       await v.reload(); await v.waitForTimeout(1500);
       await v.click('#snav button[data-sg="voice"]');
       check(await v.isVisible('#vopts [data-vo="own"]'), "Settings → Voice offers Your voice when it is set up");

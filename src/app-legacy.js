@@ -31,6 +31,7 @@ import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
 import { METALS, metal, applyMetal } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
+import { BOOT_MUSIC, scheduleBootMusic } from "./audio/boot-music.js";
 import { createSounds, SOUNDS } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
 import { $, esc } from "./ui/dom.js";
@@ -560,12 +561,41 @@ function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage")
 let bootStart=null;
 /* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
-function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());
+function runBoot(quiet,{launch=false,force=false}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());if(launch)letterShadows(launchTiming());
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000);
   statusOverride=quiet?null:greet();setState("idle");if(launch)playLaunch({force});else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
 function goSleep(){stop();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
-function wakeUp(quiet){runBoot(quiet)}
+/* Waking from sleep: Orion sings its name at its usual speed (Settings → Sounds → Sing when waking), but not when the mic
+   woke it (quiet), since the mic would hear the song */
+function wakeUp(quiet){runBoot(quiet,!quiet&&P.wakeSing?{launch:true,force:P.launch.when!=="never"}:{})}
+/* The letters' shadows at launch: a copy of the name drawn as shadows (styles: .wsd), each letter's timed to land with it */
+function letterShadows({start,gap}){$("wmbS")?.remove();if(reduce.matches)return;const h=$("wmb"),c=h.cloneNode(true);
+  c.id="wmbS";c.classList.remove("launch","hov");c.classList.add("wsd");["role","aria-label"].forEach(a=>c.removeAttribute(a));c.setAttribute("aria-hidden","true");
+  c.querySelectorAll(".wsh,mask").forEach(e=>e.remove());c.querySelectorAll("[mask]").forEach(e=>e.removeAttribute("mask"));c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
+  c.style.setProperty("--start",start+"ms");c.style.setProperty("--gap",gap+"ms");h.parentNode.insertBefore(c,h);setTimeout(()=>c.remove(),start+gap*4+1600)}
+/* The start-up (Settings → Sounds → Start-up screen): while the start-up music plays, the ring pulses faintly with its
+   beats, the dots light and "Waking up" shows; when it has finished, the normal launch (the ring draws on from above the
+   first O, the letters land with their shadows and Orion sings its name), then "Ready". A tap or any key skips to the launch. */
+let starting=false;
+function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot(false,{launch:true});return}
+  starting=true;const M=BOOT_MUSIC,t0=performance.now(),st=$("bootst"),cv=$("cv"),dots=[...st.querySelectorAll(".dots i")];
+  st.querySelector(".lb").textContent="Waking up";st.classList.remove("out");st.hidden=false;document.body.classList.add("waking","booting");setState("idle");
+  const a=ac(),music=P.startMusic&&a&&a.state==="running"?scheduleBootMusic(sounds.ctx,sounds.out,{volume:P.vol}):null;
+  const beat=t=>M.beats.reduce((m,h)=>t>=h?Math.max(m,Math.exp(-(t-h)/.22)*(h>=M.dots[0]?1:.7)):m,0);
+  let done=false;
+  const tick=()=>{if(done)return;const t=(performance.now()-t0)/1000,hit=t>=M.hit?Math.exp(-(t-M.hit)/.5):0;
+    cv.style.opacity=Math.min(1,.16+.1*Math.min(1,t/1.2)+.32*beat(t)+.6*hit)*(t>M.length-.5?Math.max(0,(M.length-t)/.5):1);
+    cv.style.filter=`brightness(${(1+.8*beat(t)+1.2*hit).toFixed(3)})`;
+    const lit=M.dots.filter(h=>t>=h).length;dots.forEach((e,i)=>e.classList.toggle("on",i<lit&&!(t>M.hit+.05&&t<M.hit+.25)));
+    if(t>=M.length)finish(false);else requestAnimationFrame(tick)};
+  const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();finish(true)};
+  function finish(skipped){if(done)return;done=true;removeEventListener("pointerdown",skip,true);removeEventListener("keydown",skip,true);
+    if(skipped)music?.stop();dots.forEach(e=>e.classList.add("on"));cv.style.opacity="";cv.style.filter="";document.body.classList.remove("waking");
+    runBoot(false,{launch:true,force:P.launch.when!=="never"});
+    setTimeout(()=>{st.querySelector(".lb").textContent="Ready"},1600);setTimeout(()=>st.classList.add("out"),2600);
+    setTimeout(()=>{st.hidden=true;starting=false;document.body.classList.remove("booting")},3200)}
+  addEventListener("pointerdown",skip,true);addEventListener("keydown",skip,true);requestAnimationFrame(tick)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
 $("fs").onclick=()=>{const d=document;
   if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
@@ -738,7 +768,7 @@ $("dsl").innerHTML=DS.map(([k,l,a,b,s])=>`<label class="sl">${l}<input type="ran
 document.querySelectorAll("#dsl input").forEach(i=>i.oninput=()=>{bgDirty=true;P[i.dataset.k]=+i.value;i.nextElementSibling.textContent=i.value;save()});
 const dev=o=>$("dev").classList.toggle("open",o);
 $("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
-$("boot").onclick=()=>{dev(false);show("assistant");runBoot(false,{launch:true,force:true})};
+$("boot").onclick=()=>{dev(false);show("assistant");if(P.startScreen)startUp();else runBoot(false,{launch:true,force:true})};
 $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
@@ -779,13 +809,17 @@ render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(
 if(QS.has("perftest"))setTimeout(()=>createPerfTest({flags:PT,onStep:()=>{if(big.max!==PT.ringMax){big.max=PT.ringMax;big.fit()}}}).run(),3000);
 /* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
  * so the letters and the chord always arrive together. */
-if(shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()})){
+/* With the start-up screen the music and the song play every start (unless both are off), so the click is needed only
+   while the browser is holding sound back (on the hub, Edge may play it at once) */
+const soundAtStart=P.startScreen?(P.startMusic||P.launch.when!=="never"):shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()});
+const held=()=>{const a=ac();return !a||a.state!=="running"};
+if(soundAtStart&&(!P.startScreen||held())){
   const st=$("start");st.hidden=false;
   if(matchMedia("(pointer:coarse)").matches){st.querySelector(".stx").textContent="Tap anywhere to begin";st.querySelector(".ssub").hidden=true}
   const begin=e=>{if(e.type==="keydown"){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation()}
     removeEventListener("keydown",begin,true);st.removeEventListener("pointerdown",begin);
     st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs);
-    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>runBoot(false,{launch:true}))};
+    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>startUp())};
   st.addEventListener("pointerdown",begin);addEventListener("keydown",begin,true)}
-else runBoot(false,{launch:true});
+else startUp();
 }

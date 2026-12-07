@@ -43,6 +43,7 @@
       <svg class="wmb" id="wmb" viewBox="0 0 420 100" role="img" aria-label="Orion"></svg>
       <canvas class="wave" id="wave"></canvas>
       <div class="status" id="status" role="status" aria-live="polite"></div>
+      <div class="bootst" id="bootst" aria-live="polite" hidden><div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="lb">Waking up</div><small class="skip" aria-hidden="true">Tap to skip</small></div>
     </div>
     <div class="panels" id="panels">
       <div class="col">
@@ -188,7 +189,10 @@
       <div class="spane" id="g-sounds" data-g="sounds" role="region" aria-label="Sounds">
       <div class="grp"><h2>Launch</h2><div class="card">
         <div class="opts" id="lsopts"></div>
-        <div class="row"><div class="tx"><div>Play the launch sound</div><small>The letters animate every time; this sets when the chord plays</small></div><select class="txt" id="lwhen" aria-label="Play the launch sound"></select></div>
+        <div class="row"><div class="tx"><div>Start-up screen</div><small>Each time Orion starts, the ring wakes up with the start-up music, then Orion sings its name. A tap or any key skips it</small></div><button class="sw" role="switch" data-p="startScreen" aria-label="Start-up screen"></button></div>
+        <div class="row"><div class="tx"><div>Start-up music</div><small>The music while the ring wakes up</small></div><button class="sw" role="switch" data-p="startMusic" aria-label="Start-up music"></button></div>
+        <div class="row"><div class="tx"><div>Sing when waking</div><small>Orion sings its name as it wakes from sleep (not when the mic wakes it)</small></div><button class="sw" role="switch" data-p="wakeSing" aria-label="Sing when waking"></button></div>
+        <div class="row"><div class="tx"><div>Play the launch sound</div><small>Without the start-up screen: when Orion sings its name as it opens. "Never" keeps it quiet everywhere</small></div><select class="txt" id="lwhen" aria-label="Play the launch sound"></select></div>
       </div></div>
       <div class="grp"><h2>Sounds</h2><div class="card">
         <div class="opts" id="sdopts"></div>
