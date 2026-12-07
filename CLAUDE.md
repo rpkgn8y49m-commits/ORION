@@ -163,7 +163,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   the O and a soft distant flicker for thunder, only while the briefing is open and the real forecast says so;
   never anything sitting on the ring (the user turned that down), never a hard flash. Previews: ?moment=geminids|
   christmas-eve|christmas and ?weather=rain|thunder|snow.
-- Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps), set_theme, change_setting
+- Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps; "go to sleep", "goodnight" and the like, typed or spoken, skip the brain and sleep at once on every brain, since a model may only say goodnight), set_theme, change_setting
   (only the look-and-feel list in CONTROLS, the layout included) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.
   Settings → Voice opens with Voice of Orion: your voice, then the computer's few best voices (curateVoices),

@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend } from "./ai/backends/preview.js";
+import { createPreviewBackend, controlIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -400,7 +400,7 @@ const ui={
   mailbox:(kind,action,q)=>mailbox(kind,action,q),
   prepareSend:i=>prepareSend(i),
   sendMail:i=>sendMail(i),
-  setBusy(b){busy=b;renderState()},
+  setBusy(b){busy=b;renderState();if(!b&&sleepAfter&&M.state==="idle"){sleepAfter=false;setTimeout(()=>{if(M.state==="idle")goSleep()},600)}},/* the answer can end (idle) before busy clears */
   wake(){wakeUp(true)},
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
@@ -475,7 +475,9 @@ addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
 addEventListener("dragleave",e=>{if(!hasFiles(e))return;if(--dragN<=0){dragN=0;document.body.classList.remove("dropping")}});
 addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;document.body.classList.remove("dropping");if(V!=="assistant")show("assistant");addFiles(e.dataTransfer.files)});
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
-const send=t=>{convo=false;const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+/* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
+   say goodnight without using its go_to_sleep tool) */
+const send=t=>{convo=false;if(!pending.length&&controlIntent(t||"")?.name==="go_to_sleep"){core.stop();goSleep();return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
