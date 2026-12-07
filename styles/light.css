@@ -5,7 +5,7 @@ body.light .tb{background:rgba(255,255,255,.75)}
 body.light .tb:hover,body.light .tb.on,body.light .sugg button:hover{border-color:rgba(90,70,30,.35)}
 body.light .pn::before{background:radial-gradient(closest-side,rgba(255,253,247,.8),rgba(255,253,247,.4) 55%,transparent)}
 body.light .wxi{stroke:var(--acc)}
-body.light .pn .big,body.light .pn p,body.light .pn ul{color:var(--ink);text-shadow:0 1px 12px rgba(255,255,255,.8)}
+body.light .pn .big,body.light .pn p,body.light .pn ul{color:var(--card-ink,var(--ink));text-shadow:0 1px 12px var(--card-glow,rgba(255,255,255,.8))}
 body.light .pn h3,body.light .pn li b{color:var(--acc)}
 body.light .pn .subj{color:var(--ink);text-shadow:none}
 body.light .pn .smp{color:var(--acc)}

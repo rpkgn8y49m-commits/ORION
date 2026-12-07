@@ -36,6 +36,14 @@ body.asleep .wmb{opacity:.35}
 .pn{background:none;border:0;border-radius:0;padding:10px 18px 12px 18px;position:relative;isolation:isolate;animation:pnIn .55s cubic-bezier(.2,.8,.2,1) backwards}
 /* the writing on every card leans left like the ORION lettering (8.5deg, chosen by the user); pictures stay square. On the children, since card-orbit.js writes .pn transforms */
 .pn{--slant:-8.5deg}
+/* each theme tints the card writing (chosen by the user 7 Dec): white-ish blue on Nebular, white-ish green on Aurora, a light tint matching each dark theme, the theme's deep accent on the light ones */
+body[data-theme=nebular]{--card-ink:#dce8ff;--card-glow:rgba(110,150,255,.45)}
+body[data-theme=aurora]{--card-ink:#d9f8e8;--card-glow:rgba(60,220,150,.4)}
+body[data-theme=midnight]{--card-ink:#dbf1ee;--card-glow:rgba(80,190,180,.4)}
+body[data-theme=graphite]{--card-ink:#f2ead9;--card-glow:rgba(230,205,150,.35)}
+body[data-theme=ivory]{--card-ink:#4a3412;--card-glow:rgba(255,250,235,.9)}
+body[data-theme=clearsky]{--card-ink:#1f55ad;--card-glow:rgba(255,255,255,.85)}
+body[data-theme=paper]{--card-ink:#2b4d93;--card-glow:rgba(255,255,255,.85)}
 .pn>*:not(img):not(figure):not(canvas):not(video):not(ul):not(ol),.pn>ul>li,.pn>ol>li{transform:skewX(var(--slant));transform-origin:0 100%}
 /* each list line sits a little left of the one above, so the card follows the lean down its length (tan 8.5deg x the line height, about 4.5px; chosen from mock-ups) */
 .pn>ul>li:nth-child(2){transform:translateX(-4.5px) skewX(var(--slant))}.pn>ul>li:nth-child(3){transform:translateX(-9px) skewX(var(--slant))}.pn>ul>li:nth-child(4){transform:translateX(-13.5px) skewX(var(--slant))}.pn>ul>li:nth-child(5){transform:translateX(-18px) skewX(var(--slant))}.pn>ul>li:nth-child(6){transform:translateX(-22.5px) skewX(var(--slant))}.pn>ul>li:nth-child(7){transform:translateX(-27px) skewX(var(--slant))}.pn>ul>li:nth-child(8){transform:translateX(-31.5px) skewX(var(--slant))}
@@ -43,10 +51,10 @@ body.asleep .wmb{opacity:.35}
 .pn:nth-child(2){animation-delay:.12s}
 @keyframes pnIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .pn h3{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:rgb(var(--mt))}
-.pn .big{font-size:60px;line-height:1;font-weight:300;letter-spacing:-.04em;color:#fff;text-shadow:0 2px 20px rgba(0,0,0,.6)}
+.pn .big{font-size:60px;line-height:1;font-weight:300;letter-spacing:-.04em;color:var(--card-ink,#fff);text-shadow:0 2px 20px var(--card-glow,rgba(0,0,0,.6))}
 .pn .wx{display:flex;align-items:center;gap:10px}
 .wxi{width:44px;height:44px;flex:none;fill:none;stroke:rgb(var(--st));stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .6s}
-.pn p{margin:4px 0 0;font-size:16px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.pn p{margin:4px 0 0;font-size:16px;color:var(--card-ink,#fff);text-shadow:0 1px 12px var(--card-glow,rgba(0,0,0,.7))}
 /* email and message cards: who and when in the metal, the subject large, a line of gist; a dot marks the important ones */
 .pn h3 .at{font-style:normal;letter-spacing:.08em;margin-left:10px;opacity:.7;font-weight:500}
 .pn .subj{font-size:20px;line-height:1.25;font-weight:500;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.7)}
@@ -58,7 +66,7 @@ body.asleep .wmb{opacity:.35}
 .pn.imp h3 span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:rgb(var(--mt));box-shadow:0 0 8px rgb(var(--mt));margin:0 8px 2px 0;vertical-align:middle}
 .pn.sel h3{text-shadow:0 0 12px rgba(var(--mt),.8)}
 .pn.sel::after{content:"";position:absolute;left:18px;bottom:0;width:44px;height:2px;border-radius:1px;background:rgb(var(--mt));box-shadow:0 0 10px rgb(var(--mt))}
-.pn ul{margin:0;padding:0;list-style:none;font-size:17px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+.pn ul{margin:0;padding:0;list-style:none;font-size:17px;color:var(--card-ink,#fff);text-shadow:0 1px 12px var(--card-glow,rgba(0,0,0,.7))}
 .pn li{padding:5px 0;display:flex;gap:10px}
 .pn li b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;color:rgb(var(--mt))}
 .pn .tk li::before{content:"";width:12px;height:12px;margin-top:4px;flex:none;border:1.5px solid rgba(255,255,255,.7);border-radius:4px}

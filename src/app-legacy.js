@@ -661,7 +661,7 @@ function sync(){
   {const A=P.auto;$("autoon").setAttribute("aria-checked",!!A.on);document.querySelectorAll(".auto-row").forEach(r=>r.hidden=!A.on);
    $("autoday").value=A.day;$("autonight").value=A.night;$("autofrom").value=A.from;$("autoto").value=A.to;
    $("autodesc").textContent=A.on?`${THEMES[A.day].name} from ${A.from} to ${A.to}, ${THEMES[A.night].name} the rest of the time. Picking a theme above turns this off.`:"A bright theme for the working day and another for the evening"}$("letter").value=P.letter;$("bgs").value=P.bgs;$("bgsv").textContent=Math.round(P.bgs*100)+"%";
-  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
+  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.dataset.theme=curTheme;document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
   document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
   document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));$("lwhen").value=P.launch.when;
