@@ -387,6 +387,12 @@ try {
     check(await d.evaluate(() => { const c = document.getElementById("fx"); return c.width > 0 && c.height > 0; }), `${day}: its touches are drawn`);
   }
   check(await d.evaluate(() => document.body.classList.contains("greeting")), "New Year's Day: Happy New Year shows as Orion opens");
+  await open(d, "assistant", { birthday: "1980-03-12", speak: false });
+  await d.goto(srv.url + "?q=1&day=birthday#assistant"); await d.waitForTimeout(5500); // after the launch
+  check(await d.evaluate(() => document.body.classList.contains("greeting")), "your birthday: Happy Birthday shows as Orion opens");
+  await shot(d, "special-birthday");
+  await d.evaluate(() => window.orion.setState("sleeping")); await d.waitForTimeout(400); await d.evaluate(() => window.orion.setState("idle")); await d.waitForTimeout(29000);
+  check(await d.evaluate(() => !document.body.classList.contains("greeting")), "but not again on waking from sleep");
   await shot(d, "special-newyear");
   await d.goto(srv.url + "?q=1&day=nye-midnight#assistant"); await d.waitForTimeout(13000);
   check(await d.evaluate(() => document.body.classList.contains("countdown")), "New Year's Eve: the countdown in the ring");

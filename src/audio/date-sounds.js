@@ -2,7 +2,9 @@
  * (Halloween; to be improved later, the user's note), a distant firework (Bonfire Night, New Year's Eve), a light
  * tinkle with the sparkles on light themes, the countdown's soft ticks and the chime at midnight.
  *
- * playDateSound(ctx, out, kind, { volume, pan }) — kind: "birdsong" | "meow" | "firework" | "sparkles" | "tick" | "midnight"
+ * Your birthday: "Happy Birthday" on a music box (the tune is in the public domain), once a year.
+ *
+ * playDateSound(ctx, out, kind, { volume, pan }) — kind: "birdsong" | "meow" | "firework" | "sparkles" | "tick" | "midnight" | "birthday"
  *   ctx/out: the shared AudioContext and its output (audio/sounds.js). Does nothing while the audio is held back. */
 let VERB = null, NOISE = null;
 function parts(ctx, out) {
@@ -50,6 +52,12 @@ export function playDateSound(ctx, out, kind, { volume = 1, pan = 0 } = {}) {
     for (let i = 0; i < 9; i++) { const s = t + rnd() * 1.3, o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = 2600 + rnd() * 2400; env(a, s, 0.003, 0.025, 0.35); o.connect(a).connect(dest); o.start(s); o.stop(s + 0.4); }
   } else if (kind === "tick") {
     const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = 1900; env(a, t, 0.001, 0.025, 0.05); o.connect(a).connect(bus(0, 0.2)); o.start(t); o.stop(t + 0.08);
+  } else if (kind === "birthday") {
+    const hz = (m) => 440 * 2 ** ((m - 57) / 12); // an octave up, like a music box
+    const TUNE = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2], [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 2], [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2], [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 2.5]];
+    let at = t; TUNE.forEach(([m, d], i) => { const dest = bus((i % 3 - 1) * 0.15, 0.5);
+      for (const [r, k, dd] of [[1, 0.16, 1.4], [3, 0.035, 0.5], [6.1, 0.012, 0.18]]) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = hz(m) * r; env(a, at, 0.003, k, dd); o.connect(a).connect(dest); o.start(at); o.stop(at + dd + 0.05); }
+      at += d * 0.33; });
   } else if (kind === "midnight") { bell(t, 659.25, 0.12, 0); bell(t, 1318.5, 0.04, 0.2); }
   else return false;
   return true;

@@ -3,9 +3,12 @@
  * (Halloween), a distant firework (Bonfire Night, New Year's Eve; golden sparkles instead on light themes), the
  * countdown in the ring and "Happy New Year" with the year under it. Draws only while something is showing.
  *
- * createDateFx(canvas) → { add(kind, now, geo, light), draw(now, geo, { countdown, greeting, year, light }) → busy }
- *   kind: "hearts" | "petals" | "bats" | "firework"   geo: { W, H, cx, cy, R } in CSS pixels   now: seconds
- *   countdown: 10…1 or 0 (fading digits in the ring)   greeting: 0…1 (how visible "Happy New Year" is) */
+ * Your birthday: confetti drifting down now and then, "Happy Birthday" and the age you turn.
+ *
+ * createDateFx(canvas) → { add(kind, now, geo, light), draw(now, geo, { countdown, greeting, title, line2, light }) → busy }
+ *   kind: "hearts" | "petals" | "bats" | "firework" | "confetti"   geo: { W, H, cx, cy, R } in CSS pixels   now: seconds
+ *   countdown: 10…1 or 0 (fading digits in the ring)   greeting: 0…1 (how visible the greeting under the ring is),
+ *   title ("HAPPY NEW YEAR") and line2 (the year, "48 today", or "") */
 const cl = (u) => Math.max(0, Math.min(1, u)), eo = (u) => 1 - Math.pow(1 - u, 3);
 const PAL = [["255,214,140", "255,150,90"], ["255,170,200", "255,110,160"], ["170,200,255", "120,150,255"], ["200,255,220", "120,230,180"], ["255,245,225", "255,200,140"]];
 const RISE = 0.9, LIFE = 2.2, K = 2.6, GRAV = 22;
@@ -75,6 +78,8 @@ export function createDateFx(canvas) {
     if (kind === "petals") for (let i = 0; i < 16; i++) items.push({ kind, t0: now + rnd() * 3.5, end: now + 16, x: -60 + rnd() * geo.W * 0.6, y: rnd() * geo.H * 0.7, s: 6 + rnd() * 6, r: rnd() * 6, sp: 70 + rnd() * 60 });
     if (kind === "bats") { items.push({ kind: "glow", t0: now, end: now + 9 });
       [[0.6, 0.22, 34, 1, 260], [1.1, 0.3, 24, 1, 230], [4.8, 0.16, 30, -1, 290]].forEach(([d, y, s, dir, sp]) => items.push({ kind, t0: now + d, end: now + d + (geo.W + 160) / sp, y: geo.H * y, s, dir, sp })); }
+    if (kind === "confetti") { const C = light ? ["214,150,40", "226,92,130", "60,130,220", "40,170,130", "150,90,210"] : ["255,214,140", "255,160,190", "160,200,255", "170,240,210", "255,250,240"];
+      for (let i = 0; i < 70; i++) { const sp = 45 + rnd() * 40, d = rnd() * 5; items.push({ kind, t0: now + d, end: now + d + (geo.H + 40) / sp, x: rnd() * geo.W, sp, w: 5 + rnd() * 5, h: 3 + rnd() * 3, r: rnd() * 6, fr: 3 + rnd() * 5, sw: rnd() * 6, c: C[i % C.length], light }); } }
     if (kind === "firework") {
       const { x, y } = aside(geo);
       if (light) { const parts = []; for (let i = 0; i < 26; i++) { const a = rnd() * 7, d = Math.sqrt(rnd()) * 110; parts.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, d: rnd() * 0.5, s: 4 + rnd() * 7 }); }
@@ -85,7 +90,7 @@ export function createDateFx(canvas) {
     }
   }
 
-  function draw(now, geo, { countdown = 0, greeting = 0, year = new Date().getFullYear() } = {}) {
+  function draw(now, geo, { countdown = 0, greeting = 0, title = "HAPPY NEW YEAR", line2 = String(new Date().getFullYear()), light = false } = {}) {
     items = items.filter((it) => now < it.end);
     if (!items.length && !countdown && greeting <= 0) { if (drawn) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); drawn = false; } return false; }
     fit(geo); g.clearRect(0, 0, W, H); drawn = true;
@@ -98,6 +103,9 @@ export function createDateFx(canvas) {
         gl.addColorStop(0, `rgba(255,150,60,${a})`); gl.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
       else if (it.kind === "bats") { const x = it.dir > 0 ? -60 + u * it.sp : W + 60 - u * it.sp; bat(x, it.y + Math.sin(u * 3.2) * 24 + Math.sin(u * 7.7) * 6, it.s, u * 15, 0.92); }
       else if (it.kind === "firework") burst(it, u);
+      else if (it.kind === "confetti") { const y = -20 + u * it.sp; g.save(); g.translate(it.x + Math.sin(u * 1.3 + it.sw) * 22, y); g.rotate(it.r + u * 1.5); g.scale(1, Math.cos(u * it.fr));
+        g.globalAlpha = 0.9 * cl(u / 0.6) * Math.min(1, (H * 0.95 - y) / (H * 0.25) + 0.2); g.fillStyle = `rgba(${it.c},1)`; if (!it.light) { g.shadowColor = `rgba(${it.c},.8)`; g.shadowBlur = 8; }
+        g.fillRect(-it.w / 2, -it.h / 2, it.w, it.h); g.restore(); }
       else if (it.kind === "sparkles") for (const p of it.parts) { const v = u - p.d; if (v < 0 || v > 1.6) continue; const k = Math.sin(Math.PI * v / 1.6); star4(p.x, p.y - v * 6, p.s * (0.6 + 0.4 * k), k); }
     }
     if (countdown) { const k = 1 - (countdown - Math.floor(countdown)), s = 1.18 - 0.18 * eo(cl(k / 0.35)), a = cl(k / 0.15) * (k > 0.8 ? cl((1 - k) / 0.2) : 1), R = geo.R;
@@ -106,10 +114,14 @@ export function createDateFx(canvas) {
       g.fillText(String(Math.ceil(countdown)), 0, R * 0.04); g.restore(); }
     if (greeting > 0) { const y = geo.cy + geo.R * 1.42;
       g.save(); g.globalAlpha = greeting; g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = "600 15px Inter, system-ui, sans-serif"; if ("letterSpacing" in g) g.letterSpacing = "6px"; g.fillStyle = "rgba(240,236,255,.9)"; g.shadowColor = "rgba(180,170,255,.55)"; g.shadowBlur = 14;
-      g.fillText("HAPPY NEW YEAR", geo.cx + 3, y);
-      if ("letterSpacing" in g) g.letterSpacing = "2px"; g.font = "italic 800 46px Inter, system-ui, sans-serif"; g.fillStyle = metal(y + 22, y + 66); g.shadowColor = "rgba(255,220,160,.45)"; g.shadowBlur = 20;
-      g.fillText(String(year), geo.cx, y + 46); g.restore(); }
+      g.font = "600 15px Inter, system-ui, sans-serif"; if ("letterSpacing" in g) g.letterSpacing = "6px";
+      g.fillStyle = light ? "rgba(30,50,90,.85)" : "rgba(240,236,255,.9)"; g.shadowColor = light ? "rgba(255,255,255,.8)" : "rgba(180,170,255,.55)"; g.shadowBlur = 14;
+      g.fillText(title, geo.cx + 3, y);
+      if (line2) { if ("letterSpacing" in g) g.letterSpacing = "2px"; g.font = "italic 800 46px Inter, system-ui, sans-serif";
+        if (light) { const gr = g.createLinearGradient(0, y + 22, 0, y + 66); gr.addColorStop(0, "#5a7bb8"); gr.addColorStop(1, "#1f3566"); g.fillStyle = gr; g.shadowColor = "rgba(255,255,255,.7)"; }
+        else { g.fillStyle = metal(y + 22, y + 66); g.shadowColor = "rgba(255,220,160,.45)"; }
+        g.shadowBlur = 20; g.fillText(line2, geo.cx, y + 46); }
+      g.restore(); }
     return true;
   }
 

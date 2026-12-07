@@ -50,3 +50,18 @@ test("touches come unevenly, and their sounds keep quiet at night (except on New
   assert.equal(quietHour(at(2026, 12, 31, 23, 59)), false);
   assert.equal(quietHour(at(2027, 1, 1, 0, 30)), false);
 });
+
+test("your birthday: all day, every year, with the age you turn", async () => {
+  const { ageOn, parseBirthday } = await import("../../src/ui/special-days.js");
+  const B = "1980-03-12"; // a made-up date: the real one lives only in the browser
+  assert.equal(specialDay(at(2027, 3, 12, 0, 5), B), "birthday");
+  assert.equal(specialDay(at(2031, 3, 12, 23, 50), B), "birthday");
+  assert.equal(specialDay(at(2027, 3, 13, 9), B), "");
+  assert.equal(specialDay(at(2027, 3, 12, 9)), "", "no birthday set");
+  assert.equal(ageOn(at(2027, 3, 12), B), 47);
+  assert.equal(ageOn(at(2027, 3, 12), "garbage"), 0);
+  assert.equal(parseBirthday(""), null);
+  assert.equal(specialDay(at(2027, 2, 28), "2000-02-29"), "birthday", "29 February counts on the 28th in other years");
+  assert.equal(specialDay(at(2028, 2, 29), "2000-02-29"), "birthday");
+  assert.equal(specialDay(at(2027, 10, 31, 21), "1990-10-31"), "birthday", "a birthday comes before Halloween");
+});

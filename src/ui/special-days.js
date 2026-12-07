@@ -1,6 +1,7 @@
 /* Special days (Little touches): which day it is, and when its touches come. No DOM, no sound here.
  *
- * specialDay(date) → "valentine" | "easter" | "halloween" | "bonfire" | "nye" | "newyear" | ""
+ * specialDay(date, birthday) → "birthday" | "valentine" | "easter" | "halloween" | "bonfire" | "nye" | "newyear" | ""
+ *   birthday: "YYYY-MM-DD" (Settings → General, kept in this browser only); the whole of that day each year, before any other.
  *   valentine: 14 February, 7am to midnight. easter: Easter Sunday, 7am to 9pm. halloween: 31 October from 4pm until 1am.
  *   bonfire: 5 November, 5pm to 11:30pm. nye: 31 December from 6pm until 1am on New Year's Day. newyear: the rest of 1 January.
  * easterSunday(year) → Date   (the Gregorian date, by the anonymous algorithm)
@@ -10,7 +11,7 @@
  *   unevenly (from 60% to 140% of every), so they never feel like a timer.
  * DAY_NAMES: what ?day= accepts, to preview one any day ("?day=halloween", "?day=nye-midnight")
  */
-export const DAY_NAMES = ["valentine", "easter", "halloween", "bonfire", "nye", "newyear", "nye-midnight"];
+export const DAY_NAMES = ["birthday", "valentine", "easter", "halloween", "bonfire", "nye", "newyear", "nye-midnight"];
 
 export function easterSunday(year) {
   const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
@@ -20,8 +21,27 @@ export function easterSunday(year) {
   return new Date(year, month - 1, day);
 }
 
-export function specialDay(date = new Date()) {
+/* "1979-06-09" → { month: 5, day: 9, year: 1979 } or null */
+export function parseBirthday(s) {
+  const m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const year = +m[1], month = +m[2] - 1, day = +m[3];
+  return month >= 0 && month < 12 && day >= 1 && day <= 31 ? { year, month, day } : null;
+}
+/* the age they turn on their birthday this year ("48 today"), or 0 if the year is missing or odd */
+export function ageOn(date, birthday) {
+  const b = parseBirthday(birthday);
+  if (!b) return 0;
+  const a = date.getFullYear() - b.year;
+  return a > 0 && a < 130 ? a : 0;
+}
+const isBirthday = (date, birthday) => { const b = parseBirthday(birthday); if (!b) return false;
+  const leap = b.month === 1 && b.day === 29 && new Date(date.getFullYear(), 1, 29).getMonth() !== 1; // 29 February: the 28th in other years
+  return date.getMonth() === b.month && date.getDate() === (leap ? 28 : b.day); };
+
+export function specialDay(date = new Date(), birthday = "") {
   const y = date.getFullYear(), m = date.getMonth(), d = date.getDate(), h = date.getHours() + date.getMinutes() / 60;
+  if (isBirthday(date, birthday)) return "birthday";
   if (m === 1 && d === 14 && h >= 7) return "valentine";
   if (m === 9 && d === 31 && h >= 16) return "halloween";
   if (m === 10 && d === 1 && h < 1) return "halloween";
@@ -46,6 +66,7 @@ export function afterMidnight(date = new Date()) {
 
 /* kind: what is drawn (ui/date-fx.js); sound: what is heard with it (audio/date-sounds.js), if anything */
 export const DAY_TOUCHES = {
+  birthday: [{ kind: "confetti", every: 5 }],
   valentine: [{ kind: "hearts", every: 4 }],
   easter: [{ kind: "petals", every: 4 }, { kind: "birdsong", every: 7, sound: "birdsong" }],
   halloween: [{ kind: "bats", every: 4 }, { kind: "meow", every: 12, sound: "meow" }],

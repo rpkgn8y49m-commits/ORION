@@ -45,7 +45,7 @@ import { createPerfTest } from "./ui/perf-test.js";
 import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
 import { WAVES, drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
-import { specialDay, countdown, afterMidnight, nextAt, quietHour, DAY_TOUCHES, DAY_NAMES } from "./ui/special-days.js";
+import { specialDay, countdown, afterMidnight, nextAt, quietHour, ageOn, DAY_TOUCHES, DAY_NAMES } from "./ui/special-days.js";
 import { createDateFx } from "./ui/date-fx.js";
 import { playDateSound } from "./audio/date-sounds.js";
 import { parseSettings, readOptions, groupName } from "./ui/settings-voice.js";
@@ -227,12 +227,20 @@ let momentNow="";const rwx=createRingWeather(),RW={a:0,kind:""};
 const DAY_ASKED=DAY_NAMES.includes(QS.get("day"))?QS.get("day"):null,DAY_T0=Date.now();
 const dnow=()=>DAY_ASKED==="nye-midnight"?new Date(new Date(2026,11,31,23,59,42).getTime()+Date.now()-DAY_T0):new Date();
 const dfx=createDateFx($("fx")),dayNext={};
-let dayWas="",dayAwake=false,greetFrom=-1,greetTo=-1,lastCount=0,midnightAt=-1,nextBoom=0;
+let dayWas="",dayAwake=false,greetFrom=-1,greetTo=-1,lastCount=0,midnightAt=-1,nextBoom=0,bdayGreeted="";
 function daySound(kind,d,day,pan=0){if(quietHour(d,day)||S!=="idle"&&S!=="sleeping")return;const a=sounds.ctx;if(a)playDateSound(a,sounds.out,kind,{volume:P.vol,pan})}
-function dayFrame(now){const d=dnow(),day=touches()?(DAY_ASKED&&DAY_ASKED!=="nye-midnight"?DAY_ASKED:specialDay(d)):"",ms=Date.now();
+function dayFrame(now){const d=dnow(),day=touches()?(DAY_ASKED&&DAY_ASKED!=="nye-midnight"?DAY_ASKED:specialDay(d,P.birthday)):"",ms=Date.now();
   const ok=!!day&&V==="assistant"&&S!=="sleeping"&&!panelsOpen&&!setOpen&&!document.hidden;
   if(day!==dayWas){dayWas=day;for(const k in dayNext)delete dayNext[k];if(day==="newyear"){greetFrom=now+1;greetTo=now+26}}
   if(ok&&!dayAwake&&day==="newyear"&&now>greetTo){greetFrom=now+1;greetTo=now+26} // on New Year's Day the greeting shows as Orion opens or wakes
+  /* your birthday: "Happy Birthday" each time Orion is switched on, and the first time it is awake that day, never again on
+     waking from sleep; once the start-up is over;
+     the music box once a year, the first time Orion opens that day */
+  const started=$("start").hidden&&!["waking","booting","launching"].some(c=>document.body.classList.contains(c));
+  const dk=d.toDateString(); // once per switch-on, and on the hub (always on) also the first time it is awake that day
+  if(ok&&day==="birthday"&&started&&bdayGreeted!==dk){bdayGreeted=dk;greetFrom=now+1;greetTo=now+26}
+  if(ok&&day==="birthday"&&now>=greetFrom&&now<greetTo&&P.bdayTune!==String(d.getFullYear())&&!quietHour(d,day)&&S==="idle"&&sounds.ctx?.state==="running"){
+    if(playDateSound(sounds.ctx,sounds.out,"birthday",{volume:P.vol})){P.bdayTune=String(d.getFullYear());save()}}
   dayAwake=ok;
   const v=$("v-chat"),sr=$("stage").getBoundingClientRect(),vr=v.getBoundingClientRect();
   const geo={W:v.clientWidth,H:v.clientHeight,cx:sr.left-vr.left+sr.width/2,cy:sr.top-vr.top+(orbSm.y||sr.height*.5),R:(orbSm.r||sr.height*.22)*.92},light=!!THEMES[curTheme]?.light;
@@ -251,7 +259,8 @@ function dayFrame(now){const d=dnow(),day=touches()?(DAY_ASKED&&DAY_ASKED!=="nye
   const greet=ok&&now<greetTo?Math.min(1,Math.max(0,(now-greetFrom)/1.2),Math.max(0,(greetTo-now)/1.5)):0;
   document.body.classList.toggle("greeting",greet>0); // the suggestions step back while it shows
   if(!ok&&dfx.busy)dfx.clear();
-  dfx.draw(now,geo,{countdown:left,greeting:greet,year:d.getFullYear()})}
+  const bday=day==="birthday",age=bday?ageOn(d,P.birthday):0;
+  dfx.draw(now,geo,{countdown:left,greeting:greet,title:bday?"HAPPY BIRTHDAY":"HAPPY NEW YEAR",line2:bday?(age?age+" today":""):String(d.getFullYear()),light})}
 /* Performance (ui/speed.js): how smoothly the assistant page draws here. Lighter draws fewer sparkles and
  * less mist (the backdrop already adjusts its own detail); Automatic switches to it if frames stay slow. */
 const speed=createSpeedMeter({slowMs:config.ui.slowFrameMs,slowForS:config.ui.slowForSeconds});
@@ -764,7 +773,7 @@ function sync(){
   document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
   $("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
-  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;wxUI();
+  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;$("bday").value=P.birthday||"";wxUI();
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
   curTheme=activeTheme(P);document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===curTheme));
@@ -804,6 +813,7 @@ document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.data
 document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
 $("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
 $("callme").oninput=e=>{P.callme=e.target.value.slice(0,40);save()};
+$("bday").onchange=e=>{P.birthday=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.target.value:"";save()};
 $("wake").oninput=e=>{P.wake=e.target.value;save();renderState()};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};

@@ -183,6 +183,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   sounds only while it is resting, never from 11pm to 7am except on New Year's Eve, at the Sounds volume. Little touches
   off (or reduce motion) turns them all off. Previews: ?day=valentine|easter|halloween|bonfire|nye|newyear (a touch every
   25 s) and ?day=nye-midnight (the countdown about 8 s after opening).
+  Your birthday (Settings → General → Your birthday, P.birthday "YYYY-MM-DD"; option A from the mock-ups): confetti drifts
+  down about every 5 minutes all day, "Happy Birthday" and the age you turn ("48 today") under the ring each time Orion is
+  switched on and the first time it is awake that day (never on waking from sleep after that: the user's wish), and
+  "Happy Birthday" on a music box once a year (P.bdayTune keeps the year it played). Preview: ?day=birthday.
 - Voice control (tools/control.js): go_to_sleep (says goodnight, then sleeps; "go to sleep", "goodnight" and the like, typed or spoken, skip the brain and sleep at once on every brain, since a model may only say goodnight), set_theme, change_setting
   (only the look-and-feel list in CONTROLS, the layout included) and set_voice (only while Settings → Voice → Change by asking is on).
   They change at once, no approval. Privacy, connections, history and the brain are never in that list.
@@ -316,6 +320,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   first. Never on Local: Orion says that reading files needs Claude for now (private reading comes
   with the mini PC). Saved history keeps only each file's name and, for a photo, a small
   thumbnail, never the file; "Clear" deletes those too.
+- Your birthday (Settings → General): only if you enter it; kept in this browser only, never sent anywhere (not to
+  Claude, not in the repository; tests use a made-up date). Used only for the birthday touches.
 - Weather (Settings → General → Weather): off until you give a town or press "Use my location".
   Your location is kept in this browser only, rounded to about 1 km (two decimal places), and
   only that is sent, through the Orion server, to Open-Meteo (free, no account) for the forecast.
