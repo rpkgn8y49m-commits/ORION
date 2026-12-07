@@ -212,5 +212,5 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   /* Start a new conversation (the screen was cleared). */
   function reset() { abort(); history = []; system = null; seen = null; }
 
-  return { send, stop, replay, say, answerApproval, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
+  return { send, stop, replay, say, answerApproval, get awaiting() { return !!approval; }, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }

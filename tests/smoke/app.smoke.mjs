@@ -124,6 +124,12 @@ try {
   await d.click(".ask .btn.pri");
   await d.waitForTimeout(2500);
   check((await d.textContent("#convo")).includes("nothing was actually sent"), "approving completes the action and Orion says so");
+  check(!(await d.isVisible(".ask")), "the Approved card goes after a moment");
+  await d.fill("#q", "Email Jordan the Q1 notes"); await d.press("#q", "Enter");
+  await d.waitForTimeout(1500);
+  await d.fill("#q", "no"); await d.press("#q", "Enter");
+  await d.waitForTimeout(2500);
+  check(!(await d.isVisible(".ask")) && !(await d.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "no"))), "typing no declines it (not sent as a new message)");
 
   // offline: Orion says it can't reach the model, shows the error state, then rests
   await d.evaluate(() => document.getElementById("offl").click());
@@ -355,6 +361,25 @@ try {
   await k.waitForTimeout(1500);
   check(await k.evaluate(() => window.__starts === 2), "and it stays closed");
   await k.close();
+
+  // approve by voice: in a spoken conversation the mic opens for the OK, and "yes, send it" approves
+  const a = await page("desktop");
+  await a.addInitScript(() => {
+    window.__starts = 0;
+    window.SpeechRecognition = window.webkitSpeechRecognition = class {
+      start() { const n = ++window.__starts; setTimeout(() => {
+        const t = n === 1 ? "Email Jordan the Q1 notes" : n === 2 ? "Yes, send it" : "";
+        if (t) this.onresult({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); else this.onerror({ error: "no-speech" });
+        this.onend(); }, 300); }
+      stop() {} abort() { this.onend(); } };
+  });
+  await open(a, "assistant", { voiceOK: true, speak: false });
+  await a.click("#mic");
+  await a.waitForFunction(() => window.__starts >= 2, null, { timeout: 30000 });
+  await a.waitForFunction(() => document.getElementById("convo").textContent.includes("nothing was actually sent"), null, { timeout: 15000 });
+  check(true, "saying yes approves without touching the card");
+  check(!(await a.evaluate(() => [...document.querySelectorAll(".msg.me")].some((e) => e.textContent === "Yes, send it"))), "the yes is an answer, not a new message");
+  await a.close();
 
   // Settings: five groups; Look has a live preview and the choice of what shows inside the O
   await open(d, "controls");

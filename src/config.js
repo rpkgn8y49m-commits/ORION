@@ -46,6 +46,7 @@ export const SCHEMA = [
   { path: "ui.slowFrameMs", env: "ORION_PUBLIC_UI_SLOW_FRAME_MS", type: "int", min: 10, default: 26, doc: "Performance: a frame slower than this on average counts as slow (26 ms is about 38 frames a second)" },
   { path: "ui.slowForSeconds", env: "ORION_PUBLIC_UI_SLOW_FOR_SECONDS", type: "int", min: 1, default: 6, doc: "Performance: on Automatic, draw less once frames have been slow for this many seconds running" },
   { path: "ui.swipePx", env: "ORION_PUBLIC_UI_SWIPE_PX", type: "int", min: 20, default: 60, doc: "How far a swipe must travel on a phone to open or close the conversation" },
+  { path: "ui.approvalGoneMs", env: "ORION_PUBLIC_UI_APPROVAL_GONE_MS", type: "int", min: 300, max: 20000, default: 1500, doc: "How long Approved or Declined shows before the card goes" },
   { path: "timeouts.wordmarkHoldMs", env: "ORION_PUBLIC_TIMEOUT_WORDMARK_HOLD_MS", type: "int", min: 0, default: 1400, doc: "How long the wordmark stays inside the O after its last letter at launch, before it fades" },
   { path: "timeouts.orbEaseMs", env: "ORION_PUBLIC_TIMEOUT_ORB_EASE_MS", type: "int", min: 1, default: 750, doc: "When the space for the O changes, it grows or shrinks to its new size over about this long" },
   { path: "timeouts.noticeMs", env: "ORION_PUBLIC_TIMEOUT_NOTICE_MS", type: "int", min: 1000, default: 6000, doc: "How long a short notice under the message box stays (for example, voice typing heard nothing)" },

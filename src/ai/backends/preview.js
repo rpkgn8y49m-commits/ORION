@@ -181,6 +181,17 @@ export function sleepIntent(text) {
     || /^(orion )?sleep( orion)?$/.test(t);
 }
 
+/* A spoken answer to "Needs your OK": true (yes, send it, go ahead), false (no, cancel, not now) or null (something else:
+ * the app declines and passes it on as a new request, e.g. "change it to 3pm"). Short phrases only. */
+export function approvalIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^((hey |ok |okay )?orion )+/, "").replace(/( (please|thanks|thank you|orion|mate|then))+$/, "").trim();
+  if (!t || t.split(" ").length > 6) return null;
+  if (/^(no|nope|nah|no no|cancel( it| that)?|stop|dont|do not|dont (send|do) (it|that)|not now|not yet|decline|wait|hold on|never mind|nevermind|leave it|no thanks|forget it|scrap (it|that))$/.test(t)) return false;
+  if (/^((yes|yeah|yep|yup|ya|sure|ok|okay|approve|approved|confirm|correct|absolutely|definitely|alright|all right|fine|perfect|great|lovely)( (yes|yeah|ok|okay|sure))?( (send it|do it|go ahead|go for it|thats (fine|right|good)|please do))?|go ahead|go for it|do it|send it|send|please do|thats (fine|right|good|perfect|great)|sounds good|looks good)$/.test(t)) return true;
+  return null;
+}
+
 /* "That's all", "goodbye", "bye for now", "thanks, that's it": the end of a conversation. The mic closes and the
  * goodbye chime plays (no sleep: "that's all for tonight", "goodnight" and "go to sleep" are sleepIntent). Short phrases only. */
 export function endIntent(text) {

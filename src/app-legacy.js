@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent, endIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, endIntent, approvalIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -137,7 +137,12 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   renderState();
   if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
   if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start();
-  if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs)});
+  if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
+  if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
+  if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0)}); // still waiting for your OK
+/* In a spoken conversation, the mic opens for your answer when something needs your OK ("yes", "send it", "no") */
+function listenForOK(){if(!convo||S!=="confirm"||!core.awaiting||P.brain==="local"||!REC||!P.voiceOK||document.hidden)return;
+  autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say yes to approve, or no.";else autoHeard=false}
 /* Keep listening: once you have spoken to Orion, the mic opens again after each answer, until you go quiet, type, or stop. */
 function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||P.brain==="local"||!REC||!P.voiceOK||document.hidden){convo=false;return}
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap Orion to finish.";else autoHeard=false}
@@ -435,7 +440,7 @@ const ui={
     if(LAY==="minimal"){statusOverride=items[at]||null;renderState()}render()},
   clearSteps(){prog=null;if(statusOverride&&LAY==="minimal"){statusOverride=null;renderState()}if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
   askApproval(t){msgs=[...msgs,{w:"ask",t}];render()},
-  settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save()}},
+  settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save();setTimeout(()=>{if(msgs.includes(a)){msgs=msgs.filter(m=>m!==a);render();save()}},config.ui.approvalGoneMs)}}, // "Approved" shows only a moment
   speak(text,{mode,signal,again}={}){return new Promise(resolve=>{if(again){const i=msgs.map(m=>m.w).lastIndexOf("or");if(i>=0&&msgs[i].t===text)msgs.splice(i,1)}
     msgs=[...msgs,{w:"or",t:"",done:false}];render();setCards([]);
     const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
@@ -565,7 +570,10 @@ let ending=false;
 const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
 const byeChime=()=>{sfx("done");setTimeout(()=>sfx("listen"),450)};
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
-const send=(t,{voice=false}={})=>{convo=voice;if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");byeChime();return}
+const send=(t,{voice=false}={})=>{convo=voice;
+  /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */
+  if(!pending.length&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
+if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");byeChime();return}
   if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen)&&closeIntent(t)){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
@@ -580,7 +588,7 @@ function notice(text,actions=""){clearTimeout(noticeT);$("hint").innerHTML=esc(t
 const heardNothing=r=>{$("q").value="";const quiet=autoHeard&&r==="nothing";autoHeard=false;convo=false;if(S==="listening")setState("idle");
   notice(quiet?LISTEN_MESSAGES.closed:LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
 function listenStart(){
-  if(busy||S==="speaking")stop();
+  if((busy||S==="speaking")&&S!=="confirm")stop(); // while a card waits for your OK, listening must not cancel it
   listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",pauseMs:config.voice.endPauseMs,
     onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend()},
     onFinal:t=>{$("q").value="";autoHeard=false;send(t,{voice:true})},

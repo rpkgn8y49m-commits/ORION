@@ -12,7 +12,7 @@ export const STATES = {
     spin: 0.15, energy: 0,
     next: ["listening", "thinking", "speaking", "confirm"] },
   listening: { label: "Listening", colour: [255, 246, 226], spin: 0.4, energy: 0.3,
-    timeout: "listeningMs", onTimeout: "idle", next: ["thinking", "speaking"] },
+    timeout: "listeningMs", onTimeout: "idle", next: ["thinking", "speaking", "confirm"] }, // confirm: back to the card after hearing your answer
   thinking: { label: "Thinking", colour: [170, 146, 255], spin: 1.4, energy: 0.8,
     timeout: "thinkingMs", onTimeout: "error", next: ["working", "working_harder", "speaking", "confirm"] },
   working: { label: "Working", colour: [96, 214, 214], spin: 1.8, energy: 1,
@@ -22,7 +22,7 @@ export const STATES = {
   speaking: { label: "Speaking", colour: [120, 182, 255], spin: 0.5, energy: 0.5,
     timeout: "speakingMs", onTimeout: "idle", next: ["thinking", "listening"] },
   confirm: { label: "Needs your OK", colour: [255, 204, 92], spin: 0.3, energy: 0.4,
-    timeout: "confirmMs", onTimeout: "idle", next: ["thinking", "working", "working_harder", "speaking"] },
+    timeout: "confirmMs", onTimeout: "idle", next: ["thinking", "working", "working_harder", "speaking", "listening"] }, // listening: for a spoken yes or no
   error: { label: "Error", colour: [255, 98, 98], spin: 0.08, energy: 0.2,
     timeout: "errorRecoveryMs", onTimeout: "idle", next: ["thinking", "listening"] },
   sleeping: { label: "Sleeping", colour: [130, 140, 170], spin: 0.05, energy: 0, next: [] },

@@ -211,6 +211,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   only the mic's chime as it opens again (no "done" chime too: the user found the pair after every answer irritating);
   the pair (done, then listen) plays once when you end it: "that's all", "goodbye", "bye for now" (endIntent: the mic
   closes, Orion stays awake), or "done" in Settings. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
+  Approve by voice: when something needs your OK in a spoken conversation, the mic opens for the answer ("Say yes to
+  approve, or no."). approvalIntent (ai/backends/preview.js): "yes", "send it", "go ahead" approve; "no", "cancel",
+  "not now" decline; anything else declines and goes on as a new request ("change it to 3pm"). Typed answers work
+  the same way. Listening while the card waits never cancels it. Approved or Declined shows for config
+  ui.approvalGoneMs (1.5 s), then the card goes (the user found it stayed too long).
   Up-to-date news: the system prompt tells Claude to search the web for anything current (needs Web search on and the
   Hybrid or Cloud brain; the Anthropic organisation must also allow web search in the Claude Console).
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,

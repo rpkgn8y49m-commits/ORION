@@ -112,3 +112,10 @@ test("the end of a conversation: that's all, goodbye (the mic closes, no sleep)"
   for (const t of ["that's all for tonight", "goodnight", "go to sleep"]) { assert.equal(endIntent(t), false, t); assert.equal(sleepIntent(t), true, t); }
   for (const t of ["thanks", "is that all the news?", "say goodbye to Jordan for me", "what's it all about"]) assert.equal(endIntent(t), false, t);
 });
+
+test("a spoken answer to Needs your OK", async () => {
+  const { approvalIntent } = await import("../../src/ai/backends/preview.js");
+  for (const t of ["Yes", "yes please", "Yeah, send it.", "go ahead", "OK Orion", "Sure, do it", "approve", "that's fine", "yep"]) assert.equal(approvalIntent(t), true, t);
+  for (const t of ["No", "no thanks", "cancel", "Don't send it", "not now", "hold on", "nope"]) assert.equal(approvalIntent(t), false, t);
+  for (const t of ["change it to 3pm", "what time is it", "", "yes but make it Friday instead of Thursday please"]) assert.equal(approvalIntent(t), null, t);
+});
