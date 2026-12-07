@@ -10,7 +10,7 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 - Connect Outlook again on the mini PC (Settings → Privacy → Connect; same Application (client) ID).
 - Once it runs there: call it version 1.0.
 
-## Plan: order of work (agreed 6 December 2026)
+## Plan: order of work (agreed 6 December 2026, updated 7 December)
 The numbered lists further down hold the details; this is the order to do them in.
 
 **Phase 1: quick wins before the mini PC (now to 10 December)**: no new software or sign-ins.
@@ -23,6 +23,9 @@ The numbered lists further down hold the details; this is the order to do them i
 
 **Phase 2: onto the hub (11 December)**
 6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.
+6b. **Reliability when things go wrong** (added 7 Dec, goes with 6): no internet, a slow or failed
+   answer, a misheard word: Orion says plainly what happened and what it will do (retry, wait, or use
+   the Local brain), never freezes or goes silent. Details: Jarvis 16.
 7. "Orion" wake word (needs the real mic in the real room).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (Orion
    already expects Ollama's usual address, http://localhost:11434). Check the model can use
@@ -32,12 +35,21 @@ The numbered lists further down hold the details; this is the order to do them i
    faster) or an 8B-14B model. Keep the instructions Orion sends to Local short; measure speed
    on the mini PC. Claude stays the everyday brain, Local the private mode.
 
-**Phase 3: the Microsoft bundle**: one extra permission approval for all of it.
-8. Real calendar and briefing. 9. To-do lists (Microsoft To Do). 10. Full email window with
-Reply / Forward. 11. Writing help.
+**Phase 3: your real day (the Microsoft bundle)**: highest priority after the hub (agreed 7 Dec).
+One extra permission approval for all of it; built together because each part uses the same data.
+8. Real calendar (Outlook calendar, same sign-in). 8b. **Spoken briefing, morning and evening**
+   (new 7 Dec, Jarvis 13): about 30 seconds on weather, today's meetings, important email and
+   reminders; needs 8. Mock-up first. 8c. **Chained requests, tested and polished** (new 7 Dec,
+   Jarvis 14): "summarise today's important emails and remind me to reply tonight". Mostly works
+   already with Claude; test it on purpose with the real data. 9. To-do lists (Microsoft To Do).
+10. Full email window with Reply / Forward. 11. Writing help.
 
 **Phase 4: the Jarvis brain**: needs phase 3's real data.
-12. Memory (rules in CLAUDE.md first). 13. Commute and traffic. 14. Speaking up first (proactive).
+12. Memory: people and preferences ("which Jordan", your usual sign-off), with a page in Settings to
+see, edit and delete everything (rules in CLAUDE.md first). 14. Speaking up first (proactive):
+smart nudges such as an important email or a clash in the calendar; quiet hours. 14b. **Working in
+the background** (new 7 Dec, Jarvis 15): longer jobs (research, a long draft, tidying notes) carry on
+while you talk; a soft chime when ready. 13. Commute and traffic.
 
 **Phase 5: around the home**: shared setup (Home Assistant on the mini PC).
 15. Smart home. 16. Music and TV. 17. Who's at the door.
@@ -49,7 +61,13 @@ Reply / Forward. 11. Writing help.
 21. Your computer: files and "what's on my screen?". (Item 20, installing a local AI, is yours:
 you install it; Orion connects to it in 7b.)
 
-**Whenever**: 22. Refilm the promo.
+**Whenever**: 22. ~~Refilm the promo.~~ Done 7 Dec (promo v7). Later: film it on the mini PC with one
+real Claude answer and Orion speaking in your voice; a test mailbox if real email is shown.
+
+**Already in place** (from the 7 Dec review, so they are not built twice): Approve before anything is
+sent or deleted, harmless things at once; interrupting by talking or a tap; Local brain = nothing
+leaves the machine, Hybrid uses Claude only when needed; notes and reminders kept on this machine;
+one request can use up to five tool steps with Claude.
 
 ## Details: core to-do (numbers are references, not the order)
 1. **Email cards fade away** once Orion has finished reading an email (no closing by hand). **Done.**
@@ -92,7 +110,7 @@ you install it; Orion connects to it in 7b.)
    irregular, slow intervals (about 6-15 seconds, now and then a deeper one, like breathing in
    sleep), calmer than awake; nearly still with reduce motion. Also a tiny slow drift of the
    clock's position, so a hub screen showing the same thing for hours does not ghost.
-11. Optional: refilm the promo (it still says "Call with Sam").
+11. **Done.** Refilm the promo (v7, 7 Dec).
 
 ## Details: Jarvis-level abilities (numbers are references, not the order)
 Capable like Jarvis, but Orion's own voice: direct, never butler-toned (see CLAUDE.md).
@@ -120,6 +138,21 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
     "what do I need to reply to today?".
 12. **Your computer**: find and open files, "what's on my screen?" (Settings → Abilities already
     lists Files and Screen reading as switches; not built yet).
+
+13. **Spoken briefing, morning and evening** (phase 3): the first time Orion wakes in the morning
+    (or at a time you choose, and in the evening) it speaks about 30 seconds: weather, today's
+    meetings, important email, reminders due today; the cards show the same. Off, morning only, or
+    both in Settings. Never reads private details aloud while you choose "quiet". Mock-up first.
+14. **Chained requests** (phase 3): one request across tools: mail, notes, reminders, weather, web.
+    "Check today's emails, sum up anything important and remind me to reply tonight"; "if it's
+    raining tomorrow morning, move my first reminder earlier". Write a set of test requests and fix
+    what trips up. Anything that sends or deletes still asks.
+15. **Working in the background** (phase 4): a job that takes a while runs on while you keep
+    talking; the ring shows it is busy, a soft chime and a card when it is ready. One job at a time
+    at first.
+16. **Reliability when things go wrong** (phase 2): offline, slow answers, failed sign-ins, misheard
+    words: a short spoken explanation and the next step; retries quietly once; offers Local when
+    Claude cannot be reached; never leaves the ring stuck thinking.
 
 Not now: knowing when you're in the room (privacy first), buying and booking (much later, always
 behind Approve), banking (no).
