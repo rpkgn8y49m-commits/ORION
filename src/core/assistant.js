@@ -13,6 +13,7 @@ import { ATTACH_MESSAGES, historyEntry } from "./attachments.js";
 const ERROR_MESSAGES = {
   offline: "I can't reach the model right now. Check your connection, or switch the brain to Local in Settings.",
   timeout: "That took too long, so I stopped. Try again, or ask for a quicker answer.",
+  "no-local": "I can't reach the model on this machine. Check that Ollama or LM Studio is running, then try again.",
   "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in Settings to use Claude.",
   "no-server": "I can't reach the Orion server. Start it with npm run dev, then try again.",
   "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart the server.",
@@ -37,8 +38,15 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   let system = null;     // fixed for the whole conversation; setting changes go in a note instead
   let seen = null;       // the settings the model last heard about
 
-  /* Which brain answers. Local never falls back to the cloud. */
-  const backendFor = (s) => (config.ai.backend === "preview" ? "preview" : s.brain === "local" ? "local" : config.ai.backend);
+  /* Which brain answers. Local never falls back to the cloud. Hybrid tries this machine first and asks Claude only
+   * when it can't (ai/backends/local.js); without a local model it is Claude, without Claude it is the local model. */
+  const backendFor = (s) => {
+    const cloud = config.ai.backend === "cloud", local = !!config.ai.hasLocal;
+    if (!cloud && !local && config.ai.backend === "preview") return "preview";
+    if (s.brain === "local") return "local";
+    if (s.brain === "cloud") return cloud ? "cloud" : "local";
+    return cloud && local ? "hybrid" : cloud ? "cloud" : "local";
+  };
 
   machine.on(({ reason }) => { if (run && ENDS_RUN.test(reason || "")) abort(reason === "confirm-timeout" ? "Not now" : null); });
 
@@ -120,7 +128,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       const calls = [];
       let raw = null;
       const backend = backendFor(s);
-      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), web: backend === "cloud" && s.abil?.browser !== false, depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
+      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid") && s.abil?.browser !== false, depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
         if (signal.aborted) return;
         if (ev.type === "progress") {
           ui.showSteps(ev.steps, ev.at);

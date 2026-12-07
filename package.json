@@ -15,7 +15,8 @@
     "check": "npm test && npm run smoke",
     "env:example": "node scripts/env-example.mjs",
     "sounds:render": "node dev/render-launch-sounds.mjs",
-    "voice:test": "node scripts/voice-test.mjs"
+    "voice:test": "node scripts/voice-test.mjs",
+    "models:test": "node scripts/model-test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0"

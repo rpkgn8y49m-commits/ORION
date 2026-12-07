@@ -387,7 +387,7 @@ try {
   await open(al, "assistant", { speak: false, brain: "local", alarmSound: "comet", alarmVol: "soft" });
   await al.mouse.click(10, 300);
   await al.keyboard.type("set an alarm for 9:21"); await al.keyboard.press("Enter");
-  await al.waitForTimeout(2500);
+  await al.waitForFunction(() => document.getElementById("convo").textContent.includes("Alarm set for"), null, { timeout: 8000 }).catch(() => {});
   check((await al.textContent("#convo")).includes("Alarm set for 21:21") && !(await al.textContent("#convo")).includes("tomorrow"), "an alarm for 9:21, set at 9:10pm, is for tonight");
   await al.context().clock.pauseAt(new Date(2026, 11, 7, 21, 20, 55)); await al.context().clock.resume();
   await al.waitForTimeout(9000);
@@ -406,6 +406,7 @@ try {
   check(await cc.isVisible("#calcwin") && (await cc.textContent("#calcres")) === "84", "\"what's 12 times 7\" shows 84 on the calculator");
   await shot(cc, "calculator");
   await ask("add 10");
+  await cc.waitForFunction(() => document.getElementById("convo").textContent.includes("plus 10"), null, { timeout: 6000 }).catch(() => {});
   check((await cc.textContent("#calcres")) === "94" && (await cc.textContent("#convo")).includes("84 plus 10 is 94"), "\"add 10\" carries on from the answer");
   for (const k of ["×", "3", "="]) await cc.click(`#calcwin [data-ck="${k}"]`);
   check((await cc.textContent("#calcres")) === "282", "the keys can be tapped");
@@ -423,7 +424,7 @@ try {
   await vv.mouse.click(10, 300);
   const volNow = () => vv.evaluate((k) => JSON.parse(localStorage.getItem(k)).vol, DEFAULTS.storage.settingsKey);
   await vv.keyboard.type("set the volume to 8"); await vv.keyboard.press("Enter"); await vv.waitForTimeout(2000);
-  check((await volNow()) === 0.8 && (await vv.textContent("#convo")).includes("Volume 8."), "\"set the volume to 8\" sets it to 8 of 10");
+  check((await volNow()) === 0.8 && /Volume:? 8\./.test(await vv.textContent("#convo")), "\"set the volume to 8\" sets it to 8 of 10");
   await vv.keyboard.type("quieter"); await vv.keyboard.press("Enter"); await vv.waitForTimeout(2000);
   check((await volNow()) === 0.7, "\"quieter\" goes down one level");
   await vv.close();

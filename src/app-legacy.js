@@ -11,6 +11,7 @@ import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
 import { createPreviewBackend, sleepIntent, closeIntent, endIntent, approvalIntent, ringIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
+import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
@@ -555,7 +556,8 @@ $("notesset").addEventListener("click",e=>{const r=e.target.closest(".nrow");if(
 paintNotes();
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
-const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:createCloudBackend()},isOnline:()=>navigator.onLine&&!offline});
+const online=()=>navigator.onLine&&!offline,cloudB=createCloudBackend();
+const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:cloudB,local:createLocalBackend(),hybrid:createHybridBackend({cloud:cloudB,isOnline:online})},isOnline:online});
 /* Settings by voice (ui/settings-voice.js): "open settings", "go to Sounds", "turn on start-up music", "done".
  * The page's own controls make each change (as a tap would), on every brain. */
 const svParse=t=>parseSettings(t,{options:readOptions($("v-ctrl")),open:V==="controls",group:smenu.group,now:o=>+o.el.value});
@@ -800,7 +802,7 @@ const clock=()=>{const d=new Date();momentNow=MOMENT_ASKED||datedMoment(d);paint
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
 
 /* ---------- settings ---------- */
-const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Quick and private tasks stay on this machine. Heavy reasoning, long documents and live data go to the cloud.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
+const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Orion answers on this machine first. If it can't, it searches the web from here, and only then asks Claude, so Claude is used only when needed.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
 const IC={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',files:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   browser:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'};
@@ -882,8 +884,8 @@ function voiceChoices(){const out=hasOwn()?[{id:"own",name:"Your voice",desc:"Ma
 const voiceNow=()=>ownVoice()?"own":(P.voice||$("voice").value);
 function chooseVoice(id){if(id==="own")P.ownVoice=true;else{P.ownVoice=false;P.voice=id;$("voice").value=id}save();renderVoices()}
 function renderVoices(){const now=voiceNow();$("vopts").innerHTML=voiceChoices().map(c=>`<button class="op${c.id===now?" on":""}" role="radio" aria-checked="${c.id===now}" data-vo="${esc(c.id)}"><div>${esc(c.name)}</div><small>${esc(c.desc)}</small></button>`).join("")||'<small class="none">No voices on this computer</small>';
-  const m=config.ai.models,b=config.ai.backend==="preview"?"preview":P.brain==="local"?"local":config.ai.backend;
-  $("answering").textContent=b==="preview"?"Preview: sample answers (no AI connected yet)":b==="local"?`Local brain: ${m.local}, on this machine`:modelName(m.cloud)+(P.brain==="hybrid"?" (Hybrid brain)":" (Cloud brain)")}
+  const m=config.ai.models,cl=config.ai.backend==="cloud",lo=!!config.ai.hasLocal,b=!cl&&!lo?"preview":P.brain==="local"||!cl?"local":P.brain==="hybrid"&&lo?"hybrid":"cloud";
+  $("answering").textContent=b==="preview"?"Preview: sample answers (no AI connected yet)":b==="local"?`Local brain: ${m.local}, on this machine`:b==="hybrid"?`${m.local} on this machine, then ${modelName(m.cloud)} when needed (Hybrid brain)`:modelName(m.cloud)+(P.brain==="hybrid"?" (Hybrid brain)":" (Cloud brain)")}
 const modelName=id=>{const r=String(id).match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?/);return r?`Claude ${r[1][0].toUpperCase()+r[1].slice(1)} ${r[2]}${r[3]?"."+r[3]:""}`:id};
 $("vopts").onclick=e=>{const b=e.target.closest("[data-vo]");if(!b)return;chooseVoice(b.dataset.vo);ac();if(S==="sleeping")wakeUp(true);say(greet()+". This is how I sound.",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};

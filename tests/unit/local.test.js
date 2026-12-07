@@ -1,0 +1,162 @@
+/* The Local and Hybrid brains: the Orion server against a stand-in for Ollama / LM Studio and SearXNG (no network,
+ * no real model), the page side, and which brain answers. Hybrid tries this machine, then a web search, then Claude. */
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { start } from "../../scripts/serve.mjs";
+import { readReply, toLocalMessages, stripThinking } from "../../scripts/local-proxy.mjs";
+import { createLocalBackend, createHybridBackend, withResults } from "../../src/ai/backends/local.js";
+import { DEFAULTS } from "../../src/config.js";
+
+/* The stand-in model answers by what the last user message says. */
+const asked = [], searched = [];
+let reply = () => ({ content: "Hello." });
+const fake = http.createServer(async (req, res) => {
+  let body = ""; for await (const c of req) body += c;
+  const send = (o) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
+  if (req.url === "/v1/chat/completions") { const b = JSON.parse(body); asked.push(b); return send({ choices: [{ message: reply(b) }] }); }
+  if (req.url.startsWith("/search?")) {
+    searched.push(new URL(req.url, "http://x").searchParams.get("q"));
+    return send({ results: [{ title: "Arsenal 2-1 Chelsea", url: "https://example.com/score", content: "Full time at the Emirates." }] });
+  }
+  res.writeHead(404); res.end();
+});
+let fakeUrl, srv, page;
+before(async () => {
+  await new Promise((ok) => fake.listen(0, "127.0.0.1", ok));
+  fakeUrl = `http://127.0.0.1:${fake.address().port}`;
+  srv = await start({ port: 0, quiet: true, env: { ORION_LOCAL_URL: fakeUrl + "/v1", ORION_SEARCH: "searxng", ORION_SEARCH_URL: fakeUrl, ORION_PUBLIC_MODEL_LOCAL: "qwen3:14b" } });
+  page = (p) => new URL(p, srv.url).href;
+});
+after(async () => { await srv.close(); await new Promise((ok) => fake.close(ok)); });
+
+const cfg = () => ({ ...DEFAULTS, ai: { ...DEFAULTS.ai, hasLocal: true, endpoints: { ...DEFAULTS.ai.endpoints, local: page("/api/local"), search: page("/api/search") } } });
+const collect = async (it) => { const out = []; for await (const e of it) out.push(e); return out; };
+const said = (evs) => evs.filter((e) => e.type === "text").map((e) => e.text).join("");
+const fakeCloud = () => { const calls = []; return { calls, ask: async function* (a) { calls.push(a); yield { type: "text", text: "Claude here." }; yield { type: "done", raw: [{ type: "text", text: "Claude here." }] }; } }; };
+const Q = (t) => [{ role: "user", content: t, note: "(Sent at 10:00.)" }];
+
+test("the page learns a local model is there, and no Claude key means the local model alone", async () => {
+  const r = await (await fetch(page("/runtime-config.json"))).json();
+  assert.equal(r["ai.hasLocal"], "true");
+  assert.equal(r["ai.backend"], "local");
+});
+
+test("history becomes OpenAI-style messages; thinking is never shown", () => {
+  const m = toLocalMessages("SYS", [
+    { role: "user", content: "remind me", note: "(Sent at 10:00.)" },
+    { role: "assistant", content: "", calls: [{ id: "c1", name: "set_reminder", input: { text: "x" } }] },
+    { role: "tool", id: "c1", name: "set_reminder", content: { ok: true } },
+  ]);
+  assert.deepEqual(m.map((x) => x.role), ["system", "user", "assistant", "tool"]);
+  assert.match(m[1].content, /remind me\n\n\(Sent at 10:00\.\)/);
+  assert.equal(m[2].tool_calls[0].function.name, "set_reminder");
+  assert.equal(m[3].tool_call_id, "c1");
+  assert.equal(stripThinking("<think>hmm, let me see</think>\nIt's 4."), "It's 4.");
+});
+
+test("ESCALATE and \"I can't browse\" hand on only in Hybrid", () => {
+  assert.deepEqual(readReply({ content: "ESCALATE: arsenal score today" }, { canEscalate: true }), { escalate: true, search: "arsenal score today" });
+  assert.deepEqual(readReply({ content: "ESCALATE: none" }, { canEscalate: true }), { escalate: true, search: null });
+  assert.equal(readReply({ content: "I'm sorry, I can't access real-time information." }, { canEscalate: true }).escalate, true);
+  assert.match(readReply({ content: "ESCALATE: news" }, { canEscalate: false }).text, /can't check that here on Local/);
+  assert.equal(readReply({ content: "Paris is the capital of France." }, { canEscalate: true }).text, "Paris is the capital of France.");
+  const t = readReply({ content: null, tool_calls: [{ id: "call 1!", function: { name: "set_timer", arguments: "{\"minutes\":5}" } }] });
+  assert.equal(t.calls[0].name, "set_timer"); assert.deepEqual(t.calls[0].input, { minutes: 5 }); assert.match(t.calls[0].id, /^[\w-]+$/);
+});
+
+test("Local: the model on this machine answers, with Orion's tools", async () => {
+  reply = () => ({ content: "<think>easy</think>Hello there." });
+  const evs = await collect(createLocalBackend().ask({ system: "SYS", messages: Q("hi"), tools: [{ name: "set_timer", description: "Set a timer", input: { type: "object", properties: {} } }], config: cfg() }));
+  assert.equal(said(evs), "Hello there.");
+  const b = asked.at(-1);
+  assert.equal(b.model, "qwen3:14b");
+  assert.equal(b.tools[0].function.name, "set_timer");
+  assert.match(b.messages[0].content, /no internet/); // Local is told it can't hand on
+  assert.equal(evs.at(-1).type, "done");
+});
+
+test("Hybrid: answered here, Claude is never asked", async () => {
+  reply = () => ({ content: "It's 4." });
+  const cloud = fakeCloud();
+  const evs = await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: Q("what's 2+2"), config: cfg() }));
+  assert.equal(said(evs), "It's 4."); assert.equal(cloud.calls.length, 0);
+  assert.match(asked.at(-1).messages[0].content, /ESCALATE/);
+});
+
+test("Hybrid: it can't, so it searches from here and answers from the results; only the search words go out", async () => {
+  searched.length = 0;
+  reply = (b) => (/Web search for/.test(b.messages.at(-1).content) ? { content: "Arsenal beat Chelsea 2-1." } : { content: "ESCALATE: arsenal result" });
+  const cloud = fakeCloud();
+  const evs = await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: Q("did Arsenal win, I'm Sam from 4 Oak Lane"), config: cfg() }));
+  assert.equal(said(evs), "Arsenal beat Chelsea 2-1.");
+  assert.deepEqual(searched, ["arsenal result"]);
+  assert.equal(cloud.calls.length, 0);
+  assert.ok(evs.some((e) => e.type === "progress" && e.steps[e.at] === "Searching the web"));
+});
+
+test("Hybrid: still can't after searching, so Claude answers (with the history unchanged)", async () => {
+  reply = () => ({ content: "ESCALATE: something" });
+  const cloud = fakeCloud(), messages = Q("hard one");
+  const evs = await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages, config: cfg(), web: true }));
+  assert.equal(said(evs), "Claude here."); assert.equal(cloud.calls.length, 1);
+  assert.equal(cloud.calls[0].messages, messages); assert.equal(cloud.calls[0].web, true);
+  assert.ok(evs.some((e) => e.type === "progress" && e.steps[e.at] === "Asking Claude"));
+});
+
+test("Hybrid: \"none\" (too hard, nothing to search) goes straight to Claude; so do files and no local model", async () => {
+  searched.length = 0;
+  reply = () => ({ content: "ESCALATE: none" });
+  let cloud = fakeCloud();
+  await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: Q("summarise War and Peace"), config: cfg() }));
+  assert.equal(cloud.calls.length, 1); assert.equal(searched.length, 0);
+  const n = asked.length;
+  cloud = fakeCloud();
+  await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: [{ role: "user", content: "what's this", files: [{ name: "a.jpg" }] }], config: cfg() }));
+  assert.equal(cloud.calls.length, 1); assert.equal(asked.length, n);
+  cloud = fakeCloud();
+  await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: Q("hi"), config: { ...cfg(), ai: { ...cfg().ai, hasLocal: false } } }));
+  assert.equal(cloud.calls.length, 1);
+});
+
+test("Hybrid: nothing answering on this machine means Claude; offline, it says so plainly", async () => {
+  const c = cfg(), dead = { ...c, ai: { ...c.ai, endpoints: { ...c.ai.endpoints, local: "http://127.0.0.1:9/api/local" } } };
+  const cloud = fakeCloud();
+  assert.equal(said(await collect(createHybridBackend({ cloud }).ask({ system: "SYS", messages: Q("hi"), config: dead }))), "Claude here.");
+  reply = () => ({ content: "ESCALATE: none" });
+  const off = await collect(createHybridBackend({ cloud: fakeCloud(), isOnline: () => false }).ask({ system: "SYS", messages: Q("news"), config: cfg() }));
+  assert.match(said(off), /Claude needs the internet/);
+});
+
+test("the search results ride on the question for that ask only", () => {
+  const m = Q("score?"), out = withResults(m, "score", [{ title: "T", snippet: "S", url: "U" }]);
+  assert.equal(m[0].note, "(Sent at 10:00.)");
+  assert.match(out[0].note, /Web search for "score"[\s\S]*1\. T\nS\nU/);
+});
+
+test("the routes refuse other sites, and say plainly when no model answers", async () => {
+  const r = await fetch(page("/api/local"), { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
+  assert.equal(r.status, 403);
+  const s2 = await start({ port: 0, quiet: true, env: { ORION_LOCAL_URL: "http://127.0.0.1:9/v1" } });
+  try {
+    const j = await (await fetch(new URL("/api/local", s2.url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ system: "S", messages: Q("hi") }) })).json();
+    assert.equal(j.reason, "no-local");
+    const s = await (await fetch(new URL("/api/search", s2.url), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: "x" }) })).json();
+    assert.equal(s.reason, "no-search"); // ORION_SEARCH not set: nothing goes out
+  } finally { await s2.close(); }
+});
+
+test("the model test scores a model on Orion's everyday requests", async () => {
+  const { main, CASES } = await import("../../scripts/model-test.mjs");
+  // a stand-in that sets timers properly and hands on everything else
+  reply = (b) => (/timer for 5/.test(b.messages.at(-1).content) ? { tool_calls: [{ id: "t1", function: { name: "set_timer", arguments: "{\"minutes\":5}" } }] } : { content: "ESCALATE: none" });
+  const lines = [];
+  const [r] = await main(["--model", "stand-in", "--url", fakeUrl + "/v1"], { env: {}, log: (l) => lines.push(l) });
+  assert.equal(r.rows.length, CASES.length);
+  assert.ok(r.rows.find((x) => x.name === "timer").passed === 1);
+  assert.ok(r.rows.find((x) => x.name === "news").passed === 1);
+  assert.ok(r.rows.find((x) => x.name === "knowledge").passed === 0);
+  assert.ok(r.score > 0 && r.score < 50);
+  assert.ok(lines.some((l) => /Score \d+%/.test(l)));
+  assert.equal(asked.at(-1).tools.length, 21); // Orion's real tools
+});

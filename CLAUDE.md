@@ -34,6 +34,19 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   config.ai.requestTimeoutMs and always ends with one done or error.
 - cloud: the page posts to config.ai.endpoints.cloud; scripts/ai-proxy.mjs holds the key and calls
   Claude with the official SDK, streaming the same events back as NDJSON.
+- local (ai/backends/local.js page side, scripts/local-proxy.mjs server side): the model on this machine, OpenAI-style
+  (Ollama or LM Studio at ORION_LOCAL_URL; ORION_PUBLIC_MODEL_LOCAL names it, e.g. qwen3:14b). Setting ORION_LOCAL_URL tells
+  the page (ai.hasLocal); with no Claude key the local model alone answers. Qwen's <think> text is never shown or spoken.
+- Hybrid = local first, Claude only when needed (the user's rule: it keeps Claude use and cost down and is quicker, since
+  most requests never leave the machine). Each turn: 1. the local model answers or uses Orion's tools; 2. if it says it
+  can't (it replies ESCALATE: <search words>, or "I can't access real-time…"), Orion searches the web from this machine
+  (ORION_SEARCH: searxng on the mini PC, or brave; none skips this) and the local model tries again with the results; 3. if it
+  still can't (or replied ESCALATE: none: too hard, a long document), or nothing answers on this machine, Claude answers
+  the same conversation, with its own web search. Photos and files go straight to Claude. Offline, Orion says Claude needs the
+  internet. The steps show as "Thinking on this machine", "Searching the web", "Asking Claude". Local never hands on.
+- Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 30 everyday Orion requests with the
+  real system prompt and tools (scripts/model-test.mjs CASES) and scores them: the right tool with sensible details, a plain
+  answer, or handing on what needs current information instead of making it up. Results in test-output/model-tests/.
 - History is append-only (Claude checks that earlier turns, thinking included, are unchanged):
   the system prompt is fixed for a conversation; a settings change rides on the next user message
   as a note (prompts.settingsNote); every message also carries the time it was sent (prompts.timeNote), so the time
@@ -301,8 +314,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   in the desktop apps). "Keep history" can be turned off; "Clear" deletes it. Never synced.
 - A model sees only the current conversation and Orion's system prompt: never settings, other
   conversations, files or connector data unless that request needs them.
-- Brain = Local: nothing leaves the machine. If no local model is set up, Orion says so rather
+- Brain = Local: nothing leaves the machine (no web search either: Orion says it can't check that on Local). If no local model is set up, Orion says so rather
   than quietly using the cloud. Hybrid and Cloud may send the conversation to the cloud model.
+  Hybrid sends it only when the model on this machine can't answer (see Architecture). Before that, Hybrid's own web
+  search sends only a few search words the local model writes (told never to include names, addresses or other personal
+  details) to SearXNG on this machine, which asks the search engines without saying who is asking, or to Brave; never the
+  conversation. The results are used for that answer only and not kept.
 - Long-term memory (later): only what you ask Orion to remember, or approve when it offers.
   Kept on your machine, listed in Settings, editable and deletable. Never health, money,
   passwords or other people's details without asking first.

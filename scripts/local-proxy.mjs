@@ -1,0 +1,139 @@
+/* The model on this machine (Ollama or LM Studio, both OpenAI-style), and the Hybrid brain's own web search.
+ * Node built-ins only.
+ *
+ * POST config.ai.endpoints.local { system, messages, tools, canEscalate } → one JSON object:
+ *   { text, calls: [{ id, name, input }] }    the local model answered (or wants tools run)
+ *   { escalate: true, search: "words"|null }  it said it can't (Hybrid only): search, or ask Claude
+ *   { reason }                                no-local (nothing answering) | timeout | default
+ * POST config.ai.endpoints.search { q } → { results: [{ title, url, snippet }] } | { reason }
+ *   Only the search words are sent, never the conversation (CLAUDE.md, Memory and privacy).
+ */
+
+/* Added to the system prompt on this machine only. Hybrid may hand on what it can't do; Local says so plainly. */
+export const LOCAL_NOTE = {
+  hybrid: [
+    "You are running on the user's own computer. You can hand a question on when you can't answer it well.",
+    "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
+    "The search words go to a search engine: never put names, addresses or other personal details in them.",
+    "If it needs more than you can do well (a long document, careful reasoning, a photo), reply with only: ESCALATE: none.",
+    "Otherwise answer, or use a tool. Never pretend to know something current.",
+  ].join(" "),
+  local: "You are running on the user's own computer, with no internet. If a question needs current information, say briefly that you can't check that on Local; never make it up.",
+};
+
+/* "I can't browse the internet" and friends, from models that ignore the ESCALATE instruction */
+const CANT = /\b(i (can(no|')t|am unable to|'m unable to|don't have (the ability|access)|do not have (the ability|access)) (to )?(access|browse|check|look up|search|get|provide|retrieve) (the )?(internet|web|real[- ]time|current|live|latest|up[- ]to[- ]date)|i don't have (real[- ]time|live|current|internet) |as of my (last )?(knowledge|training)|my knowledge cut ?off)/i;
+
+/* Qwen 3 and others think out loud in <think>…</think>: never shown or spoken */
+export const stripThinking = (t) => String(t || "").replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").trim();
+
+/* Orion's history → OpenAI-style messages. Files are left out (reading them needs Claude for now). */
+export function toLocalMessages(system, history = []) {
+  const out = [{ role: "system", content: String(system || "") }];
+  for (const m of history) {
+    if (m.role === "user") out.push({ role: "user", content: [m.content, m.note].filter(Boolean).join("\n\n") });
+    else if (m.role === "assistant") {
+      const msg = { role: "assistant", content: m.content || "" };
+      if (m.calls?.length) msg.tool_calls = m.calls.map((c) => ({ id: String(c.id), type: "function", function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) } }));
+      out.push(msg);
+    } else if (m.role === "tool") out.push({ role: "tool", tool_call_id: String(m.id), content: JSON.stringify(m.content ?? null) });
+  }
+  return out;
+}
+
+export const toLocalTools = (tools = []) => tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input || { type: "object", properties: {} } } }));
+
+let seq = 0;
+const parseArgs = (a) => { if (a && typeof a === "object") return a; try { return JSON.parse(a || "{}"); } catch { return {}; } };
+
+/* The model's message → what Orion does with it. */
+export function readReply(message, { canEscalate = false } = {}) {
+  const text = stripThinking(message?.content);
+  const calls = (message?.tool_calls || []).filter((c) => c?.function?.name)
+    .map((c) => ({ id: /^[\w-]+$/.test(c.id || "") ? c.id : `local_${Date.now().toString(36)}_${seq++}`, name: c.function.name, input: parseArgs(c.function.arguments) }));
+  if (!calls.length) {
+    const esc = text.match(/^\s*ESCALATE:?\s*(.*)$/im);
+    if (esc) {
+      const words = esc[1].trim().replace(/^["']|["']$/g, "");
+      return canEscalate ? { escalate: true, search: !words || /^none\.?$/i.test(words) ? null : words.slice(0, 120) }
+        : { text: "I can't check that here on Local: it needs the internet.", calls: [] };
+    }
+    if (canEscalate && CANT.test(text)) return { escalate: true, search: null }; // no search words of its own: Claude takes it
+  }
+  return { text, calls };
+}
+
+/* Ask the model on this machine once. Used by the page's route and by scripts/model-test.mjs. */
+export async function askLocal({ config, system, messages, tools = [], canEscalate = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
+  if (!url) return { reason: "no-local" };
+  const body = { model, messages: toLocalMessages([system, canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
+  if (tools.length) body.tools = toLocalTools(tools);
+  let r;
+  try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
+  catch (e) { if (signal?.aborted) throw e; return { reason: "no-local" }; }
+  if (!r.ok) return { reason: r.status === 404 ? "no-local" : "default" };
+  const data = await r.json().catch(() => null);
+  const message = data?.choices?.[0]?.message;
+  if (!message) return { reason: "default" };
+  return readReply(message, { canEscalate });
+}
+
+/* The search, through SearXNG (your own, on this machine) or Brave. Only the words go out. */
+export async function webSearch({ config, q, fetchImpl = globalThis.fetch, signal }) {
+  const words = String(q || "").trim().slice(0, 120), n = config.search.results;
+  if (!words || config.search.kind === "none") return { reason: "no-search" };
+  let r;
+  try {
+    if (config.search.kind === "searxng") {
+      const u = new URL(config.search.url.replace(/\/+$/, "") + "/search");
+      u.search = new URLSearchParams({ q: words, format: "json" }).toString();
+      r = await fetchImpl(u, { signal, headers: { accept: "application/json" } });
+    } else {
+      if (!config.secrets?.braveApiKey) return { reason: "no-search" };
+      const u = new URL(config.search.braveUrl);
+      u.search = new URLSearchParams({ q: words, count: String(n) }).toString();
+      r = await fetchImpl(u, { signal, headers: { accept: "application/json", "x-subscription-token": config.secrets.braveApiKey } });
+    }
+  } catch (e) { if (signal?.aborted) throw e; return { reason: "no-search" }; }
+  if (!r.ok) return { reason: r.status === 429 ? "busy" : "default" };
+  const data = await r.json().catch(() => ({}));
+  const list = config.search.kind === "searxng" ? data.results || [] : data.web?.results || [];
+  const clip = (s, k) => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, k);
+  return { results: list.slice(0, n).map((x) => ({ title: clip(x.title, 140), url: clip(x.url, 300), snippet: clip(x.content ?? x.description, 400) })) };
+}
+
+const readBody = (req, max) => new Promise((ok, fail) => {
+  let size = 0; const parts = [];
+  req.on("data", (c) => { size += c.length; if (size > max) { fail(Object.assign(new Error("too big"), { status: 413 })); req.destroy(); } else parts.push(c); });
+  req.on("end", () => ok(Buffer.concat(parts).toString("utf8")));
+  req.on("error", fail);
+});
+
+/* One handler for both routes. Only this page may use them, as for the cloud brain. */
+export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
+  return async (req, res) => {
+    const reply = (status, obj) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+    if (req.method !== "POST") return reply(405, { reason: "bad-request" });
+    if (!/^application\/json\b/i.test(req.headers["content-type"] || "")) return reply(415, { reason: "bad-request" });
+    const origin = req.headers.origin;
+    if (origin) {
+      let host = null;
+      try { host = new URL(origin).host; } catch { /* malformed origin */ }
+      if (host !== req.headers.host) return reply(403, { reason: "bad-request" });
+    }
+    let body;
+    try { body = JSON.parse(await readBody(req, config.server.maxBodyBytes)); } catch (e) { return reply(e.status || 400, { reason: "bad-request" }); }
+    const ctl = new AbortController();
+    res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
+    const timer = setTimeout(() => ctl.abort(), config.ai.requestTimeoutMs);
+    try {
+      const path = new URL(req.url, "http://x").pathname;
+      const out = path === config.ai.endpoints.search
+        ? await webSearch({ config, q: body.q, fetchImpl, signal: ctl.signal })
+        : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate, fetchImpl, signal: ctl.signal });
+      reply(200, out);
+    } catch {
+      if (!res.writableEnded) reply(200, { reason: ctl.signal.aborted ? "timeout" : "default" }); // no conversation in logs
+    } finally { clearTimeout(timer); }
+  };
+}

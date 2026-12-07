@@ -99,7 +99,7 @@ const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven
 /* "50%", "fifty percent", "1.2", "max", "up" → a value within [min, max], or null */
 export function rangeValue(words, opt, now) {
   const w = clean(words).replace(/^(to|at) /, "");
-  const span = opt.max - opt.min, step = span / 8;
+  const span = opt.max - opt.min, step = span / (opt.levels || 8);
   const clamp = (v) => Math.min(opt.max, Math.max(opt.min, v));
   if (/^(max|maximum|full|highest|all the way up|right up|as (high|loud|fast) as (it goes|possible))$/.test(w)) return opt.max;
   if (/^(min|minimum|lowest|all the way down|right down|as (low|quiet|slow) as (it goes|possible))$/.test(w)) return opt.min;
@@ -110,6 +110,7 @@ export function rangeValue(words, opt, now) {
   if (!m) return null;
   const n = /^\d/.test(m[1]) ? +m[1] : NUM[m[1]];
   if (n == null || !Number.isFinite(n)) return null;
+  if (opt.levels && !m[2] && n >= 0 && n <= opt.levels) return opt.min + span * n / opt.levels; // "volume 8" on a 0 to 10 scale
   if (m[2] || !(n >= opt.min && n <= opt.max)) return n >= 0 && n <= 100 ? clamp(opt.min + span * n / 100) : null;
   return n;
 }
@@ -233,7 +234,7 @@ export function readOptions(root) {
         const base = { key, label, alt: [ctl.getAttribute("aria-label"), ...(ALIASES[key] || [])].filter(Boolean), group, el: ctl, locked: privacy || LOCKED_KEYS.has(key) };
         if (ctl.classList.contains("sw")) out.push({ ...base, kind: "switch" });
         else if (ctl.tagName === "SELECT") out.push({ ...base, kind: "choice", choices: [...ctl.options].map((o) => ({ label: o.textContent.trim(), value: o.value })) });
-        else if (ctl.tagName === "INPUT" && ctl.type === "range") out.push({ ...base, kind: "range", min: +ctl.min, max: +ctl.max, step: +ctl.step || 0 });
+        else if (ctl.tagName === "INPUT" && ctl.type === "range") out.push({ ...base, kind: "range", min: +ctl.min, max: +ctl.max, step: +ctl.step || 0, levels: +ctl.dataset.levels || 0 });
         else if (ctl.tagName === "INPUT") out.push({ ...base, kind: "text" });
         else out.push({ ...base, kind: "button", alt: [...base.alt, txt(ctl)], anywhere: key === "vtest" || key === "saveans" });
       }

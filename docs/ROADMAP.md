@@ -27,8 +27,10 @@ The numbered lists further down hold the details; this is the order to do them i
    answer, a misheard word: Orion says plainly what happened and what it will do (retry, wait, or use
    the Local brain), never freezes or goes silent. Details: Jarvis 16.
 7. "Orion" wake word (needs the real mic in the real room).
-7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (Orion
-   already expects Ollama's usual address, http://localhost:11434). Check the model can use
+7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (built 7 Dec: put
+   ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
+   then a web search from the mini PC, then Claude only if needed. On the day: `npm run models:test -- --model a,b,c`
+   to compare the Qwen sizes, then pick the search (SearXNG on the mini PC, or Brave). Check the model can use
    tools, so weather, email and voice commands work on Local too. Planned first try: a Qwen 27B at
    4-bit (about 25-29 GB of the 32 GB in use; roughly speaking pace once started, but a long wait
    before the first word). Also try a mixture-of-experts version (e.g. "30B-A3B", often 4-6x

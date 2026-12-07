@@ -1,0 +1,77 @@
+/* The Local and Hybrid brains, page side.
+ *
+ * local:  the model on this machine answers, through the Orion server (config.ai.endpoints.local, which passes it to
+ *         ORION_LOCAL_URL). Nothing leaves the machine.
+ * hybrid: the model on this machine tries first. If it says it can't (it needs current information, or more than it can
+ *         do well), Orion searches the web from this machine (only the search words go out) and lets it try again with
+ *         the results; only if it still can't, or nothing answers here, does Claude answer. Claude is asked only when needed.
+ * Both send back the same events as every backend (ai/client.js). */
+
+const post = async (fetchImpl, url, body, signal) => {
+  let r;
+  try { r = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
+  catch (e) { if (signal?.aborted) throw e; return { reason: "no-server" }; }
+  if (r.status === 404) return { reason: "no-server" };
+  return r.json().catch(() => ({ reason: "default" }));
+};
+
+/* The search results, given to the local model as a note on the question (this ask only: the history is unchanged). */
+export function withResults(messages, q, results) {
+  const at = messages.map((m) => m.role).lastIndexOf("user");
+  if (at < 0) return messages;
+  const list = results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join("\n\n");
+  const note = `Web search for "${q}" (from this machine, just now):\n\n${list}\n\nAnswer from these results, saying roughly how recent they are. If they don't answer it, reply with only: ESCALATE: none.`;
+  const out = messages.slice();
+  out[at] = { ...out[at], note: [out[at].note, note].filter(Boolean).join("\n\n") };
+  return out;
+}
+
+export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a) } = {}) {
+  return {
+    name: "local",
+    needsNetwork: false,
+    async *ask({ system, messages, tools = [], signal, config }) {
+      if (!config.ai.hasLocal) { yield { type: "error", reason: "no-backend" }; return; }
+      yield { type: "progress", steps: ["Thinking on this machine"], at: 0 };
+      const r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools }, signal);
+      if (r.reason) { yield { type: "error", reason: r.reason }; return; }
+      if (r.text) yield { type: "text", text: r.text };
+      for (const c of r.calls || []) yield { type: "tool_call", id: c.id, name: c.name, input: c.input };
+      yield { type: "done" };
+    },
+  };
+}
+
+/* cloud: the cloud backend (Claude). isOnline: whether Claude can be reached. */
+export function createHybridBackend({ cloud, isOnline = () => true, fetchImpl = (...a) => globalThis.fetch(...a) }) {
+  return {
+    name: "hybrid",
+    needsNetwork: false, // the local part works offline
+    async *ask(args) {
+      const { system, messages, tools = [], signal, config } = args;
+      const STEPS = ["Thinking on this machine", "Searching the web", "Asking Claude"];
+      const toClaude = async function* (at) {
+        if (!isOnline()) { yield { type: "text", text: "I can't answer that on this machine, and Claude needs the internet. Try again once you're back online." }; yield { type: "done" }; return; }
+        yield { type: "progress", steps: STEPS, at };
+        yield* cloud.ask({ ...args, web: args.web });
+      };
+      // photos and files need Claude for now; so does a conversation with no local model
+      const last = [...messages].reverse().find((m) => m.role === "user");
+      if (!config.ai.hasLocal || last?.files?.length) { yield* toClaude(2); return; }
+
+      yield { type: "progress", steps: STEPS, at: 0 };
+      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, canEscalate: true }, signal);
+      if (r.reason) { yield* toClaude(2); return; } // nothing answering here: Claude takes it
+      if (r.escalate && r.search) {
+        const q = r.search; // only the local model's search words go out, never the conversation
+        yield { type: "progress", steps: STEPS, at: 1 };
+        const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
+        if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, canEscalate: true }, signal);
+      }
+      if (r.reason || r.escalate || (!r.text && !r.calls?.length)) { yield* toClaude(2); return; }
+      if (r.text) yield { type: "text", text: r.text };
+      for (const c of r.calls || []) yield { type: "tool_call", id: c.id, name: c.name, input: c.input };
+      yield { type: "done" };
+    },
+  };
+}
