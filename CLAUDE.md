@@ -263,6 +263,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   the Orion server, in pieces, to be spoken; nothing else is sent and the text is never logged.
   Never on Local (the computer's voice speaks instead). The recording itself never goes in the
   repository. A voice may only be made from your own recording or with the speaker's consent.
+  "Save what Orion just said" (Settings → Voice) downloads the last answer spoken wholly in that voice as an MP3, on
+  the user's request, for their own videos; it is kept in memory only (cloudVoice.lastRecording()), never stored or
+  sent anywhere, and such clips never go in the repo.
   Private voice on the mini PC (same recording) replaces ElevenLabs when it arrives.
 - Interrupt by talking (Settings → Voice, on by default): while Orion speaks, and only once you
   have allowed the microphone, its loudness is measured on this device to notice you starting to

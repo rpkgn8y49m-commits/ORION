@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { start } from "../../scripts/serve.mjs";
 import { wordTimes, voiceReason } from "../../scripts/voice-proxy.mjs";
-import { voiceChunks } from "../../src/voice/speak.js";
+import { voiceChunks, createCloudVoice } from "../../src/voice/speak.js";
 
 const KEY = "el-test-not-a-real-key", VOICE = "voice123";
 const seen = [];
@@ -93,4 +93,20 @@ test("word timing: from the voice's own timings, or spread evenly if they don't 
   assert.deepEqual(wordTimes("Hi you", { characters: ["x"], character_start_times_seconds: [0], character_end_times_seconds: [1.2] }), [[0, 0], [3, .6]]);
   assert.equal(voiceReason(429, "too_many_concurrent_requests"), "busy");
   assert.equal(voiceReason(500), "default");
+});
+
+test("the last answer spoken wholly in your voice can be saved; nothing before the first, nothing if it fell back", async () => {
+  const config = { voice: { endpoint: "/voice", timeoutMs: 1000, chunkChars: 40 } };
+  const makeAudio = () => { const a = { play: async () => { setTimeout(() => a.onended(), 1); }, pause() {} }; return a; };
+  const ok = (bytes) => async () => ({ ok: true, json: async () => ({ audio: Buffer.from(bytes).toString("base64"), type: "audio/mpeg", words: [] }) });
+  const raf = (f) => setTimeout(f, 1);
+  const v = createCloudVoice({ config, fetchImpl: ok([1, 2, 3]), makeAudio, raf });
+  assert.equal(v.lastRecording(), null);
+  await new Promise((done) => v.speak("Hello there. This is a second sentence, long enough to make pieces.", { onEnd: done }));
+  const b = v.lastRecording();
+  assert.equal(b.type, "audio/mpeg");
+  assert.ok(b.size >= 6, "every piece is kept, in order");
+  const bad = createCloudVoice({ config, fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({ reason: "busy" }) }), makeAudio, raf });
+  await new Promise((done) => bad.speak("Hello.", { onFail: done }));
+  assert.equal(bad.lastRecording(), null);
 });

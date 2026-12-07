@@ -4,7 +4,8 @@
  *
  * voiceChunks(text, max) → [{ start, text }]   pure: where the answer is cut
  * createCloudVoice({ config, fetchImpl, makeAudio, raf })
- *   → { speak(text, { rate, volume, onWord(charIndex), onEnd(), onFail(reason, fromChar) }), cancel(), waiting }
+ *   → { speak(text, { rate, volume, onWord(charIndex), onEnd(), onFail(reason, fromChar) }), cancel(), waiting, lastRecording() }
+ *   lastRecording(): the last answer spoken wholly in your voice, as one MP3 Blob (kept in memory only, never stored), or null
  *   onWord follows the sound; onFail hands the rest of the answer back (from fromChar) so the device
  *   voice can finish it. Exactly one of onEnd or onFail follows each speak(), unless cancelled.
  */
@@ -37,7 +38,7 @@ export function voiceChunks(text, max) {
 const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
 
 export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetch(...a), makeAudio = () => new Audio(), raf = (f) => requestAnimationFrame(f) }) {
-  let run = 0, audio = null, waiting = false;
+  let run = 0, audio = null, waiting = false, last = null, got = [];
 
   async function fetchChunk(chunks, k, me) {
     const c = chunks[k], ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs);
@@ -76,7 +77,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
 
   function speak(text, { rate = 1, volume = 1, onWord = () => {}, onEnd = () => {}, onFail = () => {} } = {}) {
     cancel();
-    const me = ++run, chunks = voiceChunks(text, config.voice.chunkChars);
+    const me = ++run, chunks = voiceChunks(text, config.voice.chunkChars); got = [];
     if (!chunks.length) { onEnd(); return; }
     waiting = true;
     (async () => {
@@ -87,11 +88,13 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
           if (me !== run || !data) return;
           pending = k + 1 < chunks.length ? fetchChunk(chunks, k + 1, me) : null;
           pending?.catch(() => {}); // a failure there is handled when its turn comes
+          got.push(b64ToBlob(data.audio, data.type || "audio/mpeg"));
           await play(data, chunks[k], { rate, volume, onWord }, me);
           if (me !== run) return;
           if (k + 1 < chunks.length) waiting = true;
         }
         waiting = false;
+        last = new Blob(got, { type: "audio/mpeg" });
         onEnd();
       } catch (e) {
         if (me !== run) return;
@@ -106,7 +109,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
     if (audio) { try { audio.pause(); } catch { /* already stopped */ } audio = null; }
   }
 
-  return { speak, cancel, get waiting() { return waiting; } };
+  return { speak, cancel, get waiting() { return waiting; }, lastRecording: () => last };
 }
 
 /* What Orion says when your voice can't be used, before the device voice takes over. */
