@@ -379,6 +379,19 @@ body.ringing .convo,body.ringing .sugg{opacity:0!important;transition:opacity .3
 .nrow .nh small{color:var(--mute);font-size:12px}
 .nrow textarea{width:100%;min-height:72px;resize:vertical;background:var(--s2);color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;line-height:1.5}
 .nempty{padding:14px 16px;color:var(--mute);font-size:14px}
+/* tasks: in Settings a tick box, the words and Delete; on the card a tap ticks one off (or back) */
+.trow{display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.trow input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.trow input[type=text]{flex:1;min-width:0;background:transparent;color:inherit;border:1px solid transparent;border-radius:8px;padding:6px 8px;font:inherit;font-size:14px}
+.trow input[type=text]:focus{border-color:var(--line);background:var(--s2);outline:none}
+.trow.dn input[type=text]{text-decoration:line-through;color:var(--mute)}
+.trow.tnew input[type=text]{border-color:var(--line);background:var(--s2)}
+#tasklist li[data-t]{cursor:pointer}
+#tasklist li.dn{text-decoration:line-through;opacity:.55}
+#tasklist li.dn::before{background:currentColor;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+#tasklist li.more::before{display:none}
+#tasklist li.more{opacity:.7;font-size:.9em}
 
 /* a note opened by asking ("open my shopping list"): its own frosted window right of Orion (under it on a phone), upright, not one of the cards; long lists scroll */
 .listwin{position:fixed;right:6vw;top:50%;transform:translateY(-60%);width:min(280px,78vw);max-height:62vh;overflow-y:auto;padding:22px 26px 20px;border-radius:22px;z-index:6;

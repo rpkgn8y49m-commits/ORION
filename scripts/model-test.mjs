@@ -38,6 +38,8 @@ export const CASES = [
   ["note", "add milk and eggs to my shopping list", tool("add_note", (i) => /milk/i.test(i.text) && /shop/i.test(lc(i.note)))],
   ["read-note", "what's on my shopping list", tool("read_notes", (i) => /shop/i.test(lc(i.note)))],
   ["remove-note", "take eggs off the shopping list", tool("remove_from_note", (i) => /egg/i.test(lc(i.text)))],
+  ["task", "add call the dentist to my tasks", tool("add_task", (i) => /dentist/i.test(i.text))],
+  ["tick-task", "I've called the dentist, tick it off", tool("complete_task", (i) => /dentist/i.test(lc(i.task)))],
   ["weather", "what's the weather like", tool("get_weather")],
   ["weather-place", "will it rain in Manchester today", tool("get_weather", (i) => /manchester/i.test(lc(i.place)))],
   ["briefing", "give me my briefing", tool("show_briefing")],

@@ -20,6 +20,8 @@ The numbered lists further down hold the details; this is the order to do them i
    (the voice switch is one of the voice commands).~~ Done 6 Dec (the wake word itself is still phase 2).
 4. ~~Live answers from the web (Claude web search).~~ Done 6 Dec.
 5. ~~Reminders, timers and alarms.~~ Done 6 Dec (the Reminders card in the briefing is real now).
+5b. ~~Tasks that work.~~ Done 8 Dec: add, read, tick off and delete by voice or typing, kept on this machine; the
+   briefing's Tasks card is real and a tap ticks one off; Settings → General → Tasks. Microsoft To Do joins it in 9.
 
 **Phase 2: onto the hub (11 December)**
 6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.

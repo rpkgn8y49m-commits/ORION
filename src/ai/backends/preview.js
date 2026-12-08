@@ -359,6 +359,45 @@ export function controlReply(name, res) {
 }
 const listOf = (a) => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
 
+/* Tasks in the preview: "add call the dentist to my tasks", "new task: book the review", "what's on my to-do list?",
+ * "tick off the dentist", "I've called the dentist", "mark the car tax as done", "delete the dentist task". Checked
+ * before notes, so a to-do list is never taken for a note called "to-do". */
+const TASK_TOOLS = new Set(["add_task", "read_tasks", "complete_task", "remove_task"]);
+const TASKS = "(?:(?:the |my )?(?:tasks?|task list|to-?do'?s|to-?do list|to do list|to dos|list of tasks|jobs list))";
+export function taskIntent(text) {
+  const t = String(text).replace(/[!?]+/g, "").replace(/\s+/g, " ").trim().replace(/^(orion,? |please |can you |could you |will you )+/i, "").replace(/\.$/, "");
+  let m;
+  if ((m = t.match(new RegExp(`^(?:add|put|stick|pop) (.+?) (?:to|on|onto) ${TASKS}$`, "i")))) return { name: "add_task", input: { text: m[1] } };
+  if ((m = t.match(/^(?:add a |new |make a |create a )(?:task|to-?do)(?: to| for)?:? (.+)$/i)) || (m = t.match(/^(?:task|to-?do): (.+)$/i))) return { name: "add_task", input: { text: m[1] } };
+  if ((m = t.match(new RegExp(`^(?:take|cross|tick) (.+?) off ${TASKS}$`, "i")))) return { name: "complete_task", input: { task: m[1] } };
+  if ((m = t.match(new RegExp(`^(?:remove|delete) (.+?) from ${TASKS}$`, "i")) || t.match(/^(?:delete|remove) the (.+?) (?:task|to-?do)$/i))) return { name: "remove_task", input: { task: m[1] } };
+  if ((m = t.match(/^(?:tick off|check off|cross off) (?:the )?(.+?)(?: task)?$/i)) || (m = t.match(/^mark (?:the )?(.+?)(?: task)? (?:as )?(?:done|finished|complete|completed)$/i))) return { name: "complete_task", input: { task: m[1] } };
+  if ((m = t.match(/^(?:the )?(.+?) (?:task )?is (?:done|finished|sorted)$/i)) && !/^(?:it|that|this|everything|all)$/i.test(m[1])) return { name: "complete_task", input: { task: m[1] } };
+  if ((m = t.match(/^(?:untick|un-tick|reopen) (?:the )?(.+?)(?: task)?$/i)) || (m = t.match(/^(?:the )?(.+?) (?:isn't|is not) done(?: after all)?$/i))) return { name: "complete_task", input: { task: m[1], undo: true } };
+  if ((m = t.match(/^i(?:'ve| have)? (?:done|finished|sorted) (?:the )?(.+)$/i)) && !/^(?:it|that|this|everything)$/i.test(m[1])) return { name: "complete_task", input: { task: m[1] } };
+  if ((m = t.match(/^i(?:'ve| have) ((?:called|rung|phoned|booked|paid|sent|emailed|bought|renewed|replied to|cancelled|fixed|posted|returned|picked up|collected) .+)$/i))) return { name: "complete_task", input: { task: m[1] } };
+  if (new RegExp(`^(?:what'?s|what is|what are) (?:on |in )?${TASKS}$`, "i").test(t) || new RegExp(`^(?:read|show|open|list|go through) (?:me )?${TASKS}$`, "i").test(t)
+    || /^(?:what (?:have|do) i (?:got |have )?(?:left )?to do|what(?:'s| is) (?:left )?to do|my (?:tasks|to-?do list))$/i.test(t)) return { name: "read_tasks", input: {} };
+  return null;
+}
+export function taskReply(name, res) {
+  const d = res?.ok ? res.data : null;
+  if (name === "remove_task") {
+    if (res?.error === "declined") return "Okay, I've left it.";
+    if (res?.error === "not-found") return res.message || "I can't find a task like that.";
+    return d?.removed ? "Deleted." : "I couldn't delete that.";
+  }
+  if (!d) return "I couldn't do that just now.";
+  if (name === "add_task") return d.added ? (d.dup ? `"${d.task}" is already on your tasks.` : `Added "${d.task}" to your tasks.`) : "I didn't catch the task.";
+  if (name === "complete_task") {
+    if (!d.done && d.reason === "not-found") return "I can't find a task like that.";
+    if (d.undo) return `Okay, "${d.task}" is back on your tasks.`;
+    return d.left ? `Ticked off. ${d.left} to go.` : "Ticked off. That's everything done.";
+  }
+  if (!d.tasks?.length) return d.doneToday ? `Nothing left to do. You've ticked off ${d.doneToday} today.` : "Your tasks are clear.";
+  return `${d.tasks.length === 1 ? "One task" : `${d.tasks.length} tasks`}: ${listOf(d.tasks)}.`;
+}
+
 export function createPreviewBackend() {
   return {
     name: "preview",
@@ -371,9 +410,9 @@ export function createPreviewBackend() {
 
       // a tool has run: say what happened
       if (last.role === "tool") {
-        if (REMINDER_TOOLS.has(last.name) || NOTE_TOOLS.has(last.name)) {
+        if (REMINDER_TOOLS.has(last.name) || NOTE_TOOLS.has(last.name) || TASK_TOOLS.has(last.name)) {
           await pause(PAUSE.afterTool / 2);
-          yield { type: "text", text: NOTE_TOOLS.has(last.name) ? noteReply(last.name, last.content) : reminderReply(last.name, last.content) };
+          yield { type: "text", text: TASK_TOOLS.has(last.name) ? taskReply(last.name, last.content) : NOTE_TOOLS.has(last.name) ? noteReply(last.name, last.content) : reminderReply(last.name, last.content) };
           yield { type: "done" };
           return;
         }
@@ -413,7 +452,7 @@ export function createPreviewBackend() {
         yield { type: "done" };
         return;
       }
-      const ctl = noteIntent(text) || reminderIntent(text) || controlIntent(text);
+      const ctl = taskIntent(text) || noteIntent(text) || reminderIntent(text) || controlIntent(text);
       if (ctl) {
         await pause(PAUSE.start.quick / 2);
         yield { type: "tool_call", id: `${ctl.name}-${messages.length}`, name: ctl.name, input: ctl.input };

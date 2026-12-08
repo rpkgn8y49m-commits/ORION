@@ -46,7 +46,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   still can't (or replied ESCALATE: none: too hard, a long document), or nothing answers on this machine, Claude answers
   the same conversation, with its own web search. Photos and files go straight to Claude. Offline, Orion says Claude needs the
   internet. The steps show as "Thinking on this machine", "Searching the web", "Asking Claude". Local never hands on.
-- Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 30 everyday Orion requests with the
+- Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 32 everyday Orion requests with the
   real system prompt and tools (scripts/model-test.mjs CASES) and scores them: the right tool with sensible details, a plain
   answer, or handing on what needs current information instead of making it up. Results in test-output/model-tests/.
 - History is append-only (Claude checks that earlier turns, thinking included, are unchanged):
@@ -185,6 +185,15 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   reading are instant; remove_from_note (a line, or the whole note) asks first. Notes have no briefing card (the user's choice: ask Orion instead); "open my shopping list" opens it in its own frosted window right of Orion (#listwin, never among the rotating cards), which follows changes and stays until "close it" (closeIntent), Escape, or the briefing or email cards; no limit on lines, long lists scroll;
   Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
   "note that…", "add … to my … list", "what's on my … list", "take … off …", "delete my … list", "read my notes".
+- Tasks (core/tasks.js, tools/tasks.js: add_task, read_tasks, complete_task, remove_task): one list of things to do,
+  kept in this browser's storage (settingsKey + ".tasks"), in the order added. Adding, reading and ticking off are instant
+  (a ticked task stays, struck through, for a day so it can be ticked back, then goes by itself); remove_task asks first.
+  Found by a few of their words ("tick off the dentist" finds "Call the dentist"). The briefing's Tasks card shows the
+  first four open ones (then today's ticked ones); a tap ticks one off or back. Settings → General → Tasks: add, edit,
+  tick or delete. The preview understands "add … to my tasks / to-do list", "new task: …", "what's on my to-do list",
+  "tick off …", "mark … as done", "I've called the dentist", "untick …", "delete the … task" (taskIntent, checked before
+  notes, so a to-do list is never a note called "to-do"). Things at a set time are reminders; things to buy, a note.
+  Microsoft To Do comes later with the Outlook sign-in (roadmap 9).
 - Little touches (Settings → Look, P.touches, default on; off for reduced motion): rare events drawn in the backdrop
   shaders (sharp.js), each shown by the AMB uniform, which eases to 0 while cards are out or Orion sleeps. Clear Sky:
   planes at any heading within about 30 degrees of level (two schedules, 170 s and 290 s) and one to three birds
@@ -342,6 +351,10 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   conversation, like anything else said there). Listed in Settings → General → Notes, where they can be edited or
   deleted. Deleting a note, or a line from one, by voice asks first. The model never browses notes by itself: it reads
   them only when a request needs them ("what's on my shopping list?").
+- Tasks ("add call the dentist to my tasks"): only what you ask Orion to add, kept in this browser's storage on this
+  machine (a local file in the desktop apps), never synced or sent anywhere except as part of the conversation that asks
+  about them, like notes. Ticked tasks go by themselves after a day. Listed in Settings → General → Tasks, where they can
+  be edited or deleted; deleting one by voice asks first. The model reads them only when a request needs them.
 - Connectors (calendar, mail, files): off until you turn each on; read only what a request
   needs; nothing copied into memory; anything that sends, books, buys or deletes asks first.
 - Voice typing in the browser uses the browser's speech service (Apple in Safari, Google in

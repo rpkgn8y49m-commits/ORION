@@ -158,5 +158,5 @@ test("the model test scores a model on Orion's everyday requests", async () => {
   assert.ok(r.rows.find((x) => x.name === "knowledge").passed === 0);
   assert.ok(r.score > 0 && r.score < 50);
   assert.ok(lines.some((l) => /Score \d+%/.test(l)));
-  assert.equal(asked.at(-1).tools.length, 21); // Orion's real tools
+  assert.equal(asked.at(-1).tools.length, 25); // Orion's real tools
 });

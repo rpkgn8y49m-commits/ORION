@@ -8,8 +8,9 @@ import { CONTROL_TOOLS } from "./control.js";
 import { REMINDER_TOOLS } from "./reminders.js";
 import { calculator } from "./calculator.js";
 import { NOTE_TOOLS } from "./notes.js";
+import { TASK_TOOLS } from "./tasks.js";
 
-export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage, ...CONTROL_TOOLS, ...REMINDER_TOOLS, ...NOTE_TOOLS, calculator];
+export const DEFAULT_TOOLS = [sendMessage, showBriefing, getWeather, checkEmail, readEmail, checkMessages, readMessage, ...CONTROL_TOOLS, ...REMINDER_TOOLS, ...NOTE_TOOLS, ...TASK_TOOLS, calculator];
 
 export function createDefaultTools({ config }) {
   const r = createToolRegistry({ config });
