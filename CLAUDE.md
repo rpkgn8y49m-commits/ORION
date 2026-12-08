@@ -6,6 +6,8 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 
 ## Status
 Plans, decisions and the agreed to-do order: docs/ROADMAP.md (read it at the start of a session).
+How Orion behaves, apart from its look: docs/behaviour-profile-1.md, the user's baseline for future designs ("use behaviour
+profile 1"). Keep it in step when agreed behaviour changes; a change to the baseline itself becomes profile 2.
 The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
