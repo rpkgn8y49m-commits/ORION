@@ -65,12 +65,17 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   daytime and an evening theme; choosing a theme by hand turns it off.
 - Launch: the wordmark's letters grow in turn while the launch sound (audio/launch.js: Choir,
   Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
-  Start-up (Settings → Sounds → Start-up screen, on by default; agreed from mock-ups): every start, first the
-  start-up music (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up
-  music turns it off) while a faint ring pulses with its beats, five dots light and "Waking up" shows (#bootst, with a
-  barely-there "Tap to skip"); when the music has finished (BOOT_MUSIC.length), the normal launch: the ring draws on
-  from above the first O and Orion sings its name at its usual speed, then "Ready" and the clock. A tap or any key skips
-  to the launch. At every launch each letter's shadow (letterShadows, .wsd) starts large and blurred, as if the letter
+  Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
+  start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
+  (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up music turns it off).
+  Close on the first O: a point of light appears at its top on the first heartbeat (never before) and pulses with each
+  beat; on the hit it blooms (no sparks) and the ring shines into existence there, drawing itself round as the view pulls
+  back and opening out to Orion's own ring; each letter rises on its note as Orion sings its name (the launch sound, when
+  the music has finished); then a white bar crosses the letters on a slight diagonal, seen only on the letters, with a
+  crystal-glass tap (audio/glass-tap.js: the launch sound's fifth high up, a high E for Horizon, short and a touch
+  muffled); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
+  faint "Tap to skip": a tap or any key goes to Orion's own launch at once (sung, unless the name is already being sung).
+  Reduced motion skips it. At every launch each letter's shadow (letterShadows, .wsd) starts large and blurred, as if the letter
   were above, on the watcher's side of the screen, and shrinks and sharpens until it lands under its letter.
   Waking from sleep sings the name again at its usual speed (Sing when waking), but not when the mic woke it.
   Without the start-up screen the sound plays on the first launch of the day by default (Play the launch sound).
@@ -278,8 +283,8 @@ index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/
 src/ main.js config.js settings.js
      state/{states,machine}.js   ai/{client,prompts}.js ai/backends/*.js
      tools/{registry}.js + one file per tool   core/assistant.js   platform/*.js
-     audio/{sounds,launch,boot-music,date-sounds}.js  voice/{listen,speak}.js
-     ui/ (dom, orb, wordmark, caption, progress-ring, waveform, settings-voice, special-days, date-fx, backdrop/, views, panels)
+     audio/{sounds,launch,boot-music,glass-tap,date-sounds}.js  voice/{listen,speak}.js
+     ui/ (dom, orb, wordmark, cine-launch, caption, progress-ring, waveform, settings-voice, special-days, date-fx, backdrop/, views, panels)
 ```
 
 ## Config and secrets

@@ -190,11 +190,13 @@ try {
   await d.mouse.click(400, 400);
   await d.waitForTimeout(900);
   check(!(await d.isVisible("#start")), "one click removes the start screen");
-  check(await d.evaluate(() => document.body.classList.contains("waking") && !document.getElementById("bootst").hidden), "then the start-up: the ring wakes with the music, \"Waking up\"");
+  check(await d.evaluate(() => document.body.classList.contains("waking") && !!document.querySelector(".cine .cword text")), "then the start-up launch: full screen, close on the first O, with the music");
   await shot(d, "startup-waking");
   await d.mouse.click(400, 400);
   await d.waitForTimeout(300);
   check(await d.evaluate(() => !document.body.classList.contains("waking") && document.getElementById("wmb").classList.contains("launch") && !!document.getElementById("wmbS")), "a tap skips to the launch: the letters land with their shadows");
+  await d.waitForTimeout(500);
+  check(await d.evaluate(() => !document.querySelector(".cine")), "and the start-up picture has gone");
   // without the start-up screen, the launch sound plays on the first launch of the day only
   await open(d, "assistant", { startScreen: false }, { start: true });
   check(await d.isVisible("#start"), "without the start-up screen, the start screen still shows when the launch will play");
