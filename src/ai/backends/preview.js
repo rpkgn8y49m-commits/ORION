@@ -210,7 +210,17 @@ export function ringIntent(text) {
 export function endIntent(text) {
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((ok|okay|right|great|cool|lovely|perfect|brilliant|cheers|thanks|thank you|no|nope|orion)( |$))+/, "").replace(/( (thanks|thank you|cheers|orion|then|mate))+$/, "").trim();
-  return /^(thats (all|it|everything|enough)|bye|bye bye|goodbye|good bye|bye for now|see you|see ya|see you later|talk later|talk to you later|im done|all done|nothing else|im finished|that will do|thatll do)$/.test(t);
+  return /^(thats (all|it|everything|enough)|ok bye|bye|bye bye|goodbye|good bye|(bye|goodbye) for now|see you( later| soon)?|see ya|(talk|speak)( to you)? (later|soon)|im done|all done|nothing else|nothing more|no more questions|im finished|that will do|thatll do)$/.test(t);
+}
+
+/* Orion's own reply ends with a goodbye ("Goodbye! Talk soon."): the conversation is over, so the mic doesn't open
+ * again. Only a short reply whose last sentence is the goodbye ("I said goodbye to Jordan" is not one). */
+export function farewellReply(text) {
+  const s = String(text || "").trim();
+  if (!s || s.length > 160) return false;
+  const last = s.split(/(?<=[.!?])\s+/).filter(Boolean).pop().toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^(ok|okay|alright|right|great|lovely|no problem|anytime|any time)( |$)/, "").trim();
+  return /^(bye( bye| for now| then)?|goodbye( for now| then)?|good bye|see you( later| soon| next time)?|talk( to you)? (soon|later)|speak( to you)? (soon|later)|take care|until next time|have a (good|great|nice|lovely) (one|day|evening|night|afternoon|morning))( [a-z]+)?$/.test(last);
 }
 
 /* "Close it", "close the list", "put that away", "hide the cards": closes whatever cards are open (a note, email, the

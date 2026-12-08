@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyControl, findTheme, pickVoice, CONTROL_TOOLS } from "../../src/tools/control.js";
-import { controlIntent, sleepIntent, closeIntent, endIntent, noteIntent, controlReply } from "../../src/ai/backends/preview.js";
+import { controlIntent, sleepIntent, closeIntent, endIntent, farewellReply, noteIntent, controlReply } from "../../src/ai/backends/preview.js";
 import { curateVoices, shortName } from "../../src/voice/device-voice.js";
 import { THEMES } from "../../src/ui/backdrop/themes.js";
 import { DEFAULT_SETTINGS } from "../../src/settings.js";
@@ -136,7 +136,7 @@ test("noteIntent: opening a list reads it", () => {
 });
 
 test("the end of a conversation: that's all, goodbye (the mic closes, no sleep)", () => {
-  for (const t of ["That's all", "that's all thanks", "Goodbye", "bye Orion", "ok thanks, that's it", "Bye for now!", "no that's everything", "see you later", "I'm done"]) {
+  for (const t of ["That's all", "that's all thanks", "Goodbye", "bye Orion", "ok thanks, that's it", "Bye for now!", "no that's everything", "see you later", "I'm done", "ok bye", "speak soon", "talk to you soon", "nothing more"]) {
     assert.equal(endIntent(t), true, t); assert.equal(sleepIntent(t), false, t);
   }
   for (const t of ["that's all for tonight", "goodnight", "go to sleep"]) { assert.equal(endIntent(t), false, t); assert.equal(sleepIntent(t), true, t); }
@@ -158,4 +158,9 @@ test("while an alarm rings: stop or snooze, by voice", async () => {
   assert.deepEqual(ringIntent("five more minutes"), { snooze: 5 });
   assert.deepEqual(ringIntent("snooze it for 5"), { snooze: 5 });
   for (const t of ["what's the weather", "", "tell me about the history of alarm clocks in Europe please"]) assert.equal(ringIntent(t), null, t);
+});
+
+test("Orion's own goodbye ends the conversation: the mic doesn't open again", () => {
+  for (const t of ["Goodbye!", "Bye for now.", "No problem. Talk soon!", "Okay, take care.", "Anytime. Have a lovely evening!", "See you later, Sam.", "Glad I could help. Bye!"]) assert.equal(farewellReply(t), true, t);
+  for (const t of ["I said goodbye to Jordan for you.", "Goodbye is a Beatles song. Want to hear more?", "It's 18:20.", "", "Sure, what time should I set it for?"]) assert.equal(farewellReply(t), false, t);
 });

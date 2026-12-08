@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent, endIntent, approvalIntent, ringIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, endIntent, farewellReply, approvalIntent, ringIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
@@ -146,7 +146,7 @@ let stg={at:-9,to:"idle"};
 M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)uiSound(to);
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
-  if(to==="listening")sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
+  if(to==="listening"&&!autoHeard)sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
   if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start();
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
   if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
@@ -486,7 +486,7 @@ const ui={
     const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
       const cap=lm?.querySelector(".cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
-    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();endChime();save()}resolve()};
+    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(text)){convo=false;ending=true}endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
     if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
@@ -609,11 +609,12 @@ addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;do
 addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
 /* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
    say goodnight without using its go_to_sleep tool) */
-/* One chime per turn: while a spoken conversation goes on, only the mic's chime when it opens again (the "done" chime
-   as well made a double chime after every answer). The pair plays once, when you end it: "that's all", "goodbye". */
+/* Chimes in a spoken conversation: the mic's chime once, when you open it; none while the conversation goes on (the mic
+   opens again by itself, silently: a chime after every answer was irritating); one "done" chime when it is over
+   ("that's all", "goodbye", or Orion's own goodbye), and the mic stays closed. */
 let ending=false;
 const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
-const byeChime=()=>{sfx("done");setTimeout(()=>sfx("listen"),450)};
+const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */

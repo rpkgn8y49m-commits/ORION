@@ -225,10 +225,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   Keep listening: after answering something you said, the mic opens again until you go quiet.
   Voice typing listens through short pauses (continuous recognition) and sends what you said once you have been quiet
-  for config voice.endPauseMs (2 s), or when you tap the mic. Chimes: one per turn. While a spoken conversation goes on,
-  only the mic's chime as it opens again (no "done" chime too: the user found the pair after every answer irritating);
-  the pair (done, then listen) plays once when you end it: "that's all", "goodbye", "bye for now" (endIntent: the mic
-  closes, Orion stays awake), or "done" in Settings. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
+  for config voice.endPauseMs (2 s), or when you tap the mic. Chimes (the user's rule): the mic's chime once, when you
+  open the mic yourself; none while a spoken conversation goes on (the mic opens again by itself silently, also for an OK or
+  a ringing alarm); one "done" chime when the conversation is over, and the mic stays closed: "that's all", "goodbye", "bye
+  for now", "speak soon" (endIntent: the mic closes, Orion stays awake), "done" in Settings, or Orion's own reply ending in a
+  goodbye (farewellReply: "Goodbye! Talk soon."), so a goodbye is never followed by the mic opening again. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
   Approve by voice: when something needs your OK in a spoken conversation, the mic opens for the answer ("Say yes to
   approve, or no."). approvalIntent (ai/backends/preview.js): "yes", "send it", "go ahead" approve; "no", "cancel",
   "not now" decline; anything else declines and goes on as a new request ("change it to 3pm"). Typed answers work
