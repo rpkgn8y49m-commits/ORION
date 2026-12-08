@@ -731,7 +731,8 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
     setTimeout(()=>bus.disconnect(),(TL.end+8)*1000)}
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
   const hold=new URLSearchParams(location.search).get("handoff")==="hold"; /* a preview: the name stays and becomes the first scene */
-  const run=cine.play({letters:letterTimes(key),hold,
+  if(hold)document.body.classList.add("cinename"); /* the picture's name is Orion's name until the clock */
+  const run=cine.play({letters:letterTimes(key),hold,nameDone:()=>!document.body.classList.contains("launching"),onGone(){document.body.classList.remove("cinename")},
     onPrepare(skipped){document.body.classList.remove("waking");
       const singing=!!bus&&sing&&run.t()>=TL.launch-.1; /* the name is already being sung: let it finish */
       if(skipped&&bus&&!singing){const c=sounds.ctx;bus.gain.setTargetAtTime(0,c.currentTime,.08)}
