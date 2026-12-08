@@ -186,7 +186,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
           el.style.background = "transparent"; for (const c of back) c.style.opacity = (1 - b).toFixed(3); ring.style.opacity = (1 - r).toFixed(3);
           if (b >= 1) ended();
           if (nameAt == null && r >= 1 && (nameDone() || s > TL.handOff + 9)) nameAt = s;
-          if (nameAt != null) { const n = io((s - nameAt) / 1.1); word.style.opacity = (1 - n).toFixed(3); if (n >= 1) { finish(); return; } }
+          if (nameAt != null) { const n = io((s - nameAt) / 0.45); /* quick, and gone before the clock (which waits for it) comes in */ word.style.opacity = (1 - n).toFixed(3); if (n >= 1) { finish(); return; } }
         }
       } else {
         if (fadeFrom == null) { frame(s); if (s >= TL.handOff) fadeFrom = { at: s, len: TL.end - TL.handOff }; }

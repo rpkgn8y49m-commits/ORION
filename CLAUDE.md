@@ -144,7 +144,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   O, the date in small matching digits; always 24-hour, no AM/PM; Settings → Look → The clock turns it off). They
   show once Orion has rested a moment (config.ui.clockAfterRestMs, so Keep listening's quick pass through
   idle does not flash them; dimmed asleep) and step back for every other state. The name shows in the O
-  only at launch, then fades into the clock; the line across the O fades while the clock shows. Top right: briefing, sleep, Settings (gear) and full screen; Done or Escape leaves
+  only at launch, then fades out quickly (.namegoing, NAME_FADE_MS: the user wants no overlap and no cut) before the clock fades in; the line across the O fades while the clock shows. Top right: briefing, sleep, Settings (gear) and full screen; Done or Escape leaves
   Settings. The desktop app view (#desktop) is not in the navigation: the desktop app shows it by
   itself; in a browser it is a preview, from the foot of Settings.
 - Assistant page (styles/layouts.css, chosen in Settings → Layout; \ switches): Minimal by

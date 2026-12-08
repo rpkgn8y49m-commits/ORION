@@ -687,7 +687,7 @@ $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)
 
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
-let launchT=0;
+let launchT=0,nameGoT=0;const NAME_FADE_MS=520; /* the name's quick fade (styles: .namegoing) before the clock */
 /* the launch ring starts on Orion's ring straight above the first O of the name (about 10 o'clock) */
 function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage"),sr=st.getBoundingClientRect(),cs=getComputedStyle(st);
   const R=parseFloat(cs.getPropertyValue("--orb-r")),cx=sr.left+sr.width/2;if(!R||!w.width)return null; /* not laid out yet: the frame loop asks again */
@@ -697,7 +697,7 @@ let bootStart=null;
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
 /* still: the ring and name are put in place already drawn, without their animation (under the start-up launch, which hands over to them) */
 function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false}={}){bootT=performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still?1:0;if(!still){mark.launch(launchTiming());if(launch)letterShadows(launchTiming())}
-  if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
+  if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>{/* the name fades first, then the clock comes in */document.body.classList.add("namegoing");document.body.classList.remove("launching");clearTimeout(nameGoT);nameGoT=setTimeout(()=>document.body.classList.remove("namegoing"),NAME_FADE_MS)},(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
 function goSleep(){stop();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
@@ -940,7 +940,7 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   /* the mic in the O: on from the moment Orion listens, for at least a second, and while words are arriving */
   if(S==="listening"&&prevS!=="listening")listenAt=now;prevS=S;
   const micOn=S==="listening"||now<Math.max(listenAt+MIC_MIN_MS,heardAt+MIC_AFTER_MS);cur.mic=lerp(cur.mic,micOn?1:0,1-Math.exp(-dt*(micOn?6:4)));cur.heard=Math.exp(-Math.max(0,now-heardAt)/260);
-  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
+  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")&&!document.body.classList.contains("namegoing")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
   if(now-driftAt>2000&&orbSm.r){driftAt=now;const d=reduce.matches?{x:0,y:0}:clockDrift(now/1000,orbSm.r),fs=$("face").style;fs.setProperty("--fdx",d.x.toFixed(2)+"px");fs.setProperty("--fdy",d.y.toFixed(2)+"px")}
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;
