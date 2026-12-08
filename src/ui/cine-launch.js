@@ -27,7 +27,9 @@ const NS = "http://www.w3.org/2000/svg";
 const WORD = "ORION";
 
 export function createCineLaunch({ geometry, root = document.body, now = () => performance.now() }) {
-  function play({ letters, onPrepare = () => {}, onEnd = () => {} } = {}) {
+  /* hold (a preview, ?handoff=hold): the name and ring stay where they are while the black fades away behind them to
+   * Orion's backdrop, then hand over to Orion's own (already still, underneath) without moving */
+  function play({ letters, hold = false, onPrepare = () => {}, onEnd = () => {} } = {}) {
     const TL = cineTimeline(letters), G = geometry();
     const el = document.createElement("div"); el.className = "cine"; el.setAttribute("aria-hidden", "true");
     el.innerHTML = `<canvas class="cb"></canvas><div class="cam"><svg class="cring"></svg><svg class="cword" viewBox="0 0 420 100"></svg></div>
@@ -166,6 +168,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       GR.clearRect(0, 0, W, H); GR.drawImage(grain[Math.floor(t * 24) % 3], 0, 0, W, H);
     }
 
+    const back = [...el.querySelectorAll(".cb,.cf,.cvig,.cg,.cskip")];
     const t0 = now(); let done = false, prepared = false, fadeFrom = null, raf = 0;
     const t = () => (now() - t0) / 1000;
     const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); el.remove(); onEnd(); };
@@ -173,15 +176,24 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       if (done) return;
       const s = t();
       if (!prepared && s >= TL.prepare) { prepared = true; onPrepare(false); }
-      if (fadeFrom == null) { frame(s); if (s >= TL.handOff) fadeFrom = { at: s, len: TL.end - TL.handOff }; }
-      if (fadeFrom) { const f = cl((s - fadeFrom.at) / fadeFrom.len); el.style.opacity = (1 - io(f)).toFixed(3); if (f >= 1) { finish(); return; } }
+      if (hold && !fadeFrom?.skip) {
+        frame(s);
+        if (s >= TL.handOff) {
+          const b = io((s - TL.handOff) / 1.4), m = io((s - TL.handOff - 1.2) / 0.9); // the room fades, then the name and ring hand over
+          el.style.background = "transparent"; for (const c of back) c.style.opacity = (1 - b).toFixed(3);
+          cam.style.opacity = (1 - m).toFixed(3); if (m >= 1) { finish(); return; }
+        }
+      } else {
+        if (fadeFrom == null) { frame(s); if (s >= TL.handOff) fadeFrom = { at: s, len: TL.end - TL.handOff }; }
+        if (fadeFrom) { const f = cl((s - fadeFrom.at) / fadeFrom.len); el.style.opacity = (1 - io(f)).toFixed(3); if (f >= 1) { finish(); return; } }
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return {
       t,
       /* a tap or key: Orion's own launch starts at once (if it hasn't), and the picture fades quickly */
-      skip() { if (done || (fadeFrom && fadeFrom.len < 0.5)) return; const s = t(); if (!prepared) { prepared = true; onPrepare(true); } fadeFrom = { at: s, len: 0.4 }; },
+      skip() { if (done || (fadeFrom && fadeFrom.len < 0.5)) return; const s = t(); if (!prepared) { prepared = true; onPrepare(true); } fadeFrom = { at: s, len: 0.4, skip: true }; el.style.opacity = 1; },
     };
   }
   return { play };

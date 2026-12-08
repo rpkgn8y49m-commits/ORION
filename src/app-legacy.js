@@ -694,7 +694,8 @@ function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage")
 let bootStart=null;
 /* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
-function runBoot(quiet,{launch=false,force=false,silent=false,hold=0}={}){bootT=performance.now();bootStart=bootStartAngle();boot=0;mark.launch(launchTiming());if(launch)letterShadows(launchTiming());
+/* still: the ring and name are put in place already drawn, without their animation (under the start-up launch, which hands over to them) */
+function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false}={}){bootT=performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still?1:0;if(!still){mark.launch(launchTiming());if(launch)letterShadows(launchTiming())}
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>document.body.classList.remove("launching"),(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
@@ -728,11 +729,12 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
     scheduleGlassTap(c,bus,{at:T0+TL.tap,freq:glassNote(LAUNCH_SOUNDS[key].root),volume:P.vol});
     setTimeout(()=>bus.disconnect(),(TL.end+8)*1000)}
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
-  const run=cine.play({letters:letterTimes(key),
+  const hold=new URLSearchParams(location.search).get("handoff")==="hold"; /* a preview: the name stays and becomes the first scene */
+  const run=cine.play({letters:letterTimes(key),hold,
     onPrepare(skipped){document.body.classList.remove("waking");
       const singing=!!bus&&sing&&run.t()>=TL.launch-.1; /* the name is already being sung: let it finish */
       if(skipped&&bus&&!singing){const c=sounds.ctx;bus.gain.setTargetAtTime(0,c.currentTime,.08)}
-      runBoot(false,skipped?{launch:true,force:sing,silent:singing}:{launch:true,silent:true,hold:2200})},
+      runBoot(false,skipped?{launch:true,force:sing,silent:singing}:hold?{launch:true,silent:true,still:true,hold:3600}:{launch:true,silent:true,hold:2200})},
     onEnd(){removeEventListener("pointerdown",skip,true);removeEventListener("keydown",skip,true);starting=false;document.body.classList.remove("waking","booting")}});
   addEventListener("pointerdown",skip,true);addEventListener("keydown",skip,true)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
