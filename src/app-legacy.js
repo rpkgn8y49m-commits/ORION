@@ -9,7 +9,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent, endIntent, farewellReply, approvalIntent, ringIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, endIntent, endReply, farewellReply, approvalIntent, ringIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
@@ -612,7 +612,7 @@ addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.len
 /* Chimes in a spoken conversation: the mic's chime once, when you open it; none while the conversation goes on (the mic
    opens again by itself, silently: a chime after every answer was irritating); one "done" chime when it is over
    ("that's all", "goodbye", or Orion's own goodbye), and the mic stays closed. */
-let ending=false;
+let ending=false,lastBye="";
 const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
@@ -621,7 +621,8 @@ const send=(t,{voice=false}={})=>{convo=voice;
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
   /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */
   if(!pending.length&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
-if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");byeChime();return}
+/* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
+if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
   if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen||calcOpen)&&closeIntent(t)&&!calcOpen){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};

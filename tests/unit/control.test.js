@@ -164,3 +164,11 @@ test("Orion's own goodbye ends the conversation: the mic doesn't open again", ()
   for (const t of ["Goodbye!", "Bye for now.", "No problem. Talk soon!", "Okay, take care.", "Anytime. Have a lovely evening!", "See you later, Sam.", "Glad I could help. Bye!"]) assert.equal(farewellReply(t), true, t);
   for (const t of ["I said goodbye to Jordan for you.", "Goodbye is a Beatles song. Want to hear more?", "It's 18:20.", "", "Sure, what time should I set it for?"]) assert.equal(farewellReply(t), false, t);
 });
+
+test("ending a conversation: Orion answers briefly, never the same line twice running", async () => {
+  const { END_REPLIES, endReply } = await import("../../src/ai/backends/preview.js");
+  assert.ok(END_REPLIES.includes("As you wish."));
+  let last = "";
+  for (let i = 0; i < 40; i++) { const r = endReply(last); assert.ok(END_REPLIES.includes(r)); assert.notEqual(r, last); last = r; }
+  assert.equal(endReply("x", () => 0), END_REPLIES[0]);
+});

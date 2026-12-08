@@ -213,6 +213,14 @@ export function endIntent(text) {
   return /^(thats (all|it|everything|enough)|ok bye|bye|bye bye|goodbye|good bye|(bye|goodbye) for now|see you( later| soon)?|see ya|(talk|speak)( to you)? (later|soon)|im done|all done|nothing else|nothing more|no more questions|im finished|that will do|thatll do)$/.test(t);
 }
 
+/* What Orion says when you end a conversation ("that's all", "goodbye"): short, then the done chime and the mic stays
+ * closed. The user asked for something like "As you wish". endReply(last) never repeats the line said last time. */
+export const END_REPLIES = ["As you wish.", "Okay. I'm here when you need me.", "Sure. Call me any time.", "Alright. Speak soon."];
+export const endReply = (last = "", rnd = Math.random) => {
+  const pool = END_REPLIES.filter((r) => r !== last);
+  return pool[Math.floor(rnd() * pool.length) % pool.length];
+};
+
 /* Orion's own reply ends with a goodbye ("Goodbye! Talk soon."): the conversation is over, so the mic doesn't open
  * again. Only a short reply whose last sentence is the goodbye ("I said goodbye to Jordan" is not one). */
 export function farewellReply(text) {

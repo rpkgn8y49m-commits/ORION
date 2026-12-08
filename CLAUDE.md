@@ -228,7 +228,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   for config voice.endPauseMs (2 s), or when you tap the mic. Chimes (the user's rule): the mic's chime once, when you
   open the mic yourself; none while a spoken conversation goes on (the mic opens again by itself silently, also for an OK or
   a ringing alarm); one "done" chime when the conversation is over, and the mic stays closed: "that's all", "goodbye", "bye
-  for now", "speak soon" (endIntent: the mic closes, Orion stays awake), "done" in Settings, or Orion's own reply ending in a
+  for now", "speak soon" (endIntent: Orion answers briefly, END_REPLIES: "As you wish.", "Sure. Call me any time." and the
+  like, never the same twice running, the user's wish; the mic closes, Orion stays awake), "done" in Settings, or Orion's own reply ending in a
   goodbye (farewellReply: "Goodbye! Talk soon."), so a goodbye is never followed by the mic opening again. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
   Approve by voice: when something needs your OK in a spoken conversation, the mic opens for the answer ("Say yes to
   approve, or no."). approvalIntent (ai/backends/preview.js): "yes", "send it", "go ahead" approve; "no", "cancel",
