@@ -395,7 +395,8 @@ try {
   await al.waitForTimeout(9000);
   check(await al.isVisible("#ring") && /Alarm/.test(await al.textContent("#ring")), "the alarm rings at its time");
   await al.fill("#q", "snooze for 5 minutes").catch(async () => { await al.keyboard.type("snooze for 5 minutes"); });
-  await al.keyboard.press("Enter"); await al.waitForTimeout(600);
+  await al.keyboard.press("Enter");
+  await al.waitForFunction(() => /Snoozed for 5 minutes/.test(document.getElementById("hint").textContent), null, { timeout: 8000 }).catch(() => {});
   check(!(await al.isVisible("#ring")) && /Snoozed for 5 minutes/.test(await al.textContent("#hint")), "saying snooze for 5 minutes snoozes it");
   check(await al.evaluate((k) => JSON.parse(localStorage.getItem(k + ".reminders")).length === 1, DEFAULTS.storage.settingsKey), "and it comes back later");
   await al.close();
