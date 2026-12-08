@@ -31,7 +31,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
    * Orion's backdrop. The ring then crossfades slowly to Orion's own (already still, underneath); the name stays and is
    * Orion's name until nameDone() says it is time for the clock, then fades as Orion's own name would. onEnd: the
    * start-up is over (the room has gone); onGone: the picture has gone altogether. */
-  function play({ letters, hold = false, nameDone = () => true, onPrepare = () => {}, onEnd = () => {}, onGone = () => {} } = {}) {
+  function play({ letters, hold = false, nameDone = () => true, onRing = () => {}, onPrepare = () => {}, onEnd = () => {}, onGone = () => {} } = {}) {
     const TL = cineTimeline(letters), G = geometry();
     const el = document.createElement("div"); el.className = "cine"; el.setAttribute("aria-hidden", "true");
     el.innerHTML = `<canvas class="cb"></canvas><div class="cam"><svg class="cring"></svg><svg class="cword" viewBox="0 0 420 100"></svg></div>
@@ -173,7 +173,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
     const back = [...el.querySelectorAll(".cb,.cf,.cvig,.cg,.cskip")];
     const t0 = now(); let done = false, prepared = false, fadeFrom = null, raf = 0;
     const t = () => (now() - t0) / 1000;
-    let endedOnce = false, nameAt = null; const ended = () => { if (!endedOnce) { endedOnce = true; onEnd(); } };
+    let endedOnce = false, nameAt = null, ringed = false; const ended = () => { if (!endedOnce) { endedOnce = true; onEnd(); } };
     const finish = () => { if (done) return; done = true; cancelAnimationFrame(raf); el.remove(); ended(); onGone(); };
     const tick = () => {
       if (done) return;
@@ -182,9 +182,9 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       if (hold && !fadeFrom?.skip) {
         frame(s);
         if (s >= TL.handOff) {
-          const b = io((s - TL.handOff) / 1.4), r = io((s - TL.handOff - 1.0) / 1.6); // the room fades; the ring crossfades
+          const b = io((s - TL.handOff) / 1.4), r = io((s - TL.handOff - 0.5) / 0.8); // the room fades; the picture's ring goes, and Orion's draws itself on
           el.style.background = "transparent"; for (const c of back) c.style.opacity = (1 - b).toFixed(3); ring.style.opacity = (1 - r).toFixed(3);
-          if (b >= 1) ended();
+          if (b >= 1) ended(); if (!ringed && r >= 1) { ringed = true; onRing(); }
           if (nameAt == null && r >= 1 && (nameDone() || s > TL.handOff + 9)) nameAt = s;
           if (nameAt != null) { const n = io((s - nameAt) / 0.45); /* quick, and gone before the clock (which waits for it) comes in */ word.style.opacity = (1 - n).toFixed(3); if (n >= 1) { finish(); return; } }
         }

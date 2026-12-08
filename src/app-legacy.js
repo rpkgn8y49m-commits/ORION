@@ -696,7 +696,7 @@ let bootStart=null;
 /* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
 /* still: the ring and name are put in place already drawn, without their animation (under the start-up launch, which hands over to them) */
-function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false}={}){bootT=performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still?1:0;if(!still){mark.launch(launchTiming());if(launch)letterShadows(launchTiming())}
+function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false,ringLater=false}={}){bootT=ringLater?performance.now()+1e9:performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still&&!ringLater?1:0;if(!still){mark.launch(launchTiming());if(launch)letterShadows(launchTiming())}
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>{/* the name fades first, then the clock comes in */document.body.classList.add("namegoing");document.body.classList.remove("launching");clearTimeout(nameGoT);nameGoT=setTimeout(()=>document.body.classList.remove("namegoing"),NAME_FADE_MS)},(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
@@ -732,11 +732,12 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
   const hold=new URLSearchParams(location.search).get("handoff")==="hold"; /* a preview: the name stays and becomes the first scene */
   if(hold)document.body.classList.add("cinename"); /* the picture's name is Orion's name until the clock */
-  const run=cine.play({letters:letterTimes(key),hold,nameDone:()=>!document.body.classList.contains("launching"),onGone(){document.body.classList.remove("cinename")},
+  const run=cine.play({letters:letterTimes(key),hold,nameDone:()=>!document.body.classList.contains("launching"),
+    onRing(){bootT=performance.now();bootStart=bootStartAngle()}, /* Orion's own ring draws itself on again, flashes and all */onGone(){document.body.classList.remove("cinename")},
     onPrepare(skipped){document.body.classList.remove("waking");
       const singing=!!bus&&sing&&run.t()>=TL.launch-.1; /* the name is already being sung: let it finish */
       if(skipped&&bus&&!singing){const c=sounds.ctx;bus.gain.setTargetAtTime(0,c.currentTime,.08)}
-      runBoot(false,skipped?{launch:true,force:sing,silent:singing}:hold?{launch:true,silent:true,still:true,hold:3600}:{launch:true,silent:true,hold:2200})},
+      runBoot(false,skipped?{launch:true,force:sing,silent:singing}:hold?{launch:true,silent:true,still:true,hold:3600,ringLater:true}:{launch:true,silent:true,hold:2200})},
     onEnd(){removeEventListener("pointerdown",skip,true);removeEventListener("keydown",skip,true);starting=false;document.body.classList.remove("waking","booting")}});
   addEventListener("pointerdown",skip,true);addEventListener("keydown",skip,true)}
 $("sleep").onclick=()=>S==="sleeping"?wakeUp():goSleep();
@@ -934,7 +935,7 @@ const speechLike=u=>{const ph=Math.min(1,Math.max(0,(Math.sin(u*1.6)+.5*Math.sin
 const sleepPulse=createSleepPulse();let driftAt=-1e9;
 let last=performance.now();const orbSm={r:0,y:0},orbCss={r:0,y:0}; // the O's drawn size and centre, easing to where the layout puts them
 function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)){requestAnimationFrame(frame);return}const raw=(now-last)/1000,dt=Math.min(raw,.05);last=now;if(V==="assistant"&&!document.hidden)speed.tick(raw);const t=reduce.matches?0:now/1000,k=1-Math.exp(-dt*3);
-  const bp=reduce.matches?1:Math.min(1,(now-bootT)/RING_DRAW_MS);boot=1-(1-bp)**2;
+  const bp=reduce.matches?1:Math.max(0,Math.min(1,(now-bootT)/RING_DRAW_MS));boot=1-(1-bp)**2;
   const tg=ST[S],tc=stateColour(S);for(let i=0;i<3;i++)cur.c[i]=lerp(cur.c[i],tc[i],k);
   cur.spin=lerp(cur.spin,tg.spin,k);cur.think=lerp(cur.think,S==="thinking"?1:0,k);cur.listen=lerp(cur.listen,S==="listening"?1:0,k);
   /* the mic in the O: on from the moment Orion listens, for at least a second, and while words are arriving */
@@ -964,11 +965,14 @@ const soundAtStart=P.startScreen?(P.startMusic||P.launch.when!=="never"):shouldP
 const held=()=>{const a=ac();return !a||a.state!=="running"};
 if(soundAtStart&&(!P.startScreen||held())){
   const st=$("start");st.hidden=false;
+  /* preview (?start=dark): with the start-up screen, the start screen is the opening's own black, Orion unseen behind it;
+     a click fades only the words and the opening begins from that black */
+  const dark=P.startScreen&&!reduce.matches&&QS.get("start")==="dark";if(dark)st.classList.add("dark");
   if(matchMedia("(pointer:coarse)").matches){st.querySelector(".stx").textContent="Tap anywhere to begin";st.querySelector(".ssub").hidden=true}
   const begin=e=>{if(e.type==="keydown"){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation()}
     removeEventListener("keydown",begin,true);st.removeEventListener("pointerdown",begin);
-    st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs);
-    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>startUp())};
+    if(dark)st.classList.add("go");else{st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs)}
+    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>{startUp();if(dark)setTimeout(()=>{st.hidden=true},600)})};
   st.addEventListener("pointerdown",begin);addEventListener("keydown",begin,true)}
 else startUp();
 }
