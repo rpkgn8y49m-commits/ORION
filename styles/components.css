@@ -277,9 +277,9 @@ body.greeting #sugg,body.greeting .note{opacity:0!important;pointer-events:none;
 .start{position:fixed;inset:0;z-index:50;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity .6s ease}
 .start[hidden]{display:none}
 .start.out{opacity:0;pointer-events:none}
-/* preview (?start=dark): the opening's own black, nothing of Orion behind; the words fade in slowly, and out on the click */
+/* with the start-up screen: the opening's own black, nothing of Orion behind; the ring and words fade in slowly, and out on the click */
 .start.dark{background:#020103;-webkit-backdrop-filter:none;backdrop-filter:none;transition:none}
-.start.dark .sring{display:none}
+.start.dark .sring{width:64px;height:64px;border-width:1.5px;border-color:rgba(236,226,206,.55);box-shadow:0 0 22px rgba(236,226,206,.16),inset 0 0 14px rgba(236,226,206,.1);margin-bottom:22px}
 .start.dark .sbox{gap:12px;animation:s-dark-in 1.6s ease .3s both;transition:opacity .45s ease}
 .start.dark .stx{font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:rgba(236,226,206,.62)}
 .start.dark .ssub{font-size:11px;letter-spacing:.18em;color:rgba(236,226,206,.3)}

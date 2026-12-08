@@ -77,8 +77,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   crystal-glass tap (audio/glass-tap.js: the launch sound's fifth high up, a high E for Horizon, short and a touch
   muffled); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
   faint "Tap to skip": a tap or any key goes to Orion's own launch at once (sung, unless the name is already being sung).
-  Previews awaiting approval: ?handoff=hold (the name stays and becomes Orion's; the picture's ring goes and Orion's own
-  draws itself on again, flashes and all) and ?start=dark (the start screen is the opening's black, Orion unseen behind it).
+  Agreed since (mock-ups): the start screen is the opening's own black with a small breathing ring and "CLICK ANYWHERE
+  TO BEGIN", Orion unseen behind it; the click fades only those. At the end the name stays and becomes Orion's own; the
+  picture's ring goes and Orion's own ring draws itself on again, flashes and all; then the name fades out quickly and the
+  clock fades in. ?handoff=fade shows the old crossfade.
   Reduced motion skips it. At every launch each letter's shadow (letterShadows, .wsd) starts large and blurred, as if the letter
   were above, on the watcher's side of the screen, and shrinks and sharpens until it lands under its letter.
   Waking from sleep sings the name again at its usual speed (Sing when waking), but not when the mic woke it.

@@ -730,7 +730,7 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
     scheduleGlassTap(c,bus,{at:T0+TL.tap,freq:glassNote(LAUNCH_SOUNDS[key].root),volume:P.vol});
     setTimeout(()=>bus.disconnect(),(TL.end+8)*1000)}
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
-  const hold=new URLSearchParams(location.search).get("handoff")==="hold"; /* a preview: the name stays and becomes the first scene */
+  const hold=QS.get("handoff")!=="fade"; /* agreed: the name stays and becomes Orion's, and Orion's ring draws itself on again (?handoff=fade: the old crossfade) */
   if(hold)document.body.classList.add("cinename"); /* the picture's name is Orion's name until the clock */
   const run=cine.play({letters:letterTimes(key),hold,nameDone:()=>!document.body.classList.contains("launching"),
     onRing(){bootT=performance.now();bootStart=bootStartAngle()}, /* Orion's own ring draws itself on again, flashes and all */onGone(){document.body.classList.remove("cinename")},
@@ -965,14 +965,14 @@ const soundAtStart=P.startScreen?(P.startMusic||P.launch.when!=="never"):shouldP
 const held=()=>{const a=ac();return !a||a.state!=="running"};
 if(soundAtStart&&(!P.startScreen||held())){
   const st=$("start");st.hidden=false;
-  /* preview (?start=dark): with the start-up screen, the start screen is the opening's own black, Orion unseen behind it;
-     a click fades only the words and the opening begins from that black */
-  const dark=P.startScreen&&!reduce.matches&&QS.get("start")==="dark";if(dark)st.classList.add("dark");
+  /* with the start-up screen, the start screen is the opening's own black, Orion unseen behind it (agreed from mock-ups);
+     a click fades only the ring and words and the opening begins from that black */
+  const dark=P.startScreen&&!reduce.matches;if(dark)st.classList.add("dark");
   if(matchMedia("(pointer:coarse)").matches){st.querySelector(".stx").textContent="Tap anywhere to begin";st.querySelector(".ssub").hidden=true}
   const begin=e=>{if(e.type==="keydown"){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation()}
     removeEventListener("keydown",begin,true);st.removeEventListener("pointerdown",begin);
     if(dark)st.classList.add("go");else{st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs)}
-    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>{startUp();if(dark)setTimeout(()=>{st.hidden=true},600)})};
+    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>{startUp();if(dark)st.hidden=true /* the opening, already on top, covers it from here */})};
   st.addEventListener("pointerdown",begin);addEventListener("keydown",begin,true)}
 else startUp();
 }
