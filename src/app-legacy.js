@@ -26,7 +26,8 @@ import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice, voiceGain } from "./tools/control.js";
 import { curateVoices, shortName } from "./voice/device-voice.js";
 import { createReminders, resolveWhen, alarmWhen, whenText } from "./core/reminders.js";
-import { createCalculator, calcIntent, spokenSum, format as calcFormat } from "./core/calculator.js";
+import { createListWindow } from "./ui/list-window.js";
+import { createCalculatorWindow } from "./ui/calculator-window.js";
 import { ALARM_SOUNDS, ALARM_VOLUMES, playAlarm, alarmSwell } from "./audio/alarm-sounds.js";
 import { createNotes } from "./core/notes.js";
 import { createTasks } from "./core/tasks.js";
@@ -355,43 +356,15 @@ function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(pa
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){if(o){closeSet();closeList();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+function panels(o){if(o){closeSet();LW.close();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
   (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
-/* a note asked for ("open my shopping list") opens in its own window beside Orion, not among the cards, and stays
-   until "close it", Escape, or the briefing or email cards take the screen; it follows changes while open */
-let listOpen=null;
-function showList(names){if(calcOpen)closeCalc();listOpen=names;const all=names.map(nm=>NOTES.get(nm)).filter(Boolean);if(!all.length){closeList();return}
-  $("listwin").innerHTML=all.map(n=>`<h3>${esc(n.name)}</h3><ul>${n.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`).join("")+`<small>Say \u201cclose it\u201d to put it away</small>`;
-  $("listwin").setAttribute("aria-label",all.map(n=>n.name).join(", "));$("listwin").hidden=false;document.body.classList.add("listing")}
-function closeList(){listOpen=null;$("listwin").hidden=true;document.body.classList.remove("listing")}
-/* ---------- the calculator (core/calculator.js; Option B, approved): asked by voice, or tapped ---------- */
-const CALC=createCalculator();let calcOpen=false,calcEntry="";
-function paintCalc(){const last=CALC.tape.at(-1),r=$("calcres");$("calcsum").textContent=calcEntry||(last?last.shown:"");
-  const big=calcEntry?(calcEntry.match(/[\d.]+%?$/)||[""])[0]||(last?calcFormat(last.value):"0"):last?calcFormat(last.value):"0";r.textContent=big;r.classList.toggle("long",big.length>8&&big.length<=12);r.classList.toggle("longer",big.length>12)}
-function showCalc(){closeList();calcOpen=true;paintCalc();$("calcwin").hidden=false;document.body.classList.add("calcing")}
-function closeCalc(){calcOpen=false;calcEntry="";$("calcwin").hidden=true;document.body.classList.remove("calcing")}
-const CALC_WHY={"divide-by-zero":"I can't divide by zero.","negative-root":"There's no square root of a negative number here.","too-big":"That's too big for me to show.","not-a-sum":"I didn't catch the sum. Try something like 12 times 7."};
-/* a sum, a step from the last answer, start again or close: the calculator shows it, and this is what Orion says */
-function calcDo(action,sum=""){
-  if(action==="close"){closeCalc();return {done:true,said:"Calculator closed."}}
-  if(action==="open"){showCalc();return {done:true,said:"Here's the calculator. Tell me a sum."}}
-  if(action==="clear"){CALC.clear();calcEntry="";showCalc();return {done:true,said:"Starting again."}}
-  const r=CALC.run(sum);if(r.error){if(calcOpen)paintCalc();return {done:false,reason:r.error,said:CALC_WHY[r.error]||CALC_WHY["not-a-sum"]}}
-  calcEntry="";showCalc();return {done:true,result:r.result,shown:r.shown,said:cap1(`${spokenSum(r.shown)} is ${r.result}.`)}}
-const calcNow=t=>{const c=calcIntent(t,{open:calcOpen,value:CALC.value});if(!c)return null;const r=calcDo(c.do==="sum"?"calculate":c.do,t);return {said:r.said}};
-/* the keys: tap a sum and press =; an operator first carries on from the answer */
-document.querySelectorAll("#calcwin [data-ck]").forEach(b=>b.onclick=()=>{const k=b.dataset.ck;
-  if(k==="ac"){CALC.clear();calcEntry=""}
-  else if(k==="="){if(calcEntry){const r=CALC.run(calcEntry.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"));if(r.error){$("calcres").textContent="Error";calcEntry="";return}calcEntry=""}}
-  else if(k==="neg"){const m=calcEntry.match(/(-?)([\d.]+)$/);if(m)calcEntry=calcEntry.slice(0,m.index)+(m[1]?"":"-")+m[2];else if(!calcEntry&&CALC.value!=null)calcEntry="× -1"}
-  else if(/[+−×÷%]/.test(k)){if(k!=="%"&&!calcEntry&&CALC.value==null)return;calcEntry+=(k==="%"?"%":` ${k} `)}
-  else calcEntry+=k;
-  calcEntry=calcEntry.replace(/\s+/g," ").replace(/^ /,"");paintCalc()});
-const refreshList=()=>{if(listOpen)showList(listOpen)};
-function showSet(kind,items,sample=true){closeList();setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
+/* the note window and the calculator, beside Orion; each closes the other (ui/list-window.js, ui/calculator-window.js) */
+const LW=createListWindow({$,esc,getNote:nm=>NOTES.get(nm),onShow:()=>{if(CW.isOpen())CW.close()}});
+const CW=createCalculatorWindow({$,onShow:()=>LW.close()});
+function showSet(kind,items,sample=true){LW.close();setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
   closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
   cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
   box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;placeCards();
@@ -523,7 +496,7 @@ const ui={
   removeTask(id){const ok=TASKS.remove(id);paintTasks();return ok},
   /* notes (core/notes.js): only what the user asks to note, on this machine */
   addNote(note,text){const n=NOTES.add(note,text);paintNotes();return n?{added:true,note:n.name,lines:n.lines.length}:{added:false,reason:"empty"}},
-  readNotes(note){if(note){const n=NOTES.get(note);if(n)showList([n.name]);return n?{notes:[{name:n.name,lines:n.lines}],shown:true}:{notes:[],missing:note}}const all=NOTES.list();if(all.length)showList(all.map(n=>n.name));return {notes:all.map(n=>({name:n.name,lines:n.lines})),shown:all.length>0}},
+  readNotes(note){if(note){const n=NOTES.get(note);if(n)LW.show([n.name]);return n?{notes:[{name:n.name,lines:n.lines}],shown:true}:{notes:[],missing:note}}const all=NOTES.list();if(all.length)LW.show(all.map(n=>n.name));return {notes:all.map(n=>({name:n.name,lines:n.lines})),shown:all.length>0}},
   findNote(note){const n=NOTES.get(note);return n?{name:n.name,lines:n.lines}:null},
   removeNote(note,text){const ok=text?NOTES.removeLine(note,text):NOTES.remove(note);paintNotes();return ok},
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
@@ -562,7 +535,7 @@ const TASKS=createTasks({storage:localStorage,key:config.storage.settingsKey+".t
 const {paint:paintTasks}=createTasksView({$,esc,tasks:TASKS});
 /* ---------- notes: asked for by voice, and Settings → General → Notes (no briefing card, by the user's choice) ---------- */
 const NOTES=createNotes({storage:localStorage,key:config.storage.settingsKey+".notes"});
-const {paint:paintNotes}=createNotesView({$,esc,notes:NOTES,onChange:()=>refreshList()});
+const {paint:paintNotes}=createNotesView({$,esc,notes:NOTES,onChange:()=>LW.refresh()});
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const online=()=>navigator.onLine&&!offline,cloudB=createCloudBackend();
@@ -593,8 +566,8 @@ function settingsDo(a){const o=a.opt,open=V==="controls";
   return null}
 const settingsNow=t=>{const a=svParse(t);if(!a)return null;const said=settingsDo(a);return said==null?null:{said}};
 ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{done:false,reason:"not-understood",options:readOptions($("v-ctrl")).map(o=>o.label)}};
-ui.calculator=(action,sum)=>calcDo(action,sum);
-const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||calcNow(t)}); // plain sums are answered at once, here
+ui.calculator=(action,sum)=>CW.run(action,sum);
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 let pending=[],reading=0;
 function renderTray(){const a=$("atts");a.hidden=!pending.length&&!reading;
@@ -630,7 +603,7 @@ const send=(t,{voice=false}={})=>{convo=voice;
   if(!pending.length&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
 if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
-  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||listOpen||calcOpen)&&closeIntent(t)&&!calcOpen){closeList();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -885,7 +858,7 @@ $("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back onli
 addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
-    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(listOpen)closeList();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
+    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
 $("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 
