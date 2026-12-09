@@ -215,10 +215,10 @@ export function readOptions(root) {
     const group = pane.dataset.g, privacy = group === "privacy";
     for (const grp of pane.querySelectorAll(".grp")) {
       const head = txt(grp.querySelector("h2"));
-      for (const seg of grp.querySelectorAll(".seg")) {
+      for (const seg of grp.querySelectorAll(".seg, .bopts")) {
         const key = seg.id;
         out.push({ key, label: key === "depth" ? "How Orion answers" : head, alt: [seg.getAttribute("aria-label"), ...(ALIASES[key] || [])].filter(Boolean), group, kind: "choice", el: seg,
-          choices: [...seg.querySelectorAll("button")].map((b) => ({ label: txt(b), el: b })), locked: privacy || LOCKED_KEYS.has(key) });
+          choices: [...seg.querySelectorAll(".seg > button, .bopts > [data-b]")].map((b) => ({ label: txt(b.querySelector(".bn") || b), el: b })), locked: privacy || LOCKED_KEYS.has(key) });
       }
       for (const opts of grp.querySelectorAll(".opts")) {
         const key = opts.id, label = key === "vopts" ? "Voice of Orion" : key === "lsopts" ? "Launch sound" : head;

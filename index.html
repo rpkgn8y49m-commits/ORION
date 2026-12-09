@@ -116,8 +116,17 @@
         <button type="button" class="sback" id="sback"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
       <div class="spane" id="g-general" data-g="general" role="region" aria-label="General">
       <div class="grp"><h2>Brain</h2><div class="card">
-        <div class="seg" id="brain"><button data-b="local">Local</button><button data-b="hybrid">Hybrid</button><button data-b="cloud">Cloud</button></div>
-        <p class="bd" id="bdesc"></p></div></div>
+        <div class="row vhead"><div class="tx"><div>Who answers your questions</div><small>Where Orion does its thinking. You can change this any time</small></div></div>
+        <div class="bopts" id="brain" role="radiogroup" aria-label="Brain">
+          <div class="op bop" data-b="local" role="radio" tabindex="0"><div class="bt"><span class="bn">On this computer only</span> <span class="tag">Local</span></div>
+            <small>Private: everything stays on this computer, and it works without the internet. Simpler questions suit it best.</small>
+            <div class="row sub" id="localweb"><div class="tx"><div>Let it search the web</div><small>For sport, news and other up-to-date answers. Only a few search words go out, never your conversation, and nothing goes to Claude</small></div><button class="sw" role="switch" data-p="localWeb" aria-label="Let it search the web"></button></div></div>
+          <div class="op bop" data-b="hybrid" role="radio" tabindex="0"><div class="bt"><span class="bn">This computer first, Claude when needed</span> <span class="tag">Hybrid · Recommended</span></div>
+            <small>Everyday questions are answered here. Only the harder ones go to Claude, so it's quicker and costs less.</small></div>
+          <div class="op bop" data-b="cloud" role="radio" tabindex="0"><div class="bt"><span class="bn">Claude for everything</span> <span class="tag">Cloud</span></div>
+            <small>The strongest answers. Every question goes to Claude, so it needs the internet.</small></div>
+        </div>
+        <div class="leaves"><b>What leaves this computer</b><span id="bleaves"></span></div></div></div>
       <div class="grp"><h2>How Orion answers</h2><div class="card">
         <div class="seg" id="depth"><button data-d="quick">Quick response</button><button data-d="delve">Delve deeper</button><button data-d="deep">Deep exploration</button></div>
         <p class="bd" id="ddesc"></p>

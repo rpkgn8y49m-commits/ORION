@@ -733,12 +733,16 @@ const clock=()=>{const d=new Date();momentNow=MOMENT_ASKED||datedMoment(d);paint
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
 
 /* ---------- settings ---------- */
-const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Orion answers on this machine first. If it can't, it searches the web from here, and only then asks Claude, so Claude is used only when needed.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
+/* Settings → General → Brain: what leaves this computer with the brain chosen */
+const brainLeaves=()=>{const web=P.abil?.browser!==false;
+  return P.brain==="local"?(P.localWeb&&web?"Only a few search words, when you ask for something up to date (sport, news, opening times). Never your conversation, and nothing goes to Claude.":"Nothing. Your questions and Orion's answers stay on this computer."+(P.localWeb&&!web?" (Web search is off in Settings, Privacy.)":""))
+    :P.brain==="hybrid"?(web?"A few search words when it needs to look something up, and your conversation only when a question is passed to Claude.":"Your conversation, only when a question is passed to Claude.")
+    :"Your conversation goes to Claude with every question."};
 fillSettingsChoices({$,esc}); /* ui/settings-choices.js */
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
 function sync(){
   applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion's ring at rest. The lettering always stays the same";
-  document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
+  document.querySelectorAll("#brain [data-b]").forEach(b=>{const on=b.dataset.b===P.brain;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});$("localweb").hidden=P.brain!=="local";$("bleaves").textContent=brainLeaves();
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
   document.querySelectorAll("#inside button").forEach(b=>b.classList.toggle("on",b.dataset.in===P.inside));
   document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
@@ -762,7 +766,7 @@ function sync(){
   $("vol").value=P.vol;$("volv").textContent=String(Math.round(P.vol*10));
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
   applyWM();place();syncMode();clock();renderState()}
-document.querySelectorAll("#brain button").forEach(b=>b.onclick=()=>{P.brain=b.dataset.b;sync();save()});
+document.querySelectorAll("#brain [data-b]").forEach(b=>{const pick=e=>{if(e.target.closest("#localweb"))return;if(P.brain!==b.dataset.b){P.brain=b.dataset.b;sync();save()}};b.onclick=pick;b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(e)}}});
 document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
 /* chosen in Settings, the layout changes when you leave Settings (Done), so the page behind does not rearrange */
 document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;if(V!=="controls")applyLayout();sync();save()});

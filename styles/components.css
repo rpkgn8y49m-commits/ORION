@@ -350,6 +350,19 @@ body.greeting #sugg,body.greeting .note{opacity:0!important;pointer-events:none;
 @media(max-width:600px){.logo{width:92px;height:62px}.logo .wms{height:19px;width:80px}}
 /* Settings → Voice: the few voices to choose from */
 .vopts{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));padding:2px 12px 12px}
+/* Settings → General → Brain: three choices as cards, plain names first (agreed from the 9 Dec mock-up) */
+.bopts{display:flex;flex-direction:column;gap:10px;padding:4px 14px 4px}
+.bop{cursor:pointer;padding:14px 16px 14px 48px;gap:4px}
+.bop:before{content:"";position:absolute;left:16px;top:17px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);box-sizing:border-box}
+.bop.on:before{border:5px solid var(--acc)}
+.bop .bt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-weight:500;font-size:16px}
+.bop .tag{font-weight:400;font-size:12px;letter-spacing:.04em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.bop.on .tag{color:var(--ink)}
+.bop small{font-size:14px}
+.bop .sub{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px 0 0;border-top:1px solid var(--line);cursor:default}
+.bop .sub .tx{flex:1}.bop .sub .tx div{font-size:15px}
+.leaves{margin:12px 16px 16px;padding:12px 14px;border-radius:12px;background:var(--s2);font-size:14px;line-height:1.45;color:var(--mute)}
+.leaves b{color:var(--ink);font-weight:500;display:block;margin-bottom:2px}
 .vopts .op{cursor:pointer}
 .vopts .none{color:var(--mute);padding:4px}
 details.row.more{display:block}
