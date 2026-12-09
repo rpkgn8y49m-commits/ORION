@@ -82,6 +82,21 @@ The numbered lists further down hold the details; this is the order to do them i
    says so ("According to BBC Sport..."); if it isn't there (a smaller league), other sites, and it says which. Cloud
    and Hybrid: an instruction in Orion's system prompt for Claude's web search; Hybrid's and Local's own search (7d):
    BBC Sport searched first. Small; can be done before the mini PC.
+7f. **Phone calls** (asked 9 Dec; after 7 and 7c, since it needs the wake word and the voice pipeline). Talk it
+   through again before building. Two parts:
+   (1) **Orion rings people for you**: "Orion, call Mum and Dad" / "call Mum mobile". Easy version: Orion finds the
+   contact and has the iPhone place the call (through the Mac, or Alexa calling); Orion doesn't join the call.
+   Full version: Orion places the call itself through a phone service (below) and can speak on it. Calling asks first
+   unless agreed otherwise (it counts as "sends").
+   (2) **A phone number people can ring and Orion answers**, 24 hours a day while the hub is on. No truly free
+   permanent UK number exists (free ones are trials, test-only or limited). Likely choice: a Twilio UK mobile number,
+   about $2.50 a month plus about $0.01 a minute to receive calls (prices checked 9 Dec); callers pay their normal
+   rate to a mobile. The call's audio streams to the mini PC: speech-to-text, the brain, then the voice back down
+   the line. Expect a short pause before each reply on the local model. Needs first: privacy rules in CLAUDE.md
+   (who may ring, what Orion may say or do for a caller who isn't you: nothing private, no tools that read your
+   data or send anything), telling callers they are talking to an AI, and a way for the call service to reach the
+   hub without putting Orion on the public internet (the server listens on 127.0.0.1 only). A Twilio trial number
+   to test with before paying.
 
 **Phase 3: your real day (the Microsoft bundle)**: highest priority after the hub (agreed 7 Dec).
 One extra permission approval for all of it; built together because each part uses the same data.
