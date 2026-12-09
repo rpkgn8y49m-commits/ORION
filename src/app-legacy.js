@@ -653,7 +653,7 @@ addEventListener("keydown",e=>{
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
   if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}
   if(e.key==="\\"){e.preventDefault();toggleLayout();return}
-  if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing"))setTyping(true); // the key goes into the box
+  if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing")){e.preventDefault();setTyping(true);const q=$("q");q.value+=e.key;q.setSelectionRange(q.value.length,q.value.length)} // the key goes into the box (put in by hand: left to the browser, the first letter was sometimes lost)
 });
 addEventListener("keyup",e=>{if(e.key===" ")pressUp()});
 /* Phones: swipe up for the whole conversation, down to close it. */
