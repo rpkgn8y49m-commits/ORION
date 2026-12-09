@@ -63,6 +63,8 @@ export const SCHEMA = [
 
   // ---- interrupt by talking: while Orion speaks, notice you starting to talk ----
   { path: "voice.endPauseMs", env: "ORION_PUBLIC_VOICE_END_PAUSE_MS", type: "int", min: 600, max: 8000, default: 2000, doc: "Voice typing: how long you can pause before what you said is sent (tapping the mic sends it at once)" },
+  { path: "voice.earlyStartMs", env: "ORION_PUBLIC_VOICE_EARLY_START_MS", type: "int", min: 0, max: 8000, default: 700, doc: "Voice typing: after this much quiet, the question goes to the brain in the background while the mic waits out the end pause; dropped if you carry on talking (0 turns it off)" },
+  { path: "voice.cueAfterMs", env: "ORION_PUBLIC_VOICE_CUE_AFTER_MS", type: "int", min: 0, max: 10000, default: 900, doc: "In a spoken conversation, a short \"One moment.\" when a web search or the inbox has kept you waiting this long with nothing said (0 turns it off)" },
   { path: "voice.keepListeningDelayMs", env: "ORION_PUBLIC_KEEP_LISTENING_DELAY_MS", type: "int", min: 0, default: 350, doc: "Keep listening: pause after Orion finishes speaking before the mic opens again" },
   { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 600, doc: "First this long of each reply: learn how loud Orion itself sounds at the microphone" },
   { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 8, doc: "How much louder than Orion's own voice your voice must be, in dB" },

@@ -42,6 +42,11 @@ Where a number is given it is the agreed default (Orion's src/config.js holds th
 - Tap the mic to start and again to send, or hold it (or the space bar) while talking and let go to send
   (holding means at least 0.35 s).
 - It listens through short pauses and sends once you have been quiet for 2 s, or when you tap the mic.
+  After 0.7 s of quiet it already starts on the answer in the background while the mic waits out the 2 s;
+  if you carry on talking that start is dropped (agreed 9 Dec: the waits stay the same, the answer comes sooner).
+- It starts speaking on the first sentence of an answer while the rest is still arriving.
+- In a spoken conversation, if a web search or the inbox keeps you waiting about a second with nothing said, it
+  says a short cue first ("One moment.", "Let me check."): plain, never the same twice running; never when typed.
 - The mic indicator stays on at least 1 s, and 0.5 s after the last words, so a quick "yes" doesn't blink.
 - Typing works everywhere, and you can start typing anywhere.
 - Keep listening (on by default): after answering something you said, the mic opens again by itself

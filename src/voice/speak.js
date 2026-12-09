@@ -1,53 +1,34 @@
 /* Orion speaking in your voice: pieces of the answer go to the Orion server (which asks ElevenLabs,
  * scripts/voice-proxy.mjs) and play in turn, the next piece fetched while the current one plays.
- * The first piece is one sentence, so speech starts sooner.
+ * The first piece is one sentence, so speech starts sooner (core/live-text.js readyPiece says where the answer is cut).
  *
- * voiceChunks(text, max) → [{ start, text }]   pure: where the answer is cut
  * createCloudVoice({ config, fetchImpl, makeAudio, raf })
- *   → { speak(text, { rate, volume, onWord(charIndex), onEnd(), onFail(reason, fromChar) }), cancel(), waiting, lastRecording() }
+ *   → { speak(text | liveText, { rate, volume, onWord(charIndex), onEnd(), onFail(reason, fromChar), onStart(), transform, keep }),
+ *       cancel(), waiting, lastRecording() }
+ *   A live text (core/live-text.js) is spoken while it is still arriving: the first sentence as soon as it is whole.
  *   lastRecording(): the last answer spoken wholly in your voice, as one MP3 Blob (kept in memory only, never stored), or null
  *   onWord follows the sound; onFail hands the rest of the answer back (from fromChar) so the device
  *   voice can finish it. Exactly one of onEnd or onFail follows each speak(), unless cancelled.
  */
 
-const SENTENCE = /[^.!?]+[.!?]*["')\]]*\s*/g;
-
-export function voiceChunks(text, max) {
-  text = String(text);
-  // sentences, each cut at spaces if it is longer than max
-  const pieces = [];
-  for (const m of text.matchAll(SENTENCE)) {
-    const s = m[0];
-    for (let a = 0; a < s.length;) {
-      let b = Math.min(s.length, a + max);
-      if (b < s.length) { const sp = s.lastIndexOf(" ", b); if (sp > a) b = sp + 1; }
-      pieces.push({ start: m.index + a, text: s.slice(a, b) }); a = b;
-    }
-  }
-  if (!pieces.length && text.trim()) pieces.push({ start: 0, text });
-  // the opening sentence on its own (speech starts sooner), then as much as fits in each piece
-  const out = [];
-  for (const p of pieces) {
-    const last = out.at(-1);
-    if (out.length > 1 && last.text.length + p.text.length <= max) last.text += p.text;
-    else out.push({ ...p });
-  }
-  return out.filter((c) => c.text.trim());
-}
+import { asLive, readyPiece } from "../core/live-text.js";
 
 const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
 
 export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetch(...a), makeAudio = () => new Audio(), raf = (f) => requestAnimationFrame(f) }) {
   let run = 0, audio = null, waiting = false, last = null, got = [];
+  const kept = new Map(); // short phrases said often ("One moment."), kept in memory for this visit only
 
-  async function fetchChunk(chunks, k, me) {
-    const c = chunks[k], ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs);
+  async function fetchPiece(p, previous, next, me, keep) {
+    if (keep && kept.has(p.say)) return kept.get(p.say);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs);
     try {
       const res = await fetchImpl(config.voice.endpoint, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
-        body: JSON.stringify({ text: c.text, previous: chunks[k - 1]?.text || "", next: chunks[k + 1]?.text || "" }) });
+        body: JSON.stringify({ text: p.say, previous, next }) });
       const data = await res.json().catch(() => ({}));
       if (me !== run) return null;
       if (!res.ok || typeof data.audio !== "string") throw { reason: data.reason || (res.status === 404 ? "no-server" : "default") };
+      if (keep) kept.set(p.say, data);
       return data;
     } catch (e) {
       if (e?.reason) throw e;
@@ -55,7 +36,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
     } finally { clearTimeout(t); }
   }
 
-  function play(data, chunk, { rate, volume, onWord }, me) {
+  function play(data, piece, { rate, volume, onWord, onStart }, me) {
     return new Promise((done, fail) => {
       const url = URL.createObjectURL(b64ToBlob(data.audio, data.type || "audio/mpeg"));
       const a = audio = makeAudio();
@@ -63,35 +44,67 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
       if ("preservesPitch" in a) a.preservesPitch = true;
       const words = data.words || [];
       let next = 0, over = false;
+      const at = (i) => piece.start + piece.back(i);
       const finish = (ok) => { if (over) return; over = true; URL.revokeObjectURL(url); if (audio === a) audio = null; ok ? done() : fail({ reason: "default" }); };
       const tick = () => {
         if (over || me !== run) return;
-        while (next < words.length && words[next][1] <= a.currentTime + 0.02) onWord(chunk.start + words[next++][0]);
+        while (next < words.length && words[next][1] <= a.currentTime + 0.02) onWord(at(words[next++][0]));
         raf(tick);
       };
-      a.onended = () => { while (next < words.length) onWord(chunk.start + words[next++][0]); finish(true); };
+      a.onended = () => { while (next < words.length) onWord(at(words[next++][0])); finish(true); };
       a.onerror = () => finish(false);
-      a.play().then(() => { waiting = false; raf(tick); }, () => finish(false));
+      a.play().then(() => { waiting = false; onStart(); raf(tick); }, () => finish(false));
     });
   }
 
-  function speak(text, { rate = 1, volume = 1, onWord = () => {}, onEnd = () => {}, onFail = () => {} } = {}) {
+  /* source: the answer, or a live text still arriving (core/live-text.js): each piece is asked for as soon as it is whole.
+   * transform(pieceText) → { text, back(i) }: what the voice says for that piece ("9 degrees" for 9°C, voice/spoken.js);
+   * every index handed back (onWord, onFail) is in the source text. keep: remember the sound for this visit (short cues). */
+  function speak(source, { rate = 1, volume = 1, onWord = () => {}, onEnd = () => {}, onFail = () => {}, onStart = () => {}, transform = null, keep = false } = {}) {
     cancel();
-    const me = ++run, chunks = voiceChunks(text, config.voice.chunkChars); got = [];
-    if (!chunks.length) { onEnd(); return; }
+    const me = ++run, live = asLive(source), max = config.voice.chunkChars;
+    let started = false;
+    const first = () => { if (!started) { started = true; onStart(); } };
+    got = [];
+    const shape = (p) => { const t = transform ? transform(p.text) : { text: p.text, back: (i) => i }; return { ...p, say: t.text, back: t.back }; };
+    /* the next whole piece from pos: waits for the answer to arrive; false once there is nothing left, null if cancelled */
+    const take = async (pos, isFirst) => {
+      for (;;) {
+        if (me !== run) return null;
+        const p = readyPiece(live.text, pos, { ended: live.ended, max, first: isFirst });
+        if (p && p.text.trim()) return shape(p);
+        if (p) { pos += p.text.length; continue; }
+        if (live.ended) return false;
+        await live.changed();
+      }
+    };
+    const after = (p) => live.text.slice(p.start + p.text.length, p.start + p.text.length + 300);
+    // fetch a piece as soon as it is ready (while the one before plays); a failure there is handled when its turn comes
+    const fetchNext = (p) => {
+      const job = take(p.start + p.text.length, false).then((n) => (n ? { p: n, data: fetchPiece(n, p.say, after(n), me, keep) } : n));
+      job.then((j) => j?.data?.catch(() => {}), () => {});
+      return job;
+    };
     waiting = true;
     (async () => {
-      let k = 0, pending = fetchChunk(chunks, 0, me);
+      let cur = null;
       try {
-        for (; k < chunks.length; k++) {
-          const data = await pending;
+        const p0 = await take(0, true);
+        if (p0 === null) return;
+        if (p0 === false) { if (me === run) { waiting = false; onEnd(); } return; }
+        cur = { p: p0, data: fetchPiece(p0, "", after(p0), me, keep) };
+        for (;;) {
+          const data = await cur.data;
           if (me !== run || !data) return;
-          pending = k + 1 < chunks.length ? fetchChunk(chunks, k + 1, me) : null;
-          pending?.catch(() => {}); // a failure there is handled when its turn comes
+          const next = fetchNext(cur.p);
           got.push(b64ToBlob(data.audio, data.type || "audio/mpeg"));
-          await play(data, chunks[k], { rate, volume, onWord }, me);
+          await play(data, cur.p, { rate, volume, onWord, onStart: first }, me);
           if (me !== run) return;
-          if (k + 1 < chunks.length) waiting = true;
+          waiting = true;
+          const j = await next;
+          if (me !== run || j === null) return;
+          if (j === false) break;
+          cur = j;
         }
         waiting = false;
         last = new Blob(got, { type: "audio/mpeg" });
@@ -99,7 +112,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
       } catch (e) {
         if (me !== run) return;
         waiting = false; run++;
-        onFail(e?.reason || "default", chunks[k]?.start ?? 0);
+        onFail(e?.reason || "default", cur?.p.start ?? 0);
       }
     })();
   }

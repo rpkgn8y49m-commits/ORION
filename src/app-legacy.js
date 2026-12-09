@@ -20,6 +20,8 @@ import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
+import { asLive } from "./core/live-text.js";
+import { createTimings, timingLine } from "./core/timings.js";
 import { spoken } from "./voice/spoken.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice, voiceGain } from "./tools/control.js";
@@ -119,13 +121,14 @@ $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc"
   const u=URL.createObjectURL(b),a=document.createElement("a"),d=new Date(),pad=n=>String(n).padStart(2,"0");a.href=u;a.download=`Orion - last answer ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.mp3`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   $("savedesc").textContent="Saved to your Downloads folder.";};
 const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local";
-function say(shown,onWord0,onEnd,force){if(!P.speak&&!force)return false;
-  /* the voice says "9 degrees" where the caption shows 9°C (voice/spoken.js); the glow maps back */
-  const sp=spoken(shown),text=sp.text,onWord=i=>onWord0(sp.back(i));
-  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(text,{rate:+P.rate,volume:voiceLevel(),onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
-    onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);if(!sayDevice(text.slice(from),i=>onWord(from+i),onEnd))onEnd()}});return true}
-  return sayDevice(text,onWord,onEnd)}
-const sayDevice=(text,onWord,onEnd)=>dvoice.say(text,onWord,onEnd);
+/* shown: the answer as on screen, or a live text still arriving (core/live-text.js), spoken a sentence at a time as it comes.
+   The voice says "9 degrees" where the caption shows 9°C (voice/spoken.js, per piece); onWord gets places in the shown text. */
+function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return false;
+  const live=asLive(shown);
+  if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
+    onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
+  return sayDevice(live,onWord,onEnd,onStart)}
+const sayDevice=(text,onWord,onEnd,onStart)=>dvoice.say(text,onWord,onEnd,{transform:spoken,onStart});
 
 /* ---------- states ---------- */
 let listener=null,noticeT=0,prog=null,convo=false,autoHeard=false;
@@ -177,7 +180,7 @@ const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
 // anything that throws while Orion is busy ends in error, then idle
 addEventListener("error",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
 addEventListener("unhandledrejection",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
-window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:lite()}},setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))},heard:()=>{heardAt=performance.now()}};
+window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:lite()}},setState:s=>{if(!M.force(s))renderState()},get state(){return M.state},setLevel:v=>{ext=v==null?null:Math.max(0,Math.min(1,v))},heard:()=>{heardAt=performance.now()},timings:()=>TM.list};
 
 /* ---------- wordmark styles ---------- */
 const WM=WORDMARKS;
@@ -458,19 +461,24 @@ const ui={
   clearSteps(){prog=null;if(statusOverride&&LAY==="minimal"){statusOverride=null;renderState()}if(msgs.some(m=>m.w==="steps")){msgs=msgs.filter(m=>m.w!=="steps");render()}},
   askApproval(t){msgs=[...msgs,{w:"ask",t}];render()},
   settleApproval(res){const a=[...msgs].reverse().find(m=>m.w==="ask"&&!m.res);if(a){a.res=res;render();save();setTimeout(()=>{if(msgs.includes(a)){msgs=msgs.filter(m=>m!==a);render();save()}},config.ui.approvalGoneMs)}}, // "Approved" shows only a moment
-  speak(text,{mode,signal,again}={}){return new Promise(resolve=>{if(again){const i=msgs.map(m=>m.w).lastIndexOf("or");if(i>=0&&msgs[i].t===text)msgs.splice(i,1)}
+  /* text: the answer, or a live text still arriving (core/live-text.js): the voice starts on its first sentence */
+  speak(text,{mode,signal,again}={}){return new Promise(resolve=>{const live=asLive(text),full=()=>live.text;
+    if(again){const i=msgs.map(m=>m.w).lastIndexOf("or");if(i>=0&&msgs[i].t===full())msgs.splice(i,1)}
     msgs=[...msgs,{w:"or",t:"",done:false}];render();setCards([]);
-    const words=text.split(" "),idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1});let shown=0,ended=false;
+    let words=[],idx=[],split=-1;const cut=()=>{if(split===full().length)return;split=full().length;words=full().split(" ");idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1})};
+    let shown=0,ended=false;
     const off=()=>signal&&signal.aborted;
-    const showTo=n=>{n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
+    const showTo=n=>{cut();n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
-      const cap=lm?.querySelector(".cap");const said=captionAt(text,m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
-    const end=()=>{if(ended)return;ended=true;if(!off()){showTo(words.length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(text)){convo=false;ending=true}endChime();save()}resolve()};
+      const cap=lm?.querySelector(".cap");const said=captionAt(full(),m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
+    const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
-    const voiced=say(text,ch=>{if(off())return;let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end);
-    if(!voiced){const tick=()=>{if(off()||ended)return;showTo(shown+1);if(shown<words.length)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
-    let last=0,stall=0;const guard=()=>{if(off()||ended)return;if(cloudVoice.waiting)stall=0;else if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
-    setTimeout(end,words.length*700+4000)})},
+    const voiced=say(live,ch=>{if(off())return;cut();let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end,false,()=>ui.mark("sound"));
+    /* no voice: the words appear at reading pace (the last word waits until it has fully arrived) */
+    if(!voiced){const tick=async()=>{if(off()||ended)return;cut();if(!live.ended&&shown>=words.length-1){await live.changed();return tick()}
+      showTo(shown+1);if(shown<words.length||!live.ended)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
+    let last=0,stall=0;const guard=()=>{if(off()||ended)return;if(cloudVoice.waiting||!live.ended)stall=0;else if(shown===last){if(++stall>2)showTo(shown+1)}else stall=0;last=shown;setTimeout(guard,380)};setTimeout(guard,800);
+    live.whenEnded().then(()=>{cut();setTimeout(end,words.length*700+4000)})})},
   stopSpeaking(){if(SY)SY.cancel();cloudVoice.cancel()},
   markStopped(){const last=msgs[msgs.length-1];if(last&&last.w==="or"&&last.done===false){last.stopped=1;render();save()}},
   showBriefing(){panels(true)},
@@ -568,6 +576,12 @@ function settingsDo(a){const o=a.opt,open=V==="controls";
 const settingsNow=t=>{const a=svParse(t);if(!a)return null;const said=settingsDo(a);return said==null?null:{said}};
 ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{done:false,reason:"not-understood",options:readOptions($("v-ctrl")).map(o=>o.label)}};
 ui.calculator=(action,sum)=>CW.run(action,sum);
+/* how long each step of an answer took (core/timings.js): the developer drawer (the ` key) shows the last one */
+const TM=createTimings();
+ui.mark=n=>{TM.mark(n);if(n==="sound")$("dtime").textContent=timingLine(TM.last)};
+/* a short cue while a web search or the inbox keeps you waiting ("One moment."): spoken only, not part of the conversation */
+ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return done();let over=false;const end=()=>{if(over)return;over=true;clearTimeout(gone);done()};
+  const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTyping:o=>setTyping(o),notice:t=>notice(t),
@@ -581,6 +595,8 @@ let ending=false,lastBye="";
 const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
+/* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
+const wouldAsk=t=>!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -588,7 +604,7 @@ const send=(t,{voice=false}={})=>{convo=voice;
   if(!tray.count()&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
 if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
-  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}core.send(t,{files:tray.take()})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -599,12 +615,14 @@ const REC=findRecognition(window);
 /* A short line under the message box; with actions it stays until answered. */
 function notice(text,actions=""){clearTimeout(noticeT);$("hint").innerHTML=esc(text)+actions;
   if(text&&!actions)noticeT=setTimeout(()=>{$("hint").textContent=""},config.timeouts.noticeMs)}
-const heardNothing=r=>{$("q").value="";const quiet=autoHeard&&r==="nothing";autoHeard=false;convo=false;if(S==="listening")setState("idle");
+const heardNothing=r=>{core.drop();$("q").value="";const quiet=autoHeard&&r==="nothing";autoHeard=false;convo=false;if(S==="listening")setState("idle");
   notice(quiet?LISTEN_MESSAGES.closed:LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
 function listenStart(){
   if((busy||S==="speaking")&&S!=="confirm")stop(); // while a card waits for your OK, listening must not cancel it
   listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",pauseMs:config.voice.endPauseMs,
-    onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend()},
+    earlyMs:config.voice.earlyStartMs,
+    onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend();if(core.drafting&&core.drafting!==t)core.drop()},
+    onPause:t=>{if(wouldAsk(t))core.prepare(t)}, /* the brain starts while the mic waits out the end pause (core/assistant.js) */
     onFinal:t=>{$("q").value="";autoHeard=false;send(t,{voice:true})},
     onEnd:heardNothing,onError:heardNothing});
   setState("listening");if(S!=="listening")return;

@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { start } from "../../scripts/serve.mjs";
 import { wordTimes, voiceReason } from "../../scripts/voice-proxy.mjs";
-import { voiceChunks, createCloudVoice } from "../../src/voice/speak.js";
+import { createCloudVoice } from "../../src/voice/speak.js";
+import { readyPiece, createLiveText } from "../../src/core/live-text.js";
 
 const KEY = "el-test-not-a-real-key", VOICE = "voice123";
 const seen = [];
@@ -76,16 +77,47 @@ test("without a key, the page keeps the computer's voice", async () => {
   } finally { await plain.close(); }
 });
 
+const pieces = (t, max) => { const out = []; for (let pos = 0, p; (p = readyPiece(t, pos, { max, first: !out.length })); pos += p.text.length) out.push(p); return out.filter((x) => x.text.trim()); };
 test("answers are cut into pieces: the first sentence alone, then up to the limit, nothing lost", () => {
   const t = "Dry and bright on Saturday. Showers move in on Sunday afternoon. So walk on Saturday. Take a coat.";
-  const c = voiceChunks(t, 60);
+  const c = pieces(t, 60);
   assert.equal(c[0].text, "Dry and bright on Saturday. ");
   assert.ok(c.every((x) => x.text.length <= 60));
   assert.equal(c.map((x) => x.text).join(""), t);
   assert.ok(c.every((x) => t.slice(x.start, x.start + x.text.length) === x.text), "each piece knows where it starts");
-  const long = voiceChunks("word ".repeat(100).trim() + ".", 80);
+  const long = pieces("word ".repeat(100).trim() + ".", 80);
   assert.ok(long.every((x) => x.text.length <= 80) && long.length > 5);
-  assert.deepEqual(voiceChunks("", 80), []);
+  assert.deepEqual(pieces("", 80), []);
+});
+
+test("while an answer is still arriving, only whole sentences are ready", () => {
+  const o = { ended: false, max: 400, first: true };
+  assert.equal(readyPiece("Sure", 0, o), null, "half a sentence waits");
+  assert.equal(readyPiece("It's 3.", 0, o), null, "a full stop with nothing after it may be 3.5");
+  assert.equal(readyPiece("It's 3.5 degrees. And", 0, o).text, "It's 3.5 degrees. ");
+  assert.equal(readyPiece("It's 3.5 degrees", 0, { ...o, ended: true }).text, "It's 3.5 degrees", "once ended, the rest is ready");
+  assert.equal(readyPiece("One. Two. Thr", 5, { ...o, first: false }).text, "Two. ", "later pieces take every whole sentence there is");
+});
+
+test("your voice starts on the first sentence before the answer has finished arriving", async () => {
+  const config = { voice: { endpoint: "/voice", timeoutMs: 1000, chunkChars: 400 } };
+  const asked = [];
+  const fetchImpl = async (u, o) => { asked.push(JSON.parse(o.body).text); return { ok: true, json: async () => ({ audio: "AA==", words: [[0, 0]] }) }; };
+  const makeAudio = () => { const a = { currentTime: 0, play: async () => { setTimeout(() => a.onended(), 5); }, pause() {} }; return a; };
+  const v = createCloudVoice({ config, fetchImpl, makeAudio, raf: (f) => setTimeout(f, 1) });
+  const live = createLiveText("It's 9°C in Leeds. ");
+  const words = [];
+  let started = false;
+  const done = new Promise((r) => v.speak(live, { onEnd: r, onStart: () => { started = true; }, onWord: (i) => words.push(i),
+    transform: (t) => ({ text: t.replace("9°C", "9 degrees"), back: (i) => i }) }));
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(started, "speaking already");
+  assert.deepEqual(asked, ["It's 9 degrees in Leeds. "]);
+  live.push("Dry all day.");
+  live.end();
+  await done;
+  assert.deepEqual(asked, ["It's 9 degrees in Leeds. ", "Dry all day."]);
+  assert.deepEqual(words, [0, 19], "word places are in the answer as shown");
 });
 
 test("word timing: from the voice's own timings, or spread evenly if they don't match", () => {

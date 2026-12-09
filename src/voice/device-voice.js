@@ -1,13 +1,14 @@
 /* The computer's own voices (speech synthesis): the list in Settings → Voice, and speaking an answer in
  * sentences while reporting each word as it starts, so the caption can follow.
  *
- * createDeviceVoice({ select, get, esc, onFirstPress }) → { available, say(text, onWord, onEnd) → bool,
+ * createDeviceVoice({ select, get, esc, onFirstPress }) → { available, say(text | liveText, onWord, onEnd, { transform, onStart }) → bool,
  *   cancel(), speaking, level, pulse(), decay(dt) }
  *   level rises to 1 on each word and falls away: the O and the backdrop move with it. */
 /* The few best of the computer's voices for Settings → Voice (not the long list): English, British first,
  * the natural-sounding ones first, one per name. voices: [{ name, lang, localService }] → up to max of them. */
 const GOOD=/premium|enhanced|natural|neural|siri/i,KNOWN=/daniel|serena|kate|oliver|sonia|ryan|libby|maisie|thomas|arthur|martha|samantha|aria|jenny|guy|google uk/i;
 import { voiceGain } from "../tools/control.js"; // the browser voice tops out at 6 of 10
+import { asLive, readyPiece } from "../core/live-text.js";
 export function curateVoices(voices,max=4){const seen=new Set(),out=[];
   const score=v=>(/^en[-_]GB/i.test(v.lang)?4:/^en/i.test(v.lang)?1:-9)+(GOOD.test(v.name)?5:0)+(KNOWN.test(v.name)?2:0)+(v.localService?1:0);
   for(const v of [...voices].filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name))){
@@ -24,10 +25,21 @@ function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v
 if(SY){loadVoices();SY.onvoiceschanged=()=>{loadVoices();onVoices()}}
 addEventListener("pointerdown",()=>{onFirstPress();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
 const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96],professor:[.92,.94]};
-function sayDevice(text,onWord,onEnd){if(!SY)return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
-  const p=P(),v=voices.find(x=>x.name===select.value),tv=TV[p.tone]||TV.calm;
-  parts.forEach(pt=>{const u=new SpeechSynthesisUtterance(pt.trim()),base=off;let fin=false;if(v)u.voice=v;u.rate=tv[0]*p.rate;u.pitch=tv[1]*p.pitch;u.volume=Math.min(1,voiceGain(p.vol));
-    u.onboundary=e=>{vAmp=1;onWord(base+(e.charIndex||0))};u.onstart=()=>{vAmp=1;onWord(base)};u.onend=u.onerror=()=>{if(fin)return;fin=true;if(--left===0)onEnd()};SY.speak(u);off+=pt.length});return true}
-return {available:!!SY,say:sayDevice,get voices(){return voices},cancel(){if(SY)SY.cancel()},get speaking(){return !!(SY&&SY.speaking)},
+/* src: the answer, or a live text still arriving (core/live-text.js): each sentence is spoken as soon as it is whole.
+   transform(sentence) → { text, back(i) }: what the voice says (voice/spoken.js); onWord gets places in src. */
+let run=0;
+function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{}}={}){if(!SY)return false;SY.cancel();const me=++run,live=asLive(src),max=400;
+  const p=P(),v=voices.find(x=>x.name===select.value),tv=TV[p.tone]||TV.calm;let left=0,pos=0,started=false,over=false;
+  const finish=()=>{if(!over&&me===run&&live.ended&&left===0&&!live.text.slice(pos).trim()){over=true;onEnd()}};
+  const queue=pc=>{const t=transform?transform(pc.text):{text:pc.text,back:i=>i},base=pc.start;let fin=false;left++;
+    const u=new SpeechSynthesisUtterance(t.text.trim());if(v)u.voice=v;u.rate=tv[0]*p.rate;u.pitch=tv[1]*p.pitch;u.volume=Math.min(1,voiceGain(p.vol));
+    const lead=t.text.length-t.text.trimStart().length;
+    u.onboundary=e=>{vAmp=1;onWord(base+t.back(lead+(e.charIndex||0)))};u.onstart=()=>{vAmp=1;if(!started){started=true;onStart()}onWord(base)};
+    u.onend=u.onerror=()=>{if(fin)return;fin=true;left--;finish()};SY.speak(u)};
+  (async()=>{for(;;){if(me!==run)return;const pc=readyPiece(live.text,pos,{ended:live.ended,max,first:true});
+    if(pc){pos+=pc.text.length;if(pc.text.trim())queue(pc);continue}
+    if(live.ended){finish();return}await live.changed()}})();
+  return true}
+return {available:!!SY,say:sayDevice,get voices(){return voices},cancel(){run++;if(SY)SY.cancel()},get speaking(){return !!(SY&&SY.speaking)},
   get level(){return vAmp},pulse(){vAmp=1},decay(dt){vAmp*=Math.exp(-dt*4.5)}};
 }

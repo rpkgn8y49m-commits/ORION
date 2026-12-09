@@ -84,3 +84,17 @@ test("a short pause doesn't end it: what you said is sent after a longer quiet",
   due.filter((d) => d.on).forEach((d) => d.f()); // then quiet for two seconds
   assert.deepEqual(log, ["what's on in the news"], "the words heard so far are used, even before the browser calls them final");
 });
+
+test("at a shorter pause, what you said so far is offered early; carrying on talking replaces it", () => {
+  const { Rec, made } = fakeRecognition(), early = [], due = [];
+  const timers = { setTimeout: (f, ms) => { due.push({ f, ms, on: true }); return due.length; }, clearTimeout: (i) => { if (due[i - 1]) due[i - 1].on = false; } };
+  const l = createListener({ Recognition: Rec, pauseMs: 2000, earlyMs: 700, timers, onPause: (t) => early.push(t) });
+  l.start();
+  made[0].say([["what's the weather", false]]);
+  due.filter((d) => d.on && d.ms === 700).forEach((d) => d.f());
+  assert.deepEqual(early, ["what's the weather"]);
+  made[0].say([["what's the weather in Leeds", false]]); // not finished after all
+  assert.equal(due.filter((d) => d.on).length, 2, "a new short wait and a new long wait");
+  due.filter((d) => d.on && d.ms === 700).forEach((d) => d.f());
+  assert.deepEqual(early, ["what's the weather", "what's the weather in Leeds"]);
+});

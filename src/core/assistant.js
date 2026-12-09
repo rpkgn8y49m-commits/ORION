@@ -3,12 +3,39 @@
  *
  * ui adapter: {
  *   addUser(text, files), addOrion(text), showSteps(steps, at), clearSteps(),
- *   askApproval(summary), settleApproval(result), speak(text, { mode, signal, again }) → Promise,
- *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake()
+ *   askApproval(summary), settleApproval(result), speak(text | liveText, { mode, signal, again }) → Promise,
+ *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake(),
+ *   cue(text, { signal }) → Promise (optional: say a short cue, not part of the conversation), mark(name) (optional: timings)
  * }
+ * The answer is spoken as it arrives: the voice starts on its first sentence (core/live-text.js).
+ * prepare(text): while you pause, the question goes to the brain in the background; if what you said is then sent unchanged,
+ * that answer is used (it has had a head start), otherwise it is dropped. Nothing is shown, spoken or run before then.
  */
 import { buildSystemPrompt, settingsNote, timeNote } from "../ai/prompts.js";
 import { ATTACH_MESSAGES, historyEntry } from "./attachments.js";
+import { createLiveText } from "./live-text.js";
+
+/* What Orion says when an answer needs a moment (a web search, the inbox) and nothing has been said yet: short and plain,
+ * never butler-toned, never the same twice running. */
+export const CUES = ["One moment.", "Let me check.", "Just checking.", "Give me a second."];
+
+/* The events of an answer, kept as they come so they can be read later, from the start (an answer begun during your pause). */
+function buffered(events) {
+  const got = [];
+  let over = false, wake = null;
+  (async () => {
+    try { for await (const ev of events) { got.push(ev); wake?.(); } } catch { /* the client always ends with done or error */ }
+    finally { over = true; wake?.(); }
+  })();
+  return (async function* () {
+    for (let i = 0; ;) {
+      if (i < got.length) { yield got[i++]; continue; }
+      if (over) return;
+      await new Promise((r) => { wake = r; });
+      wake = null;
+    }
+  })();
+}
 
 const ERROR_MESSAGES = {
   offline: "I can't reach the model right now. Check your connection, or switch the brain to Local in Settings.",
@@ -37,6 +64,8 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   let history = [];      // the conversation as the model sees it. Append-only: never edit earlier turns
   let system = null;     // fixed for the whole conversation; setting changes go in a note instead
   let seen = null;       // the settings the model last heard about
+  let draft = null;      // an answer begun during your pause (prepare)
+  let lastCue = "";
 
   /* Which brain answers. Local never falls back to the cloud. Hybrid tries this machine first and asks Claude only
    * when it can't (ai/backends/local.js); without a local model it is Claude, without Claude it is the local model. */
@@ -50,7 +79,10 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
 
   machine.on(({ reason }) => { if (run && ENDS_RUN.test(reason || "")) abort(reason === "confirm-timeout" ? "Not now" : null); });
 
+  function drop() { if (draft) { draft.ctl.abort(); draft = null; } }
+
   function abort(approvalResult = "Not now") {
+    drop();
     if (!run) return false;
     run.ctl.abort();
     run = null;
@@ -70,18 +102,51 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
 
   const busy = () => !!run;
 
-  /* files: photos and files read by platform/files.js ({ name, kind, type, data | text, thumb }). */
-  async function send(text, { files = [] } = {}) {
+  const mineOf = (s) => ({ depth: s.depth, tone: s.tone, name: s.callme });
+  /* the next user message and what it changes, without changing anything yet (prepare may throw it away) */
+  function makeEntry(text, s, files = []) {
+    const mine = mineOf(s);
+    let sys = system, seenNext = seen, note = null;
+    if (!sys) { sys = buildSystemPrompt({ ...mine, now: now() }); seenNext = mine; }
+    else if (!sameSettings(seen, mine)) { note = settingsNote(seen, mine); seenNext = mine; }
+    const entry = { role: "user", content: text };
+    if (files.length) entry.files = files.map(({ name, kind, type, data, text: body }) => ({ name, kind, type, ...(data != null ? { data } : {}), ...(body != null ? { text: body } : {}) }));
+    entry.note = [note, timeNote(now())].filter(Boolean).join(" ");
+    return { entry, sys, seenNext, mine };
+  }
+  const askArgs = (s, messages, signal, sys = system) => {
+    const backend = backendFor(s);
+    return { messages, system: sys, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid" || (backend === "local" && s.localWeb === true)) && s.abil?.browser !== false,
+      depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal };
+  };
+
+  /* While you pause: start on the question in the background (only the first answer from the brain; no tool runs, nothing
+   * is shown or said). The screen calls this only for what would go to the brain (not "stop", "goodnight", a sum…). */
+  function prepare(text) {
     text = String(text ?? "").trim();
-    if (!text && !files.length) return;
+    if (draft?.text === text) return;
+    drop();
+    if (!text || busy() || approval || machine.state === "speaking" || machine.state === "sleeping") return;
+    const s = getSettings(), made = makeEntry(text, s), ctl = new AbortController();
+    draft = { text, ctl, made, brain: s.brain, at: history.length, events: buffered(ai.ask(askArgs(s, [...history, made.entry], ctl.signal, made.sys))) };
+  }
+
+  /* files: photos and files read by platform/files.js ({ name, kind, type, data | text, thumb }).
+   * voice: you said it (a short cue may fill a long wait). */
+  async function send(text, { files = [], voice = false } = {}) {
+    text = String(text ?? "").trim();
+    const early = draft;
+    draft = null;
+    if (!text && !files.length) { early?.ctl.abort(); return; }
     if (busy() || machine.state === "speaking") stop();
     if (machine.state === "sleeping") ui.wake();
-    const me = { ctl: new AbortController() };
+    const me = { ctl: new AbortController(), voice, spoke: false, cue: null, cueT: 0 };
     run = me;
     ui.setBusy(true);
-    const s = getSettings(), mine = { depth: s.depth, tone: s.tone, name: s.callme };
+    const s = getSettings();
     const quick = !files.length && instant ? instant(text) : null;
     if (quick) {
+      early?.ctl.abort();
       ui.addUser(text, []);
       try {
         if (quick.said) {
@@ -99,20 +164,22 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       return;
     }
     if (files.length && s.brain === "local") { // on Local nothing leaves this machine
+      early?.ctl.abort();
       ui.addUser(text, files.map(historyEntry)); ui.addOrion(ATTACH_MESSAGES.local);
       if (run === me) { run = null; ui.setBusy(false); }
       return;
     }
-    const entry = { role: "user", content: text };
-    if (files.length) entry.files = files.map(({ name, kind, type, data, text: body }) => ({ name, kind, type, ...(data != null ? { data } : {}), ...(body != null ? { text: body } : {}) }));
-    if (!system) { system = buildSystemPrompt({ ...mine, now: now() }); seen = mine; }
-    else if (!sameSettings(seen, mine)) { const note = settingsNote(seen, mine); if (note) entry.note = note; seen = mine; }
-    entry.note = [entry.note, timeNote(now())].filter(Boolean).join(" ");
-    history.push(entry);
+    // the answer begun during your pause is used only if nothing has changed since
+    const head = early && !files.length && early.text === text && early.at === history.length && early.brain === s.brain && sameSettings(early.made.mine, mineOf(s)) && !early.ctl.signal.aborted ? early : null;
+    if (early && !head) early.ctl.abort();
+    const made = head ? head.made : makeEntry(text, s, files);
+    if (head) me.ctl = head.ctl;
+    system = made.sys; seen = made.seenNext;
+    history.push(made.entry);
     ui.addUser(text, files.map(historyEntry));
     machine.go("thinking");
     try {
-      await converse(me);
+      await converse(me, head?.events);
     } catch (e) {
       if (!me.ctl.signal.aborted) { report(`Orion: ${e?.message || e}`); ui.clearSteps(); ui.addOrion(errorMessage("default")); machine.fail("default"); }
     } finally {
@@ -120,31 +187,67 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     }
   }
 
-  async function converse(me) {
+  /* A slow step began (a web search, the inbox): if nothing has been said after config.voice.cueAfterMs, a short cue. */
+  function slow(me) {
+    const after = config.voice?.cueAfterMs || 0;
+    if (!me.voice || !after || !ui.cue || me.spoke || me.cue || me.cueT) return;
+    me.cueT = timers.setTimeout(() => {
+      if (me.spoke || run !== me || me.ctl.signal.aborted) return;
+      const pick = CUES.filter((c) => c !== lastCue);
+      lastCue = pick[Math.floor(Math.random() * pick.length)];
+      me.cue = Promise.resolve(ui.cue(lastCue, { signal: me.ctl.signal })).catch(() => {});
+    }, after);
+  }
+
+  /* The first words have arrived: speak them while the rest comes (after any cue has finished). */
+  function startSpeaking(me, live, s) {
+    timers.clearTimeout(me.cueT);
+    me.spoke = true;
+    ui.mark?.("text");
+    const go = () => {
+      if (me.ctl.signal.aborted) return;
+      ui.clearSteps();
+      machine.go("speaking");
+      return ui.speak(live, { mode: s.depth, signal: me.ctl.signal });
+    };
+    return me.cue ? me.cue.then(go) : go();
+  }
+
+  async function converse(me, first = null) {
     const signal = me.ctl.signal, s = getSettings();
-    let spoke = false;
     for (let round = 0; round < config.ai.maxToolRounds; round++) {
-      let text = "";
+      let text = "", live = null, speaking = null, raw = null, failed = null;
       const calls = [];
-      let raw = null;
-      const backend = backendFor(s);
-      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid" || (backend === "local" && s.localWeb === true)) && s.abil?.browser !== false, depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
-        if (signal.aborted) return;
-        if (ev.type === "progress") {
-          ui.showSteps(ev.steps, ev.at);
-          const n = ev.steps.length;
-          if (n > 3 && ev.at >= Math.ceil(n / 2)) machine.go("working_harder");
-          else if (machine.state === "thinking") machine.go("working");
-        } else if (ev.type === "text") text += ev.text;
-        else if (ev.type === "tool_call") calls.push(ev);
-        else if (ev.type === "done") raw = ev.raw || null;
-        else if (ev.type === "error") {
-          if (ev.reason === "aborted") return;
-          ui.clearSteps(); ui.addOrion(errorMessage(ev.reason)); machine.fail(ev.reason);
-          return;
+      const events = round === 0 && first ? first : ai.ask(askArgs(s, history, signal));
+      try {
+        for await (const ev of events) {
+          if (signal.aborted) return;
+          if (ev.type === "progress") {
+            ui.showSteps(ev.steps, ev.at);
+            if (/search/i.test(ev.steps[ev.at] || "")) slow(me);
+            const n = ev.steps.length;
+            if (machine.state === "speaking") { /* the voice has started: the steps show, the state stays */ }
+            else if (n > 3 && ev.at >= Math.ceil(n / 2)) machine.go("working_harder");
+            else if (machine.state === "thinking") machine.go("working");
+          } else if (ev.type === "text") {
+            text += ev.text;
+            if (!live) { live = createLiveText(); speaking = startSpeaking(me, live, s); }
+            live.push(ev.text);
+          } else if (ev.type === "tool_call") calls.push(ev);
+          else if (ev.type === "done") raw = ev.raw || null;
+          else if (ev.type === "error") {
+            if (ev.reason === "aborted") return;
+            failed = ev.reason;
+            break;
+          }
         }
-      }
+      } finally { live?.end(); }
       if (signal.aborted) return;
+      if (failed) {
+        if (speaking) { await speaking; if (signal.aborted) return; }
+        ui.clearSteps(); ui.addOrion(errorMessage(failed)); machine.fail(failed);
+        return;
+      }
       ui.clearSteps();
       if (text || calls.length) {
         const turn = { role: "assistant", content: text };
@@ -152,10 +255,8 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
         if (raw) turn.raw = raw;
         history.push(turn);
       }
-      if (text) {
-        machine.go("speaking");
-        spoke = true;
-        await ui.speak(text, { mode: s.depth, signal });
+      if (speaking) {
+        await speaking;
         if (signal.aborted) return;
       }
       if (!calls.length) break;
@@ -168,9 +269,11 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       }
       if (!followUp) break;
     }
+    timers.clearTimeout(me.cueT);
+    if (me.cue) await me.cue;
     // linger briefly on Speaking so the end of the reply does not snap away, then rest
     ui.setBusy(false);
-    if (spoke) await new Promise((r) => timers.setTimeout(r, config.timeouts.afterSpeakingMs));
+    if (me.spoke) await new Promise((r) => timers.setTimeout(r, config.timeouts.afterSpeakingMs));
     if (run === me && !signal.aborted) machine.go("idle");
   }
 
@@ -183,7 +286,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
         ui.askApproval(summary);
         return new Promise((resolve) => { approval = { resolve }; });
       },
-      onStart: (label) => { machine.go("working"); ui.showSteps([label], 0); },
+      onStart: (label) => { machine.go("working"); ui.showSteps([label], 0); slow(me); },
     });
   }
 
@@ -218,7 +321,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   }
 
   /* Start a new conversation (the screen was cleared). */
-  function reset() { abort(); history = []; system = null; seen = null; }
+  function reset() { abort(); drop(); history = []; system = null; seen = null; }
 
-  return { send, stop, replay, say, answerApproval, get awaiting() { return !!approval; }, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
+  return { send, prepare, drop, get drafting() { return draft?.text ?? null; }, stop, replay, say, answerApproval, get awaiting() { return !!approval; }, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }

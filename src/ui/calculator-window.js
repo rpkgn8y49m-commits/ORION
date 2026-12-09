@@ -1,6 +1,7 @@
 /* The calculator window (core/calculator.js does the sums; Option B, approved): asked by voice, or tapped.
  *
- * createCalculatorWindow({ $, onShow }) → { isOpen(), close(), run(action, sum), now(text) }.
+ * createCalculatorWindow({ $, onShow }) → { isOpen(), close(), run(action, sum), now(text), wants(text) }.
+ * wants(text): whether now(text) would answer it (nothing changes).
  * run is for the calculator tool: a sum, a step from the last answer, "open", "clear" or "close", and what Orion says.
  * now(text) answers a plain spoken sum at once ({ said }), or gives null. onShow() runs before it opens (the note
  * window closes). */
@@ -29,4 +30,4 @@ document.querySelectorAll("#calcwin [data-ck]").forEach(b=>b.onclick=()=>{const 
   else if(/[+−×÷%]/.test(k)){if(k!=="%"&&!calcEntry&&CALC.value==null)return;calcEntry+=(k==="%"?"%":` ${k} `)}
   else calcEntry+=k;
   calcEntry=calcEntry.replace(/\s+/g," ").replace(/^ /,"");paintCalc()});
-return {isOpen:()=>calcOpen,close:closeCalc,run:calcDo,now:calcNow}}
+return {isOpen:()=>calcOpen,close:closeCalc,run:calcDo,now:calcNow,wants:t=>!!calcIntent(t,{open:calcOpen,value:CALC.value})}}

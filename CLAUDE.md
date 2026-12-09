@@ -254,7 +254,13 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   Keep listening: after answering something you said, the mic opens again until you go quiet.
   Voice typing listens through short pauses (continuous recognition) and sends what you said once you have been quiet
-  for config voice.endPauseMs (2 s), or when you tap the mic. Chimes (the user's rule): the mic's chime once, when you
+  for config voice.endPauseMs (2 s), or when you tap the mic. Natural conversation (agreed 9 Dec, same waits): after voice.earlyStartMs (0.7 s) of quiet
+  the question goes to the brain in the background (listen.js onPause → assistant.prepare, only for what would reach the
+  brain: app-legacy wouldAsk); sent unchanged, that answer is used, otherwise dropped. Answers are spoken as they arrive
+  (core/live-text.js: the first whole sentence at once, voice/speak.js and device-voice.js take a live text). In a spoken
+  conversation a slow step (a web search, a tool with a label) with nothing said for voice.cueAfterMs gets a short cue
+  (assistant CUES via ui.cue; spoken only, not in the conversation). Timings of each step (core/timings.js) show in the
+  developer drawer and window.orion.timings(). Chimes (the user's rule): the mic's chime once, when you
   open the mic yourself; none while a spoken conversation goes on (the mic opens again by itself silently, also for an OK or
   a ringing alarm); one "done" chime when the conversation is over, and the mic stays closed: "that's all", "goodbye", "bye
   for now", "speak soon" (endIntent: Orion answers briefly, END_REPLIES: "As you wish.", "Sure. Call me any time." and the
@@ -390,6 +396,10 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   the user's request, for their own videos; it is kept in memory only (cloudVoice.lastRecording()), never stored or
   sent anywhere, and such clips never go in the repo.
   Private voice on the mini PC (same recording) replaces ElevenLabs when it arrives.
+- Starting early (voice typing, natural conversation): when you pause for a moment, what you have said so far may go
+  to the brain before the mic has closed, so the answer is ready sooner. It goes where the finished question would go
+  (on Hybrid or Cloud possibly Claude), only if it is something the brain would be asked; if you carry on talking it is
+  dropped: never shown, spoken, acted on or kept in the conversation.
 - Interrupt by talking (Settings → Voice, on by default): while Orion speaks, and only once you
   have allowed the microphone, its loudness is measured on this device to notice you starting to
   talk. No sound is recorded, kept or sent; the microphone closes when Orion stops speaking.
