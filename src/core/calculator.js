@@ -149,7 +149,7 @@ export function createCalculator() {
 }
 
 const MATHS = /(\d\s*[-+*/x×÷^]\s*[\d(√]|\b(plus|minus|times|multiplied|divided|over|squared|cubed|square root|percent|per cent|to the power)\b|%|√|\b(add|subtract|take away)\b.*\d)/i;
-const NOT_MATHS = /\b(timer|remind\w*|alarm|wake me|volume|weather|temperature|degrees|minutes? (from now|time)|o'?clock|theme|speed|email|message|text|note|list|shopping)\b/i;
+const NOT_MATHS = /\b(timer|remind\w*|alarm|wake me|volume|weather|temperature|degrees|minutes? (from now|time)|o'?clock|theme|speed|email|message|text|note|list|shopping|tasks?|to-?dos?)\b/i;
 export function calcIntent(text, { open = false, value = null } = {}) {
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "")
     .replace(/^((hey |ok |okay )?orion,? )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");

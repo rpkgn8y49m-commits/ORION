@@ -60,6 +60,10 @@ test("what counts as a sum for the calculator, and what doesn't", async () => {
   assert.equal(d("square root of 144"), "sum");
   assert.equal(d("12 x 7"), "sum");
   assert.equal(d("what's 250 divided by 4?"), "sum");
+  /* with the calculator open, a task is still a task */
+  assert.equal(d("add call the dentist to my tasks", { open: true, value: 7 }), null);
+  assert.equal(d("add 2 things to my to-do list", { open: true, value: 7 }), null);
+  assert.equal(d("add 3", { open: true, value: 7 }), "sum");
   for (const t of ["set a timer for 5 minutes", "5-minute timer", "remind me at 6 to call Mum", "volume 7", "what's the weather", "what's on my shopping list", "set an alarm for 9:21", "what time is it", "tell me a joke", "2026-12-24"]) assert.equal(d(t), null, t);
   assert.equal(d("add 10"), null, "nothing to carry on from");
   assert.equal(d("add 10", { open: true, value: 84 }), "sum");
