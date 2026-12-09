@@ -41,6 +41,17 @@ The numbered lists further down hold the details; this is the order to do them i
    before the first word). Also try a mixture-of-experts version (e.g. "30B-A3B", often 4-6x
    faster) or an 8B-14B model. Keep the instructions Orion sends to Local short; measure speed
    on the mini PC. Claude stays the everyday brain, Local the private mode.
+7c. **Voice pipeline on the hub** (agreed 9 Dec): Orion stays a pipeline of separate AIs, each picked for its one
+   job, rather than one voice-to-voice AI (those are mostly cloud, cost more, and make tools, privacy rules and "needs
+   your OK" harder). The pieces: (1) wake word, a tiny model listening only for "Orion", on the machine; (2) listening,
+   speech-to-text on the machine (e.g. Whisper), replacing the browser's (Google in Chrome), so your voice stays at
+   home; (3) thinking, the Local brain first and Claude when needed (7b); (4) speaking, your ElevenLabs voice first,
+   later a private voice model on the machine. Each piece can be swapped on its own when a better one comes out.
+   Speed is the catch: every hand-over adds a little delay, so the steps overlap (listening streams, the brain
+   streams, Orion speaks the first sentence while the rest is still coming). Target: Orion starts answering within
+   about a second of you finishing. On the day: try two or three listening models and two or three voices with the
+   real mic in the real room, measure accuracy and delay, keep the fastest good combination. Privacy rules in
+   CLAUDE.md get updated before private listening replaces the browser's.
 
 **Phase 3: your real day (the Microsoft bundle)**: highest priority after the hub (agreed 7 Dec).
 One extra permission approval for all of it; built together because each part uses the same data.
