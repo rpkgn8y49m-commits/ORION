@@ -14,8 +14,6 @@ import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
-import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
-import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice } from "./voice/device-voice.js";
@@ -50,6 +48,7 @@ import { fillSettingsChoices } from "./ui/settings-choices.js";
 import { createDevDrawer } from "./ui/dev-drawer.js";
 import { placeFloatingO } from "./ui/floating-o.js";
 import { createVoiceChoices } from "./ui/voice-choices.js";
+import { createAttachTray } from "./ui/attach-tray.js";
 import { createSampleSource, brief, findItem } from "./connectors/mail.js";
 import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
@@ -570,24 +569,8 @@ ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{
 ui.calculator=(action,sum)=>CW.run(action,sum);
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
-let pending=[],reading=0;
-function renderTray(){const a=$("atts");a.hidden=!pending.length&&!reading;
-  a.innerHTML=pending.map((f,i)=>fileChip({n:f.name,k:f.kind,th:f.thumb,rm:1},i)).join("")+(reading?`<span class="fchip"><i class="fi">…</i><span>Opening</span></span>`:"");
-  $("q").placeholder=pending.length?"Ask about this, or tap the mic":"Ask Orion anything"}
-$("atts").onclick=e=>{const b=e.target.closest("[data-rm]");if(!b)return;pending.splice(+b.dataset.rm,1);renderTray();if(!pending.length&&LAY==="minimal"&&!$("q").value)setTyping(false)};
-async function addFiles(list){const files=[...(list||[])];if(!files.length)return;
-  const{accept,problems}=checkFiles(files,pending.length+reading,config);reading+=accept.length;renderTray();
-  if(accept.length&&LAY==="minimal")setTyping(true);
-  for(const{file,kind}of accept){try{pending.push(await readFile(file,kind,config))}catch(e){problems.push(ATTACH_MESSAGES.unreadable(file.name||"That file"))}reading--;renderTray()}
-  if(problems.length)notice(problems.join(" "));if(LAY==="minimal"&&pending.length)$("q").focus()}
-$("att").onclick=()=>$("file").click();
-$("file").onchange=()=>{addFiles($("file").files);$("file").value=""};
-let dragN=0;const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes("Files");
-addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragN++;document.body.classList.add("dropping")});
-addEventListener("dragover",e=>{if(hasFiles(e))e.preventDefault()});
-addEventListener("dragleave",e=>{if(!hasFiles(e))return;if(--dragN<=0){dragN=0;document.body.classList.remove("dropping")}});
-addEventListener("drop",e=>{if(!hasFiles(e))return;e.preventDefault();dragN=0;document.body.classList.remove("dropping");if(V!=="assistant")show("assistant");addFiles(e.dataTransfer.files)});
-addEventListener("paste",e=>{const f=[...(e.clipboardData?.files||[])];if(!f.length||V!=="assistant")return;e.preventDefault();addFiles(f)});
+const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTyping:o=>setTyping(o),notice:t=>notice(t),
+  inAssistant:()=>V==="assistant",toAssistant:()=>{if(V!=="assistant")show("assistant")}}); /* ui/attach-tray.js */
 /* "Go to sleep" / "goodnight" is handled here on every brain: Orion goes straight to sleep (a model might only
    say goodnight without using its go_to_sleep tool) */
 /* Chimes in a spoken conversation: the mic's chime once, when you open it; none while the conversation goes on (the mic
@@ -601,11 +584,11 @@ const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
   /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */
-  if(!pending.length&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
+  if(!tray.count()&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
-if(!pending.length&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
-  if(!pending.length&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!pending.length&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}const files=pending;pending=[];renderTray();core.send(t,{files})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
-$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!pending.length){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
+if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
+  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}core.send(t,{files:tray.take()})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+$("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
@@ -630,7 +613,7 @@ const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
 const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus()};
 $("kbd").onclick=()=>setTyping(true);
-$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!pending.length&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
+$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
 /* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
 function micPress(){
   if(S==="sleeping")wakeUp(true);/* the mic wakes Orion and starts listening straight away */
