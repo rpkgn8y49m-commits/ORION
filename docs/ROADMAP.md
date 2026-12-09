@@ -52,6 +52,16 @@ The numbered lists further down hold the details; this is the order to do them i
    about a second of you finishing. On the day: try two or three listening models and two or three voices with the
    real mic in the real room, measure accuracy and delay, keep the fastest good combination. Privacy rules in
    CLAUDE.md get updated before private listening replaces the browser's.
+7d. **Local with web search** (asked 9 Dec): a specific setting, a switch under Brain = Local, "Let Local search the
+   web", off by default. The local model answers everything; when it needs current information it sends only a few
+   search words (never names or personal details) to the search service (SearXNG on the mini PC, the private choice,
+   or Brave), reads the results and answers. The conversation never leaves the machine and nothing goes to Claude.
+   Uses Hybrid's existing search step without the Claude step. Amend the Local rule in CLAUDE.md (Memory and privacy)
+   first; mock-up of the switch first; test with the real local model on the mini PC.
+7e. **Sport from BBC Sport first** (asked 9 Dec): for sports results and fixtures, Orion looks on BBC Sport first and
+   says so ("According to BBC Sport..."); if it isn't there (a smaller league), other sites, and it says which. Cloud
+   and Hybrid: an instruction in Orion's system prompt for Claude's web search; Hybrid's and Local's own search (7d):
+   BBC Sport searched first. Small; can be done before the mini PC.
 
 **Phase 3: your real day (the Microsoft bundle)**: highest priority after the hub (agreed 7 Dec).
 One extra permission approval for all of it; built together because each part uses the same data.
