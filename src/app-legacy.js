@@ -1,8 +1,9 @@
 /* Temporary: the rest of the original app script, now mostly wiring. Later restructure steps move each part
  * into its own module, then delete this file. Moved out so far: shaders, state machine, themes, backdrop
  * renderer, the conversation logic (core/assistant.js), settings (settings.js), sounds (audio/sounds.js),
- * the device voice (voice/device-voice.js), drawing the O (ui/orb.js), the waveform (ui/waveform.js)
- * and the Settings menu (ui/settings-menu.js). */
+ * the device voice (voice/device-voice.js), drawing the O (ui/orb.js), the waveform (ui/waveform.js),
+ * the Settings menu (ui/settings-menu.js), and (December) tasks, notes, weather, Outlook, the note window,
+ * the calculator, Settings' choice and voice lists, the developer drawer, the floating O and the files tray (ui/). */
 import { THEMES, LIGHT_TONES, activeTheme } from "./ui/backdrop/themes.js";
 import { createBackdropRenderer, INSIDE } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";

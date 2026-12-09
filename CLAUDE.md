@@ -19,8 +19,13 @@ src/ui/wordmark.js, the launch sound in src/audio/launch.js and voice typing in 
 Also moved: settings (src/settings.js), the chimes and interface sounds (src/audio/sounds.js), the
 computer's voices (src/voice/device-voice.js), drawing the O (src/ui/orb.js), the waveform
 (src/ui/waveform.js), the Settings menu (src/ui/settings-menu.js) and small helpers (ui/dom.js, ui/draw.js).
-Still to move: src/app-legacy.js holds the rest (the conversation on screen, settings controls, views,
-the backdrop loop, mic and keys), now mostly wiring; its `ui` object is the adapter core/assistant.js talks to.
+Tidied out of app-legacy.js as factories given what they need (December): tasks and notes on screen
+(ui/tasks-view.js, ui/notes-view.js), the weather card and its settings (ui/weather-view.js), the Outlook panel
+(ui/outlook-panel.js), the note window and the calculator (ui/list-window.js, ui/calculator-window.js), Settings'
+choice lists and voice list (ui/settings-choices.js, ui/voice-choices.js), the developer drawer (ui/dev-drawer.js),
+the floating O (ui/floating-o.js) and the photos and files tray (ui/attach-tray.js).
+Still to move: src/app-legacy.js holds the rest (the conversation on screen, settings sync and controls, views,
+mail cards, reminders ringing, start-up and boot, the frame loop, mic and keys), now mostly wiring; its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
 Keep the app looking and behaving the same until the restructure is reviewed.
 
