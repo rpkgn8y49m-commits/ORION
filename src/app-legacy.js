@@ -13,7 +13,7 @@ import { createPreviewBackend, sleepIntent, closeIntent, endIntent, endReply, fa
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
-import { conditionOf, isNight, weatherIcon, WEATHER_ICONS } from "./ui/weather-icons.js";
+import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { checkFiles, ATTACH_MESSAGES } from "./core/attachments.js";
 import { readFile } from "./platform/files.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -43,7 +43,9 @@ import { createCineLaunch, cineTimeline } from "./ui/cine-launch.js";
 import { createSounds, SOUNDS } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
 import { $, esc } from "./ui/dom.js";
-import { createWeather, hereNow, roundPlace, hasPlace } from "./platform/weather.js";
+import { hasPlace } from "./platform/weather.js";
+import { createWeatherView } from "./ui/weather-view.js";
+import { createOutlookPanel } from "./ui/outlook-panel.js";
 import { createSampleSource, brief, findItem } from "./connectors/mail.js";
 import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
@@ -768,54 +770,10 @@ function paintFace(d){const tp=timeParts(d),dp=dateParts(d,LOCALE),k=tp.text+dp.
   const t=segments(tp.text),dd=segments(dp.text);$("ftime").setAttribute("viewBox",`-6 -2 ${t.width+12} 106`);$("ftime").innerHTML=t.svg;
   $("fdate").setAttribute("viewBox",`-6 -2 ${dd.width+12} 106`);$("fdate").innerHTML=dd.svg;$("fwd").textContent=dp.weekday;
   $("face").setAttribute("aria-label",d.toLocaleString(LOCALE,{hour:"2-digit",minute:"2-digit",hour12:false,weekday:"long",day:"numeric",month:"long"}))}
-/* the weather symbol beside the temperature: from the description, with the moon at night */
-const paintWeather=d=>{const el=$("wxi"),live=WX.last&&hasPlace(P.wx);if(el)el.innerHTML=weatherIcon(conditionOf(live?WX.last.cond:$("wxd").textContent),live?!WX.last.day:isNight(d,{from:config.ui.nightFromHour,to:config.ui.nightToHour}))};
-/* ---------- the weather: your town's forecast on the Weather card (platform/weather.js) ---------- */
-const WX=createWeather({config}),WX_SAMPLE={t:$("wxt").textContent,d:$("wxd").textContent};
-const WX_NOTE={"no-server":"The weather needs the Orion server on your Mac (npm run dev)",busy:"The weather service is busy. Try again in a little while",denied:"Location was turned down. Type your town instead",
-  "no-location":"Your Mac didn't give a location. In System Settings → Privacy & Security → Location Services, turn on Google Chrome, then quit Chrome and open it again. Or just type your town","not-found":"No town by that name. Try adding the county or country",default:"Couldn't reach the weather service. Try again in a little while"};
-function paintForecast(d){if(d){$("wxt").textContent=`${d.temp}°`;$("wxd").textContent=d.line}else{$("wxt").textContent=WX_SAMPLE.t;$("wxd").textContent=WX_SAMPLE.d}
-  $("wxh").textContent=d&&P.wx.name&&P.wx.name!=="Your location"?`Weather · ${P.wx.name}`:"Weather";paintWeather(new Date())}
-async function refreshWeather(force){if(!hasPlace(P.wx))return;const r=await WX.forecast(P.wx,{force});if(r.ok)paintForecast(r.data);return r}
-let wxPicks=[];
-function wxUI(msg){const on=hasPlace(P.wx);$("wxforget").hidden=!on;if(on&&document.activeElement!==$("wxtown"))$("wxtown").value=P.wx.name!=="Your location"?P.wx.name:"";
-  $("wxnote").textContent=msg||(on?`Showing ${P.wx.name==="Your location"?"where you are":P.wx.name}. Only a rough location (about 1 km) is sent, to Open-Meteo`:"Your town, for the weather card and questions about the weather. Only a rough location (about 1 km) is sent, to Open-Meteo")}
-async function setPlace(p){P.wx=roundPlace(p);save();$("wxpick").hidden=true;wxUI();const r=await refreshWeather(true);if(r&&!r.ok)wxUI(WX_NOTE[r.reason]||WX_NOTE.default)}
-async function findTown(){const q=$("wxtown").value.trim();if(!q)return;$("wxfind").disabled=true;wxUI("Looking…");const r=await WX.find(q);$("wxfind").disabled=false;
-  if(!r.ok)return wxUI(WX_NOTE[r.reason]||WX_NOTE.default);if(!r.places.length)return wxUI(WX_NOTE["not-found"]);
-  if(r.places.length===1)return setPlace(r.places[0]);wxPicks=r.places;
-  $("wxsel").innerHTML=`<option value="">Pick one</option>`+r.places.map((p,i)=>`<option value="${i}">${esc(p.name)}${p.area?", "+esc(p.area):""}</option>`).join("");$("wxpick").hidden=false;wxUI("Several places match. Pick yours below")}
-$("wxfind").onclick=findTown;$("wxtown").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();findTown()}};
-$("wxsel").onchange=e=>{const p=wxPicks[+e.target.value];if(e.target.value!==""&&p)setPlace(p)};
-$("wxhere").onclick=async()=>{wxUI("Asking your browser…");const r=await hereNow();if(r.ok)setPlace(r.place);else wxUI(WX_NOTE[r.reason]||WX_NOTE.default)};
-$("wxforget").onclick=()=>{P.wx={...DEFAULT_SETTINGS.wx};save();$("wxtown").value="";wxUI();paintForecast(null)};
-/* for the get_weather tool: your town, or a named place (looked up, not saved) */
-const HERE=/^(here|home|my (town|place|location|area)|(my |the )?(current|own) (location|town|place)|where i am|where i live|local|nearby|me|user'?s? (town|location))$/i;
-async function weatherFor(place){let p=P.wx;place=String(place||"").trim().replace(/[.?!]+$/,"");
-  if(place&&(HERE.test(place)||(hasPlace(P.wx)&&P.wx.name&&place.toLowerCase()===P.wx.name.toLowerCase())))place="";
-  if(place){const f=await WX.find(place);if(!f.ok)return{available:false,reason:f.reason};if(!f.places.length)return{available:false,reason:"not-found",place};p=f.places[0]}
-  else if(!hasPlace(p))return{available:false,reason:"no-place",fix:"Settings → General → Weather"};
-  const r=place?await createWeather({config}).forecast(p):await WX.forecast(p);if(!r.ok)return{available:false,reason:r.reason};
-  if(p===P.wx)paintForecast(r.data);const{temp,cond,wind,low,high,rainIn,line,next}=r.data;
-  return{available:true,place:p.name==="Your location"?"where you are":p.name,temp,cond,wind,low,high,rainIn,line,next}}
-refreshWeather();setInterval(()=>refreshWeather(),config.weather.refreshMin*60000);
+/* ---------- the weather: your town's forecast on the Weather card (ui/weather-view.js) ---------- */
+const {WX,paintWeather,paintForecast,wxUI,weatherFor}=createWeatherView({$,esc,config,settings:()=>P,save,defaults:DEFAULT_SETTINGS.wx});
 /* ---------- Outlook: Settings → Privacy → Connections (connectors/outlook.js; the sign-in stays on the Orion server) ---------- */
-const OL_NOTE={"no-server":"Needs the Orion server on your Mac (npm run dev)","not-configured":"Not set up yet: add ORION_MS_CLIENT_ID to .env, then restart Orion",
-  "app-setup":"Microsoft turned the app down. Check the app registration (personal accounts, public client flows on)",declined:"Sign-in was turned down. Try again when you're ready",
-  expired:"The code ran out. Press Connect for a new one",busy:"Microsoft is busy. Try again in a little while",default:"Couldn't reach Microsoft. Try again in a little while"};
-let olTimer=null;
-function olUI(st,msg){const b=$("olbtn"),code=$("olcode");clearTimeout(olTimer);
-  const p=st.pending&&!st.pending.failed?st.pending:null;code.hidden=!p;if(p){$("olc").textContent=p.code;$("olurl").textContent=p.url.replace(/^https?:\/\//,"");$("olurl").href=p.url;olTimer=setTimeout(olCheck,3000)}
-  b.hidden=!st.configured;b.textContent=st.connected?"Disconnect":p?"Cancel":"Connect";b.classList.toggle("warn",!!st.connected);
-  $("olnote").textContent=msg||(st.connected?`Connected${st.account?` as ${st.account}`:""}. Orion reads your inbox when you ask, and sends only after you press Approve`
-    :p?"Waiting for you to sign in…":st.pending?.failed?OL_NOTE[st.pending.failed]:st.configured?"Read and answer your Hotmail. Nothing is sent without your OK":OL_NOTE[st.reason]||OL_NOTE["not-configured"])}
-async function olCheck(){const was=OL.connected,st=await OL.status();olUI(st);if(was!==OL.connected)render();if(st.connected&&!was&&setOpen==="mail")closeSet()}
-$("olbtn").onclick=async()=>{const st=OL.state,b=$("olbtn");b.disabled=true;
-  if(st.connected||(st.pending&&!st.pending.failed)){await OL.disconnect();if(setOpen==="mail")closeSet();await olCheck()}
-  else{olUI(st,"Asking Microsoft for a code…");const r=await OL.connect();if(!r.ok)olUI(st,OL_NOTE[r.reason]||OL_NOTE.default);else await olCheck()}
-  b.disabled=false};
-$("olcopy").onclick=async()=>{try{await navigator.clipboard.writeText($("olc").textContent);$("olcopy").textContent="Copied"}catch{$("olcopy").textContent="Select it"}setTimeout(()=>$("olcopy").textContent="Copy code",1600)};
-olCheck();
+createOutlookPanel({$,OL,mailOpen:()=>setOpen==="mail",closeMail:()=>closeSet(),onChange:()=>render()});
 const clock=()=>{const d=new Date();momentNow=MOMENT_ASKED||datedMoment(d);paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
 clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
