@@ -43,6 +43,14 @@ The numbered lists further down hold the details; this is the order to do them i
 6d. **Phone offline view** (asked 9 Dec, after 6c): when the phone can't reach the mini PC (no signal, no Wi-Fi, or the
    home internet down), it shows your tasks, notes and reminders as they were at the last connection, clearly marked
    as not up to date, and catches up when it's back online. The copy stays on the phone only; privacy rules first.
+6e. **Phone as a proper app** (part of 6c): Add to Home Screen gives Orion its own icon (the cut O) and name, opening
+   full screen with no browser bars. Mock-up of the icon and the phone's opening screen first.
+6f. **Orion's own sign-in** (part of 6c): a passcode on Orion itself, remembered on each of your devices, as a second
+   lock on top of the private network (a lost phone, or someone else using your laptop). Mock-up and privacy rules first.
+6g. **Alarms and reminders as phone notifications** (after 6c): when something goes off on the hub, the phone gets a
+   notification even when Orion isn't open there. Mock-up first.
+6h. **Private listening from the phone** (after 6c and 7c): instead of Apple's speech service, the phone sends your
+   voice over the private connection to the mini PC, whose own speech-to-text turns it into text. Privacy rules first.
 7. "Orion" wake word (needs the real mic in the real room).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (built 7 Dec: put
    ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
