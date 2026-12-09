@@ -30,6 +30,8 @@ import { createCalculator, calcIntent, spokenSum, format as calcFormat } from ".
 import { ALARM_SOUNDS, ALARM_VOLUMES, playAlarm, alarmSwell } from "./audio/alarm-sounds.js";
 import { createNotes } from "./core/notes.js";
 import { createTasks } from "./core/tasks.js";
+import { createTasksView } from "./ui/tasks-view.js";
+import { createNotesView } from "./ui/notes-view.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
 import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
@@ -555,33 +557,10 @@ setInterval(()=>{const due=REM.due();if(due.length){due.forEach(ringOut);paintRe
 paintReminders();
 /* ---------- tasks: by voice or typing, the briefing's Tasks card (tap one to tick it off or back) and Settings → General → Tasks ---------- */
 const TASKS=createTasks({storage:localStorage,key:config.storage.settingsKey+".tasks"});
-function paintTasks(){const all=TASKS.list(),open=all.filter(t=>!t.done),done=all.filter(t=>t.done);
-  const show=[...open.slice(0,4),...(open.length<4?done.slice(0,4-open.length):[])];
-  $("tasklist").innerHTML=show.length?show.map(t=>`<li data-t="${esc(t.id)}" class="${t.done?"dn":""}" role="button" tabindex="0" aria-pressed="${!!t.done}">${esc(t.text)}</li>`).join("")+(open.length>4?`<li class="more">and ${open.length-4} more</li>`:"")
-    :"<li class=\"more\">Nothing to do. Say \u201cadd \u2026 to my tasks\u201d</li>";
-  const box=$("tasksset");if(!box)return;
-  box.innerHTML=(all.length?all.map(t=>`<div class="trow${t.done?" dn":""}" data-t="${esc(t.id)}"><input type="checkbox" aria-label="Done" ${t.done?"checked":""}><input type="text" value="${esc(t.text)}" aria-label="Task" spellcheck="true"><button class="btn" data-td aria-label="Delete ${esc(t.text)}">Delete</button></div>`).join(""):"")
-    +`<div class="trow tnew"><input type="text" id="tasknew" placeholder="Add a task" aria-label="Add a task" spellcheck="true"><button class="btn" data-ta>Add</button></div>`
-    +(all.length?"":`<div class="nempty">No tasks yet. Say \u201cadd call the dentist to my tasks\u201d, then \u201ctick off the dentist\u201d when it's done. Kept on this computer only; ticked ones go after a day.</div>`)}
-const tickTask=id=>{const t=TASKS.list().find(x=>x.id===id);if(!t)return;t.done?TASKS.reopen(id):TASKS.complete(id);paintTasks()};
-$("tasklist").addEventListener("click",e=>{const li=e.target.closest("li[data-t]");if(li){e.stopPropagation();tickTask(li.dataset.t)}});
-$("tasklist").addEventListener("keydown",e=>{const li=e.target.closest("li[data-t]");if(li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();tickTask(li.dataset.t)}});
-$("tasksset").addEventListener("change",e=>{const r=e.target.closest(".trow[data-t]");if(!r)return;if(e.target.type==="checkbox")tickTask(r.dataset.t);else if(e.target.type==="text"){TASKS.setText(r.dataset.t,e.target.value);paintTasks()}});
-$("tasksset").addEventListener("click",e=>{const r=e.target.closest(".trow");if(!r)return;
-  if(e.target.closest("[data-td]")){const t=TASKS.find(r.dataset.t);if(t&&confirm(`Delete the task \u201c${t.text}\u201d?`)){TASKS.remove(r.dataset.t);paintTasks()}}
-  if(e.target.closest("[data-ta]")){const v=$("tasknew").value;if(TASKS.add(v)){paintTasks();$("tasknew").focus()}}});
-$("tasksset").addEventListener("keydown",e=>{if(e.target.id==="tasknew"&&e.key==="Enter"){e.preventDefault();if(TASKS.add(e.target.value)){paintTasks();$("tasknew").focus()}}});
-paintTasks();
+const {paint:paintTasks}=createTasksView({$,esc,tasks:TASKS});
 /* ---------- notes: asked for by voice, and Settings → General → Notes (no briefing card, by the user's choice) ---------- */
 const NOTES=createNotes({storage:localStorage,key:config.storage.settingsKey+".notes"});
-function paintNotes(){const all=NOTES.list();refreshList();
-  const box=$("notesset");if(!box)return;
-  box.innerHTML=all.length?all.map(n=>`<div class="nrow" data-n="${esc(n.id)}"><div class="nh"><b>${esc(n.name)}</b><small>${n.lines.length} ${n.lines.length===1?"line":"lines"}</small><button class="btn" data-nd>Delete</button></div>`
-    +`<textarea aria-label="${esc(n.name)}, one line each" spellcheck="true">${esc(n.lines.join("\n"))}</textarea></div>`).join("")
-    :`<div class="nempty">No notes yet. Say \u201cnote that the boiler code is 4471\u201d or \u201cadd milk to my shopping list\u201d. They're kept on this computer only.</div>`}
-$("notesset").addEventListener("change",e=>{const r=e.target.closest(".nrow");if(r&&e.target.tagName==="TEXTAREA"){NOTES.setLines(r.dataset.n,e.target.value.split("\n"));paintNotes()}});
-$("notesset").addEventListener("click",e=>{const r=e.target.closest(".nrow");if(r&&e.target.closest("[data-nd]")){const n=NOTES.get(r.dataset.n);if(n&&confirm(`Delete the ${n.name} note? This can't be undone.`)){NOTES.remove(r.dataset.n);paintNotes()}}});
-paintNotes();
+const {paint:paintNotes}=createNotesView({$,esc,notes:NOTES,onChange:()=>refreshList()});
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const online=()=>navigator.onLine&&!offline,cloudB=createCloudBackend();
