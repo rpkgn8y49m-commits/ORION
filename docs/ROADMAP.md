@@ -72,6 +72,14 @@ The numbered lists further down hold the details; this is the order to do them i
    about a second of you finishing. On the day: try two or three listening models and two or three voices with the
    real mic in the real room, measure accuracy and delay, keep the fastest good combination. Privacy rules in
    CLAUDE.md get updated before private listening replaces the browser's.
+   **Private voice candidates** (looked at 9 Dec; for after Friday's setup, not on the day): Voicebox
+   (jamiepine/voicebox, MIT) first: it uses any graphics card on Windows (DirectML), so the mini PC's AMD chip
+   helps (no Nvidia there); several voice models in one app (Qwen3-TTS, Chatterbox Turbo, Kokoro…), a local REST
+   API for Orion, and Whisper listening too (piece 2). Plan: clone the user's own recording with Qwen3-TTS (it takes
+   delivery instructions, good for the Professor tone), time how long before Orion starts speaking; too slow, try
+   Chatterbox Turbo; still too slow, ElevenLabs stays and Kokoro (fast, no cloning) is the private stand-in.
+   Alternatives: VoiceStudio (debpalash/VoiceStudio, AGPL, beta, Nvidia-leaning), XTTS v2 (non-commercial licence),
+   F5-TTS (slow without Nvidia), Piper (fastest, no cloning from a short clip).
    Your own voice on the hub (agreed 9 Dec, first job once the mini PC is set up on Friday 11 Dec): the ElevenLabs
    Starter allowance ran out on 9 Dec, so the computer's voice (the user likes it) is used for testing until it refills
    next month. On the mini PC, try two or three voice models that run on the machine, made from the user's own
