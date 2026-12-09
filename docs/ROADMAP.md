@@ -9,6 +9,9 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 - Check: mic in Edge, sounds and launch sound, your ElevenLabs voice, start at sign-in, full screen.
 - Connect Outlook again on the mini PC (Settings → Privacy → Connect; same Application (client) ID).
 - Once it runs there: call it version 1.0.
+- Phone layout fixes (seen 9 Dec in the iPhone pictures; not urgent): on the emails screen the round conversation button
+  bottom left sits over Orion's words; on the briefing and email screens the right-hand card runs off the edge and looks
+  cut off rather than scrollable. Mock-ups first.
 
 ## Plan: order of work (agreed 6 December 2026, updated 7 December)
 The numbered lists further down hold the details; this is the order to do them in.
