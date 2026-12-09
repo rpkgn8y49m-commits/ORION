@@ -40,6 +40,9 @@ The numbered lists further down hold the details; this is the order to do them i
    check to allow that one address; a sign-in step on Orion as a second lock; the phone layout fixes (above); alarms and
    reminders still ring on the hub, and the phone shows them only while Orion is open there. Not a public web address,
    not port forwarding on the router.
+6d. **Phone offline view** (asked 9 Dec, after 6c): when the phone can't reach the mini PC (no signal, no Wi-Fi, or the
+   home internet down), it shows your tasks, notes and reminders as they were at the last connection, clearly marked
+   as not up to date, and catches up when it's back online. The copy stays on the phone only; privacy rules first.
 7. "Orion" wake word (needs the real mic in the real room).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (built 7 Dec: put
    ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
