@@ -51,6 +51,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   still can't (or replied ESCALATE: none: too hard, a long document), or nothing answers on this machine, Claude answers
   the same conversation, with its own web search. Photos and files go straight to Claude. Offline, Orion says Claude needs the
   internet. The steps show as "Thinking on this machine", "Searching the web", "Asking Claude". Local never hands on.
+  Local with web search (P.localWeb; ai/backends/local.js web: true, local-proxy LOCAL_NOTE.web, webOnly): steps 1 and 2
+  only; if the search can't help, Orion says so plainly (LOCAL_WEB_MESSAGES), never Claude.
+- Sport: the system prompt tells Claude to look on BBC Sport first and say so (another reliable site if it isn't there);
+  the local model is told to put BBC Sport in its search words (agreed 9 Dec).
 - Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 32 everyday Orion requests with the
   real system prompt and tools (scripts/model-test.mjs CASES) and scores them: the right tool with sensible details, a plain
   answer, or handing on what needs current information instead of making it up. Results in test-output/model-tests/.
@@ -341,7 +345,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   in the desktop apps). "Keep history" can be turned off; "Clear" deletes it. Never synced.
 - A model sees only the current conversation and Orion's system prompt: never settings, other
   conversations, files or connector data unless that request needs them.
-- Brain = Local: nothing leaves the machine (no web search either: Orion says it can't check that on Local). If no local model is set up, Orion says so rather
+- Brain = Local: nothing leaves the machine (no web search either: Orion says it can't check that on Local), unless
+  you turn on "Let Local search the web" (Settings → Brain, off by default; agreed 9 Dec). Then, for current information
+  only, the model on this machine writes a few search words (told never to include names, addresses or other personal
+  details) and only those go out, to the search service (SearXNG on this machine, or Brave), the same as Hybrid's search
+  step; the conversation never leaves the machine and nothing ever goes to Claude. Web search off (Settings → Privacy)
+  turns it off too. Voice typing stays off on Local either way. If no local model is set up, Orion says so rather
   than quietly using the cloud. Hybrid and Cloud may send the conversation to the cloud model.
   Hybrid sends it only when the model on this machine can't answer (see Architecture). Before that, Hybrid's own web
   search sends only a few search words the local model writes (told never to include names, addresses or other personal

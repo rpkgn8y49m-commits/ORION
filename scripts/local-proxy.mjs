@@ -1,7 +1,8 @@
 /* The model on this machine (Ollama or LM Studio, both OpenAI-style), and the Hybrid brain's own web search.
  * Node built-ins only.
  *
- * POST config.ai.endpoints.local { system, messages, tools, canEscalate } → one JSON object:
+ * POST config.ai.endpoints.local { system, messages, tools, canEscalate, webOnly } → one JSON object (webOnly: Local with
+ *   web search, which may ask for a search but never hands on to Claude):
  *   { text, calls: [{ id, name, input }] }    the local model answered (or wants tools run)
  *   { escalate: true, search: "words"|null }  it said it can't (Hybrid only): search, or ask Claude
  *   { reason }                                no-local (nothing answering) | timeout | default
@@ -14,9 +15,18 @@ export const LOCAL_NOTE = {
   hybrid: [
     "You are running on the user's own computer. You can hand a question on when you can't answer it well.",
     "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
+    "For sport (results, fixtures, tables), put BBC Sport in the search words.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "If it needs more than you can do well (a long document, careful reasoning, a photo), reply with only: ESCALATE: none.",
     "Otherwise answer, or use a tool. Never pretend to know something current.",
+  ].join(" "),
+  /* Local with web search (Settings → Brain): the same search step as Hybrid, never Claude */
+  web: [
+    "You are running on the user's own computer. You can't browse, but Orion can search the web for you.",
+    "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
+    "For sport (results, fixtures, tables), put BBC Sport in the search words.",
+    "The search words go to a search engine: never put names, addresses or other personal details in them.",
+    "Otherwise answer, or use a tool, as well as you can. Never pretend to know something current.",
   ].join(" "),
   local: "You are running on the user's own computer, with no internet. If a question needs current information, say briefly that you can't check that on Local; never make it up.",
 };
@@ -64,9 +74,9 @@ export function readReply(message, { canEscalate = false } = {}) {
 }
 
 /* Ask the model on this machine once. Used by the page's route and by scripts/model-test.mjs. */
-export async function askLocal({ config, system, messages, tools = [], canEscalate = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
+export async function askLocal({ config, system, messages, tools = [], canEscalate = false, webOnly = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
   if (!url) return { reason: "no-local" };
-  const body = { model, messages: toLocalMessages([system, canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
+  const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
   if (tools.length) body.tools = toLocalTools(tools);
   let r;
   try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
@@ -130,7 +140,7 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
       const path = new URL(req.url, "http://x").pathname;
       const out = path === config.ai.endpoints.search
         ? await webSearch({ config, q: body.q, fetchImpl, signal: ctl.signal })
-        : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate, fetchImpl, signal: ctl.signal });
+        : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate || !!body.webOnly, webOnly: !!body.webOnly, fetchImpl, signal: ctl.signal });
       reply(200, out);
     } catch {
       if (!res.writableEnded) reply(200, { reason: ctl.signal.aborted ? "timeout" : "default" }); // no conversation in logs

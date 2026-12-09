@@ -128,7 +128,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       const calls = [];
       let raw = null;
       const backend = backendFor(s);
-      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid") && s.abil?.browser !== false, depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
+      for await (const ev of ai.ask({ messages: history, system, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid" || (backend === "local" && s.localWeb === true)) && s.abil?.browser !== false, depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal })) {
         if (signal.aborted) return;
         if (ev.type === "progress") {
           ui.showSteps(ev.steps, ev.at);

@@ -205,7 +205,7 @@ export function parseSettings(text, { options = [], open = false, group = "gener
 }
 
 /* ---------- reading the Settings page ---------- */
-const LOCKED_KEYS = new Set(["voiceOK", "brain", "wxhere", "wxforget"]);
+const LOCKED_KEYS = new Set(["voiceOK", "brain", "localWeb", "wxhere", "wxforget"]);
 const txt = (el) => (el?.firstChild?.nodeType === 3 ? el.firstChild.textContent : el?.textContent || "").trim();
 
 /* options from the Settings markup. el is the control (or, for choices, each choice's element). */

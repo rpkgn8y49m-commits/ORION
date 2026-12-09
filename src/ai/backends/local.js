@@ -1,7 +1,9 @@
 /* The Local and Hybrid brains, page side.
  *
  * local:  the model on this machine answers, through the Orion server (config.ai.endpoints.local, which passes it to
- *         ORION_LOCAL_URL). Nothing leaves the machine.
+ *         ORION_LOCAL_URL). Nothing leaves the machine, unless Settings → Brain → "Let Local search the web" is on
+ *         (web: true): then, for current information, Orion searches the web from this machine (only the search words go
+ *         out) and the local model answers from the results. Never Claude.
  * hybrid: the model on this machine tries first. If it says it can't (it needs current information, or more than it can
  *         do well), Orion searches the web from this machine (only the search words go out) and lets it try again with
  *         the results; only if it still can't, or nothing answers here, does Claude answer. Claude is asked only when needed.
@@ -26,15 +28,36 @@ export function withResults(messages, q, results) {
   return out;
 }
 
-export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a) } = {}) {
+/* What Local with web search says when the search can't help (it never hands on to Claude) */
+export const LOCAL_WEB_MESSAGES = {
+  offline: "I can't search the web right now: this machine is offline. Try again once you're back online.",
+  "no-search": "I couldn't search the web from this machine. The search service may not be set up yet (SearXNG on the mini PC).",
+  "not-found": "I searched the web from this machine but couldn't find a clear answer to that.",
+  "no-words": "I couldn't work out what to search the web for. Could you ask it a little more directly?",
+};
+
+export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a), isOnline = () => true } = {}) {
   return {
     name: "local",
     needsNetwork: false,
-    async *ask({ system, messages, tools = [], signal, config }) {
+    async *ask({ system, messages, tools = [], web = false, signal, config }) {
       if (!config.ai.hasLocal) { yield { type: "error", reason: "no-backend" }; return; }
-      yield { type: "progress", steps: ["Thinking on this machine"], at: 0 };
-      const r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools }, signal);
+      const STEPS = web ? ["Thinking on this machine", "Searching the web"] : ["Thinking on this machine"];
+      yield { type: "progress", steps: STEPS, at: 0 };
+      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...(web ? { canEscalate: true, webOnly: true } : {}) }, signal);
       if (r.reason) { yield { type: "error", reason: r.reason }; return; }
+      if (web && r.escalate) {
+        const say = (k) => [{ type: "text", text: LOCAL_WEB_MESSAGES[k] }, { type: "done" }];
+        if (!r.search) { yield* say("no-words"); return; }
+        if (!isOnline()) { yield* say("offline"); return; }
+        const q = r.search; // only the local model's search words go out, never the conversation
+        yield { type: "progress", steps: STEPS, at: 1 };
+        const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
+        if (!found.results?.length) { yield* say(found.reason === "no-search" || found.reason === "no-server" ? "no-search" : "not-found"); return; }
+        r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, canEscalate: true, webOnly: true }, signal);
+        if (r.reason) { yield { type: "error", reason: r.reason }; return; }
+        if (r.escalate) { yield* say("not-found"); return; }
+      }
       if (r.text) yield { type: "text", text: r.text };
       for (const c of r.calls || []) yield { type: "tool_call", id: c.id, name: c.name, input: c.input };
       yield { type: "done" };

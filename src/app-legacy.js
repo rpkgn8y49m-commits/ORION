@@ -540,7 +540,7 @@ const {paint:paintNotes}=createNotesView({$,esc,notes:NOTES,onChange:()=>LW.refr
 /* "Go to sleep": Orion says goodnight first, then sleeps once it is resting. */
 let sleepAfter=false;
 const online=()=>navigator.onLine&&!offline,cloudB=createCloudBackend();
-const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:cloudB,local:createLocalBackend(),hybrid:createHybridBackend({cloud:cloudB,isOnline:online})},isOnline:online});
+const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:cloudB,local:createLocalBackend({isOnline:online}),hybrid:createHybridBackend({cloud:cloudB,isOnline:online})},isOnline:online});
 /* Settings by voice (ui/settings-voice.js): "open settings", "go to Sounds", "turn on start-up music", "done".
  * The page's own controls make each change (as a tap would), on every brain. */
 const svParse=t=>parseSettings(t,{options:readOptions($("v-ctrl")),open:V==="controls",group:smenu.group,now:o=>+o.el.value});

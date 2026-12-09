@@ -76,6 +76,34 @@ test("Local: the model on this machine answers, with Orion's tools", async () =>
   assert.equal(evs.at(-1).type, "done");
 });
 
+test("Local with web search: it searches from this machine and answers from the results; only the search words go out, never Claude", async () => {
+  searched.length = 0;
+  reply = (b) => (/Web search for/.test(b.messages.at(-1).content) ? { content: "BBC Sport says Arsenal beat Chelsea 2-1." } : { content: "ESCALATE: BBC Sport arsenal result" });
+  const evs = await collect(createLocalBackend().ask({ system: "SYS", messages: Q("did Arsenal win, I'm Sam from 4 Oak Lane"), web: true, config: cfg() }));
+  assert.equal(said(evs), "BBC Sport says Arsenal beat Chelsea 2-1.");
+  assert.deepEqual(searched, ["BBC Sport arsenal result"]);
+  assert.match(asked.at(-1).messages[0].content, /Orion can search the web/); // told it may ask for a search
+  assert.match(asked.at(-1).messages[0].content, /BBC Sport/);
+  assert.doesNotMatch(asked.at(-1).messages[0].content, /hand a question on/); // and never that it can hand on to Claude
+  assert.ok(evs.some((e) => e.type === "progress" && e.steps[e.at] === "Searching the web"));
+});
+
+test("Local with web search: no clear answer, no words, offline, or no search service: it says so plainly, never Claude", async () => {
+  const { LOCAL_WEB_MESSAGES: M } = await import("../../src/ai/backends/local.js");
+  reply = () => ({ content: "ESCALATE: something" });
+  assert.equal(said(await collect(createLocalBackend().ask({ system: "SYS", messages: Q("hard one"), web: true, config: cfg() }))), M["not-found"]);
+  reply = () => ({ content: "I can't browse the internet." });
+  assert.equal(said(await collect(createLocalBackend().ask({ system: "SYS", messages: Q("news?"), web: true, config: cfg() }))), M["no-words"]);
+  reply = () => ({ content: "ESCALATE: news today" });
+  assert.equal(said(await collect(createLocalBackend({ isOnline: () => false }).ask({ system: "SYS", messages: Q("news?"), web: true, config: cfg() }))), M.offline);
+  const c = cfg(); c.ai.endpoints.search = page("/api/nothing-here");
+  assert.equal(said(await collect(createLocalBackend().ask({ system: "SYS", messages: Q("news?"), web: true, config: c }))), M["no-search"]);
+  /* without the switch, Local is told it has no internet, and "I can't browse" is just its answer */
+  reply = () => ({ content: "I can't check that on Local." });
+  assert.equal(said(await collect(createLocalBackend().ask({ system: "SYS", messages: Q("news?"), config: cfg() }))), "I can't check that on Local.");
+  assert.match(asked.at(-1).messages[0].content, /no internet/);
+});
+
 test("Hybrid: answered here, Claude is never asked", async () => {
   reply = () => ({ content: "It's 4." });
   const cloud = fakeCloud();
