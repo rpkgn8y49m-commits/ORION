@@ -24,7 +24,6 @@ import { captionAt } from "./ui/caption.js";
 import { spoken } from "./voice/spoken.js";
 import { createSleepPulse, clockDrift } from "./ui/sleep.js";
 import { applyControl, findTheme, pickVoice, voiceGain } from "./tools/control.js";
-import { curateVoices, shortName } from "./voice/device-voice.js";
 import { createReminders, resolveWhen, alarmWhen, whenText } from "./core/reminders.js";
 import { createListWindow } from "./ui/list-window.js";
 import { createCalculatorWindow } from "./ui/calculator-window.js";
@@ -35,18 +34,22 @@ import { createTasksView } from "./ui/tasks-view.js";
 import { createNotesView } from "./ui/notes-view.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
-import { WORDMARKS, wordmarkMarkup, createWordmark, FIRST_O } from "./ui/wordmark.js";
-import { METALS, metal, applyMetal } from "./ui/metal.js";
-import { LAUNCH_SOUNDS, LAUNCH_WHEN, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
+import { WORDMARKS, createWordmark, FIRST_O } from "./ui/wordmark.js";
+import { metal, applyMetal } from "./ui/metal.js";
+import { LAUNCH_SOUNDS, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 import { scheduleBootMusic } from "./audio/boot-music.js";
 import { scheduleGlassTap, glassNote } from "./audio/glass-tap.js";
 import { createCineLaunch, cineTimeline } from "./ui/cine-launch.js";
-import { createSounds, SOUNDS } from "./audio/sounds.js";
+import { createSounds } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
 import { $, esc } from "./ui/dom.js";
 import { hasPlace } from "./platform/weather.js";
 import { createWeatherView } from "./ui/weather-view.js";
 import { createOutlookPanel } from "./ui/outlook-panel.js";
+import { fillSettingsChoices } from "./ui/settings-choices.js";
+import { createDevDrawer } from "./ui/dev-drawer.js";
+import { placeFloatingO } from "./ui/floating-o.js";
+import { createVoiceChoices } from "./ui/voice-choices.js";
 import { createSampleSource, brief, findItem } from "./connectors/mail.js";
 import { createOutlook } from "./connectors/outlook.js";
 import { rgba, lerp, fitCanvas } from "./ui/draw.js";
@@ -54,7 +57,7 @@ import { createOrbPainter, O_OUTER } from "./ui/orb.js";
 import { createRingWeather } from "./ui/ring-weather.js";
 import { createPerfTest } from "./ui/perf-test.js";
 import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/moments.js";
-import { WAVES, drawWave } from "./ui/waveform.js";
+import { drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { specialDay, countdown, afterMidnight, nextAt, quietHour, ageOn, DAY_TOUCHES, DAY_NAMES } from "./ui/special-days.js";
 import { createDateFx } from "./ui/date-fx.js";
@@ -178,7 +181,6 @@ window.orion={get speed(){return {fps:speed.fps,verdict:speed.verdict,lighter:li
 
 /* ---------- wordmark styles ---------- */
 const WM=WORDMARKS;
-const wmInner=k=>wordmarkMarkup(k);
 const mark=createWordmark([{el:$("wmb"),id:"wshB",hover:true,launch:true},{el:$("wms"),id:"wshS",hover:true,ring:true,logo:true}],{reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
 function applyWM(){mark.set(wmKey())}
 
@@ -224,7 +226,6 @@ const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
-const WV=WAVES;
 
 /* ---------- themes: live WebGL backdrops ---------- */
 /* the theme showing now: the chosen one, or the scheduled one when Automatic is on */
@@ -729,11 +730,7 @@ $("fs").onclick=()=>{const d=document;
 document.addEventListener("fullscreenchange",()=>{$("fs").classList.toggle("on",!!document.fullscreenElement);bgDirty=true});
 
 /* ---------- floating O ---------- */
-function place(){const fl=$("fl"),c=P.corner,s=P.wsize*2.2,m=Math.max(8,22-P.wsize*.2);
-  fl.style.cssText="";fl.style[c[0]==="b"?"bottom":"top"]=m+"px";fl.style[c[1]==="r"?"right":"left"]=m+"px";
-  $("orbbtn").style.width=$("orbbtn").style.height=s+"px";
-  const ch=$("chip");ch.style.left=ch.style.right="";ch.style[c[1]==="r"?"right":"left"]=(s-4)+"px";
-  const b=$("bub");b.style.cssText="";b.style[c[0]==="b"?"bottom":"top"]=(s-6)+"px";b.style[c[1]==="r"?"right":"left"]=(s*.2)+"px"}
+function place(){placeFloatingO($,P)} /* ui/floating-o.js */
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
 /* The clock in the O (ui/clock-face.js): the time in seven-segment digits and the date small underneath.
  * It shows while Orion rests; styles/layouts.css fades it back for every other state and during the launch. */
@@ -753,22 +750,8 @@ clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=per
 
 /* ---------- settings ---------- */
 const BD={local:"Everything runs on this machine through LM Studio or Ollama. Private and works offline.",hybrid:"Orion answers on this machine first. If it can't, it searches the web from here, and only then asks Claude, so Claude is used only when needed.",cloud:"Every request goes to a cloud model. Strongest answers, needs an internet connection."};
-const IC={calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',files:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  browser:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'};
-const AB=[["calendar","Calendar","Read and add events"],["files","Files","Find and open documents on this machine"],["browser","Web search","Live answers: news, sport, opening times. Claude searches the web for you (not on Local)"],["home","Smart home","Lights, heating and plugs"],["code","Code","Explain, write and run code"],["mail","Email","Draft and summarise messages"],["screen","Screen reading","See what's on screen when you ask"]];
-$("abil").innerHTML=AB.map(([k,n,d])=>`<div class="row"><span class="ic"><svg viewBox="0 0 24 24">${IC[k]}</svg></span><div class="tx"><div>${n}</div><small>${d}</small></div><button class="sw" role="switch" data-a="${k}" aria-label="${n}"></button></div>`).join("");
-$("thopts").innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="op" data-th="${k}"><span class="thumb"><canvas data-th="${k}"></canvas><svg viewBox="0 0 420 100" aria-hidden="true">${wmInner(t.wordmark)}</svg></span><div>${t.name}${t.mockup?'<span class="tag">Mockup</span>':""}</div><small>${t.desc}</small></button>`).join("");
-{const opts=Object.entries(THEMES).map(([k,t])=>`<option value="${k}">${esc(t.name)}</option>`).join("");$("autoday").innerHTML=$("autonight").innerHTML=opts}
-$("metal").innerHTML=Object.entries(METALS).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join("");
-$("letter").innerHTML=`<option value="match">Match the theme</option>`+Object.entries(WM).map(([k,w])=>`<option value="${k}">${w.name}</option>`).join("");
-$("wvopts").innerHTML=Object.entries(WV).map(([k,w])=>`<button class="op" data-wv="${k}"><canvas class="pv"></canvas><div>${w.n}</div><small>${w.d}</small></button>`).join("");
+fillSettingsChoices({$,esc}); /* ui/settings-choices.js */
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
-$("sdopts").innerHTML=Object.entries(SOUNDS).map(([k,s])=>`<div class="op" data-sd="${k}" role="button" tabindex="0"><div>${s.n}</div><small>${s.d}</small>${k==="off"?"":`<button class="play" data-try="${k}" aria-label="Play ${s.n}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>`}</div>`).join("");
-$("alopts").innerHTML=Object.entries(ALARM_SOUNDS).map(([k,s])=>`<div class="op" data-al="${k}" role="button" tabindex="0"><div>${s.name}</div><small>${s.desc}</small><button class="play" data-altry="${k}" aria-label="Play ${s.name}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button></div>`).join("");
-$("lsopts").innerHTML=Object.entries(LAUNCH_SOUNDS).map(([k,s])=>`<div class="op" data-ls="${k}" role="button" tabindex="0"><div>${s.name}</div><small>${s.desc}</small><button class="play" data-lstry="${k}" aria-label="Play ${s.name}"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button></div>`).join("");
-$("lwhen").innerHTML=Object.entries(LAUNCH_WHEN).map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
-$("evs").innerHTML=[["wake","Wake"],["listen","Listening"],["done","Done"],["confirm","Needs OK"],["error","Error"],["sleep","Sleep"]].map(([e,n])=>`<button class="btn" data-ev="${e}">${n}</button>`).join("");
 function sync(){
   applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion's ring at rest. The lettering always stays the same";
   document.querySelectorAll("#brain button").forEach(b=>b.classList.toggle("on",b.dataset.b===P.brain));$("bdesc").textContent=BD[P.brain];
@@ -827,16 +810,9 @@ $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
 $("vol").oninput=e=>{P.vol=Math.round(+e.target.value*10)/10;sync();save()};
 $("voice").onchange=e=>{P.voice=e.target.value;P.ownVoice=false;save();renderVoices()};
 /* Settings → Voice: your voice first, then the computer's few best voices (voice/device-voice.js). Tap one to choose it and hear it. */
-const hasOwn=()=>config.voice.backend==="cloud";
-function voiceChoices(){const out=hasOwn()?[{id:"own",name:"Your voice",desc:"Made with ElevenLabs. Never used on Local"}]:[];
-  const vs=curateVoices(dvoice.voices||[]);const cur=P.voice&&(dvoice.voices||[]).find(v=>v.name===P.voice);if(cur&&!vs.includes(cur))vs.push(cur);
-  vs.forEach(v=>out.push({id:v.name,name:shortName(v.name),desc:(/^en[-_]GB/i.test(v.lang)?"British":/^en[-_]US/i.test(v.lang)?"American":v.lang)+(v.localService?", on this computer":", online: the text goes to the voice's maker")}));return out}
-const voiceNow=()=>ownVoice()?"own":(P.voice||$("voice").value);
-function chooseVoice(id){if(id==="own")P.ownVoice=true;else{P.ownVoice=false;P.voice=id;$("voice").value=id}save();renderVoices()}
-function renderVoices(){const now=voiceNow();$("vopts").innerHTML=voiceChoices().map(c=>`<button class="op${c.id===now?" on":""}" role="radio" aria-checked="${c.id===now}" data-vo="${esc(c.id)}"><div>${esc(c.name)}</div><small>${esc(c.desc)}</small></button>`).join("")||'<small class="none">No voices on this computer</small>';
-  const m=config.ai.models,cl=config.ai.backend==="cloud",lo=!!config.ai.hasLocal,b=!cl&&!lo?"preview":P.brain==="local"||!cl?"local":P.brain==="hybrid"&&lo?"hybrid":"cloud";
-  $("answering").textContent=b==="preview"?"Preview: sample answers (no AI connected yet)":b==="local"?`Local brain: ${m.local}, on this machine`:b==="hybrid"?`${m.local} on this machine, then ${modelName(m.cloud)} when needed (Hybrid brain)`:modelName(m.cloud)+(P.brain==="hybrid"?" (Hybrid brain)":" (Cloud brain)")}
-const modelName=id=>{const r=String(id).match(/^claude-([a-z]+)-(\d+)(?:-(\d+))?/);return r?`Claude ${r[1][0].toUpperCase()+r[1].slice(1)} ${r[2]}${r[3]?"."+r[3]:""}`:id};
+const VC=createVoiceChoices({$,esc,config,settings:()=>P,dvoice,ownVoice,save}); /* ui/voice-choices.js */
+const voiceChoices=()=>VC.list(),voiceNow=()=>VC.now(),chooseVoice=id=>VC.choose(id);
+function renderVoices(){VC.render()} /* the device voice asks for this when the computer's voices arrive */
 $("vopts").onclick=e=>{const b=e.target.closest("[data-vo]");if(!b)return;chooseVoice(b.dataset.vo);ac();if(S==="sleeping")wakeUp(true);say(greet()+". This is how I sound.",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};
 $("pitch").oninput=e=>{P.pitch=+e.target.value;sync();save()};
@@ -846,21 +822,13 @@ $("corner").onchange=e=>{P.corner=e.target.value;sync();save()};
 $("clear").onclick=()=>{core.reset();msgs=[];render();save()};
 
 /* ---------- developer drawer ---------- */
-$("dst").innerHTML=Object.keys(ST).map(s=>`<button class="btn" data-s="${s}">${ST[s].label}</button>`).join("");
-document.querySelectorAll("#dst button").forEach(b=>b.onclick=()=>window.orion.setState(b.dataset.s));
-const DS=[["glow","Glow",0,2,.05],["halo","Particles",0,900,10],["spin","Spin speed",0,3,.05],["size","Orb size",.6,1.3,.01],["hud","Chart rings",0,1,1]];
-$("dsl").innerHTML=DS.map(([k,l,a,b,s])=>`<label class="sl">${l}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${s}"><span class="val"></span></label>`).join("");
-document.querySelectorAll("#dsl input").forEach(i=>i.oninput=()=>{bgDirty=true;P[i.dataset.k]=+i.value;i.nextElementSibling.textContent=i.value;save()});
-const dev=o=>$("dev").classList.toggle("open",o);
-$("devopen").onclick=()=>dev(true);$("devclose").onclick=()=>dev(false);
-$("boot").onclick=()=>{dev(false);show("assistant");if(P.startScreen)startUp();else runBoot(false,{launch:true,force:true})};
-$("offl").onclick=()=>{offline=!offline;$("offl").textContent=offline?"Back online":"Simulate offline";clock()};
-addEventListener("keydown",e=>{const typing=e.target.tagName==="INPUT";if(e.key==="`"&&!typing)dev(!$("dev").classList.contains("open"));
+const {open:dev}=createDevDrawer({$,ST,settings:()=>P,save,sync,defaults:DEF,redraw:()=>{bgDirty=true},
+  replayStart:()=>{show("assistant");if(P.startScreen)startUp();else runBoot(false,{launch:true,force:true})},
+  toggleOffline:()=>{offline=!offline;clock();return offline}}); /* ui/dev-drawer.js */
+addEventListener("keydown",e=>{
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
     else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(P,null,2));$("copy").textContent="Copied"}catch(e){$("copy").textContent="Copy blocked"}setTimeout(()=>$("copy").textContent="Copy settings",1500)};
-$("reset").onclick=()=>{["glow","halo","spin","size","hud"].forEach(k=>P[k]=DEF[k]);sync();save()};
 
 /* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
