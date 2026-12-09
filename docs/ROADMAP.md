@@ -31,6 +31,15 @@ The numbered lists further down hold the details; this is the order to do them i
 6b. **Reliability when things go wrong** (added 7 Dec, goes with 6): no internet, a slow or failed
    answer, a misheard word: Orion says plainly what happened and what it will do (retry, wait, or use
    the Local brain), never freezes or goes silent. Details: Jarvis 16.
+6c. **Reach Orion from anywhere: phone, work, holiday** (asked 9 Dec): the mini PC stays the one Orion (your history,
+   notes, tasks, Outlook sign-in and keys stay on it); the phone and other computers open it over a private network.
+   Plan: Tailscale (free for personal use; an app on the mini PC, the iPhone and the MacBook), with `tailscale serve`
+   giving Orion an https address only your own devices can reach, forwarded to 127.0.0.1, so Orion is never on the
+   public internet and the server still listens on this machine only. https matters: phones only allow the microphone
+   on secure pages. Needs: CLAUDE.md privacy rules amended first (who may connect and how); the server's "other sites"
+   check to allow that one address; a sign-in step on Orion as a second lock; the phone layout fixes (above); alarms and
+   reminders still ring on the hub, and the phone shows them only while Orion is open there. Not a public web address,
+   not port forwarding on the router.
 7. "Orion" wake word (needs the real mic in the real room).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (built 7 Dec: put
    ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
