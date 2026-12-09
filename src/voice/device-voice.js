@@ -23,7 +23,7 @@ function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v
   if(P().voice&&voices.some(v=>v.name===P().voice))sel.value=P().voice;else{const pref=voices.find(v=>/premium|enhanced|natural|neural|siri|samantha|daniel|google uk|aria|jenny|sonia/i.test(v.name));if(pref)sel.value=pref.name}}
 if(SY){loadVoices();SY.onvoiceschanged=()=>{loadVoices();onVoices()}}
 addEventListener("pointerdown",()=>{onFirstPress();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
-const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96]};
+const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96],professor:[.92,.94]};
 function sayDevice(text,onWord,onEnd){if(!SY)return false;SY.cancel();const parts=text.match(/[^.!?]+[.!?]*\s*/g)||[text];let off=0,left=parts.length;
   const p=P(),v=voices.find(x=>x.name===select.value),tv=TV[p.tone]||TV.calm;
   parts.forEach(pt=>{const u=new SpeechSynthesisUtterance(pt.trim()),base=off;let fin=false;if(v)u.voice=v;u.rate=tv[0]*p.rate;u.pitch=tv[1]*p.pitch;u.volume=Math.min(1,voiceGain(p.vol));

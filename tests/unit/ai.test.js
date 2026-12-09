@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAIClient } from "../../src/ai/client.js";
-import { buildSystemPrompt, DEPTHS, TONES } from "../../src/ai/prompts.js";
+import { buildSystemPrompt, settingsNote, DEPTHS, TONES } from "../../src/ai/prompts.js";
 import { createPreviewBackend } from "../../src/ai/backends/preview.js";
 import { buildConfig } from "../../src/config.js";
 
@@ -19,6 +19,19 @@ test("system prompt: Orion's voice, the chosen tone and depth, the user's name, 
   assert.match(p, /Never send, buy, post, book or delete anything without asking first/);
   assert.doesNotMatch(buildSystemPrompt({ depth: "nope", tone: "nope" }), /undefined/);
   assert.doesNotMatch(buildSystemPrompt(), /called/);
+});
+
+test("Professor tone: rich vocabulary replaces plain words, and still never flatters", () => {
+  const p = buildSystemPrompt({ tone: "professor" });
+  assert.ok(p.includes(TONES.professor.instruction));
+  assert.match(p, /university professor/);
+  assert.doesNotMatch(p, /plain words/);
+  assert.match(p, /never as a servant/);
+  assert.match(p, /no 'my esteemed friend'/);
+  assert.match(buildSystemPrompt({ tone: "calm" }), /plain words/);
+  assert.match(settingsNote({ tone: "calm" }, { tone: "professor" }), /replaces the earlier preference for plain words/);
+  assert.match(settingsNote({ tone: "professor" }, { tone: "calm" }), /Plain words again/);
+  assert.doesNotMatch(settingsNote({ tone: "calm" }, { tone: "bright" }), /plain words/i);
 });
 
 test("events pass through and the turn ends with done", async () => {

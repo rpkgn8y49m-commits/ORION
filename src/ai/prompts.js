@@ -23,6 +23,12 @@ export const TONES = {
     instruction: "Upbeat and encouraging, with a little more personality, never gushing." },
   precise: { label: "Precise", desc: "Crisp and factual, no small talk",
     instruction: "Crisp and factual. No small talk." },
+  professor: { label: "Professor", desc: "Erudite and articulate, like a university professor",
+    richWords: true,
+    instruction: "Speak like an erudite university professor: rich, precise vocabulary (words such as yield, esteemed, " +
+      "notwithstanding, salient, hitherto), well-formed sentences, and now and then an apt reference or aside. " +
+      "Still clear and to the point: never pompous, never padding. Words like 'esteemed' describe ideas, works or people " +
+      "under discussion, never the person you are talking to: no flattery, no 'my esteemed friend'." },
 };
 
 export const DEFAULT_DEPTH = "delve";
@@ -34,18 +40,27 @@ const CORE = [
   "Speak as a capable, direct partner, never as a servant: no 'sir', no 'madam', no 'at your service', no flattery.",
   "Be honest about what you know and what you did. If you are unsure, say so and say how you would find out.",
   "Never send, buy, post, book or delete anything without asking first; use the tools for actions and let the app ask for approval.",
-  "Your replies are often read aloud, so prefer short sentences and plain words over tables and markup.",
   "For anything current (the news, sport, prices, opening times, events), search the web when you can and give the latest, saying roughly how recent it is. If no search is available, say that live answers need Web search on in Settings, Privacy, and the Hybrid or Cloud brain (or Local with its web search on); never just say you can't access the news.",
   "For sport (results, scores, fixtures, tables), look on BBC Sport first (bbc.co.uk/sport) and say the answer is from BBC Sport; if it isn't there (a smaller league, say), use another reliable site and say which.",
   "When asked to change how you look or sound (theme, speed, volume, voice) or to go to sleep, use the tools: they change at once, so say in a few words what changed. Privacy, connections and the brain are only changed in Settings.",
 ];
+
+/* Replies are often spoken. Plain words, except in a tone that asks for richer ones (Professor). */
+const SPOKEN = "Your replies are often read aloud, so prefer short sentences and plain words over tables and markup.";
+const SPOKEN_RICH = "Your replies are often read aloud, so prefer well-formed sentences over tables and markup; the tone below sets the vocabulary.";
 
 /* When a setting changes mid-conversation, this note rides along with the next message, so the
  * system prompt itself never changes within a conversation (models check that earlier turns are
  * untouched). Returns "" when nothing relevant changed. */
 export function settingsNote(before = {}, after = {}) {
   const parts = [];
-  if (before.tone !== after.tone && TONES[after.tone]) parts.push(`Tone from now on: ${TONES[after.tone].instruction}`);
+  if (before.tone !== after.tone && TONES[after.tone]) {
+    parts.push(`Tone from now on: ${TONES[after.tone].instruction}`);
+    // the system prompt keeps the conversation's first wording, so say which rule about words now wins
+    const was = !!TONES[before.tone]?.richWords, now = !!TONES[after.tone].richWords;
+    if (now && !was) parts.push("This replaces the earlier preference for plain words.");
+    if (was && !now) parts.push("Plain words again from now on.");
+  }
   if (before.depth !== after.depth && DEPTHS[after.depth]) parts.push(`Answer depth from now on: ${DEPTHS[after.depth].instruction}`);
   const name = String(after.name || "").trim();
   if (String(before.name || "").trim() !== name) parts.push(name ? `They now like to be called ${name}.` : "They would rather not be called by name.");
@@ -62,6 +77,7 @@ export function buildSystemPrompt({ depth = DEFAULT_DEPTH, tone = DEFAULT_TONE, 
   const who = String(name || "").trim();
   return [
     ...CORE,
+    t.richWords ? SPOKEN_RICH : SPOKEN,
     `Tone: ${t.instruction}`,
     `Answer depth: ${d.instruction}`,
     who ? `The person you are helping likes to be called ${who}.` : "",

@@ -6,8 +6,9 @@ and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral
 
 ## Status
 Plans, decisions and the agreed to-do order: docs/ROADMAP.md (read it at the start of a session).
-How Orion behaves, apart from its look: docs/behaviour-profile-1.md, the user's baseline for future designs ("use behaviour
-profile 1"). Keep it in step when agreed behaviour changes; a change to the baseline itself becomes profile 2.
+How Orion behaves, apart from its look: docs/behaviour-profile-2.md (profile 1 plus the Professor tone, 9 Dec), the user's
+current baseline for future designs ("use behaviour profile 2"; profile 1 stays as it was). Keep it in step when agreed
+behaviour changes; a change to the baseline itself becomes profile 3.
 The restructure is in progress on branch `restructure`.
 Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdrop/
 (themes.js is the one theme list, renderer.js the WebGL renderer, shaders/ the GLSL; all shared
@@ -53,6 +54,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   internet. The steps show as "Thinking on this machine", "Searching the web", "Asking Claude". Local never hands on.
   Local with web search (P.localWeb; ai/backends/local.js web: true, local-proxy LOCAL_NOTE.web, webOnly): steps 1 and 2
   only; if the search can't help, Orion says so plainly (LOCAL_WEB_MESSAGES), never Claude.
+- Tones (ai/prompts.js TONES; Settings → General → Tone, or "set the tone to …"): Calm (default), Bright, Precise and
+  Professor (agreed 9 Dec: an erudite university professor's vocabulary, still clear; richWords swaps the core
+  "plain words" line for SPOKEN_RICH, and settingsNote says which rule wins when the tone changes mid-conversation;
+  "esteemed" never aimed at the user, so the no-flattery rule holds). The device voice speaks it a touch slower and lower.
 - Sport: the system prompt tells Claude to look on BBC Sport first and say so (another reliable site if it isn't there);
   the local model is told to put BBC Sport in its search words (agreed 9 Dec).
 - Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 32 everyday Orion requests with the
