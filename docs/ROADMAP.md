@@ -72,6 +72,13 @@ The numbered lists further down hold the details; this is the order to do them i
    about a second of you finishing. On the day: try two or three listening models and two or three voices with the
    real mic in the real room, measure accuracy and delay, keep the fastest good combination. Privacy rules in
    CLAUDE.md get updated before private listening replaces the browser's.
+   Your own voice on the hub (agreed 9 Dec, first job once the mini PC is set up on Friday 11 Dec): the ElevenLabs
+   Starter allowance ran out on 9 Dec, so the computer's voice (the user likes it) is used for testing until it refills
+   next month. On the mini PC, try two or three voice models that run on the machine, made from the user's own
+   recording (kept on the mini PC only, never in the repo or online): one that copies the voice from a sample, and one
+   trained once on longer recordings (slower to set up, much faster to speak on a machine without a big graphics card).
+   The user listens and picks the closest; Settings offers it beside the computer's voice, which stays as the fallback.
+   Then ElevenLabs is no longer needed.
 7d. **Local with web search** (asked 9 Dec): a specific setting, a switch under Brain = Local, "Let Local search the
    web", off by default. The local model answers everything; when it needs current information it sends only a few
    search words (never names or personal details) to the search service (SearXNG on the mini PC, the private choice,
