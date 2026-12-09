@@ -100,7 +100,7 @@ function moons(x,R,ar,S,cur,a,t,B,LT,c){
     MOON.a[i]+=base[i]*MOON.spd*dt;
     if(MOON.g>.01){let d=home[i]-MOON.a[i];d=Math.atan2(Math.sin(d),Math.cos(d));MOON.a[i]+=d*Math.min(1,dt*2.4)*MOON.g}
     const an=MOON.a[i],r=ar*MOON.rad,px=Math.cos(an)*r,py=Math.sin(an)*r;
-    const swell=S==="listening"?.35*(cur.heard||0)+.15*Math.sin(t*3+i):S==="speaking"?.6*a*(.6+.4*Math.sin(t*9+i*2)):0;
+    const swell=S==="listening"?.35*(cur.heard||0)+.15*(1-(cur.pz||0))*Math.sin(t*3+i):S==="speaking"?.6*a*(.6+.4*Math.sin(t*9+i*2)):0;
     const rr=Math.max(3,R*.026)*(1+swell),al=(.62+.2*Math.sin(t*1.3+i*2))*B*cur.gm*MOON.al;
     x.strokeStyle=LT?rgba(c,al):`rgba(255,250,240,${al})`;x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.9*al);x.shadowBlur=LT?0:rr*2;
     x.beginPath();x.arc(px,py,rr,0,6.283);x.stroke()}
@@ -209,6 +209,12 @@ function orb(o,R,t,small,cf){
   if(!small&&!PT.glow)x.shadowBlur=0;
   if(!small&&x.shadowBlur>0&&glowPass(x,shape))x.shadowBlur=0;
   shape(x);x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
+  /* the pause line: the moment you pause, a faint line travels round just inside the ring over the end pause (cur.pz, 0 to 1),
+     so you can see the answer is coming; it pulls back if you carry on (agreed from the mock-up, 9 Dec) */
+  if(!small&&cur.pz>.005&&cur.pzA>.01){const al=cur.pzA,end=-1.5708+cur.pz*6.283,rr=R*.9;x.save();x.globalCompositeOperation=LC;x.lineCap="round";
+    x.strokeStyle=LT?rgba(c.map(v=>v*.55),.55*al):`rgba(255,252,244,${.62*al})`;x.lineWidth=Math.max(1.2,R*.013);x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.8*al);x.shadowBlur=LT?0:R*.04;
+    x.beginPath();x.arc(0,0,rr,-1.5708,end);x.stroke();
+    x.fillStyle=LT?rgba(c.map(v=>v*.5),.8*al):`rgba(255,255,255,${.85*al})`;x.beginPath();x.arc(Math.cos(end)*rr,Math.sin(end)*rr,Math.max(1.5,R*.014),0,6.283);x.fill();x.restore()}
   if(!small&&!RM&&bootAge<bootDur+.7)launchSparks(x,R,ringR,B,bootAge,bootDur,c,LT);
   if(!small&&SPLIT.flashT>-1&&t-SPLIT.flashT<1.2){const k=Math.exp(-(t-SPLIT.flashT)*4.5);for(const [an,m] of [[SPLIT.a+Math.PI,1.2],[SPLIT.a,.7]])flash(x,Math.cos(an)*R,Math.sin(an)*R,R,m*k,c,LT)}
   if(!small&&a>.02&&B>=1)speakingRing(x,R,ringR,SR,a,c,t,LT,LC);

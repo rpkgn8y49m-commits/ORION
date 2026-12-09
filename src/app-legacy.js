@@ -136,7 +136,7 @@ const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
 let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
-const cur={c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,mic:0,heard:0,work:0,conf:0,err:0,gm:1,face:0};
+const cur={pz:0,pzA:0,c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,mic:0,heard:0,work:0,conf:0,err:0,gm:1,face:0};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* "rested": Orion has been idle for a moment. The clock waits for it, so a quick pass through idle (Keep
  * listening reopening the mic after an answer) does not flash the time up before the mic. */
@@ -851,6 +851,11 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   /* the mic in the O: on from the moment Orion listens, for at least a second, and while words are arriving */
   if(S==="listening"&&prevS!=="listening")listenAt=now;prevS=S;
   const micOn=S==="listening"||now<Math.max(listenAt+MIC_MIN_MS,heardAt+MIC_AFTER_MS);cur.mic=lerp(cur.mic,micOn?1:0,1-Math.exp(-dt*(micOn?6:4)));cur.heard=Math.exp(-Math.max(0,now-heardAt)/260);
+  /* the pause line (agreed from the mock-up, 9 Dec): how far through the end pause you are, 0 while words arrive (after a
+     moment's grace); it pulls back at once when you carry on, and on to thinking it completes and fades (ui/orb.js) */
+  {const E=config.voice.endPauseMs,G=250,q=S==="listening"&&heardAt>listenAt?Math.max(0,Math.min(1,(now-heardAt-G)/(E-G))):0;
+   if(S==="listening"){cur.pzA=1;cur.pz=lerp(cur.pz,q,1-Math.exp(-dt*(q>cur.pz?14:10)))}
+   else{if(cur.pz>.02)cur.pz=lerp(cur.pz,1,1-Math.exp(-dt*12));cur.pzA=lerp(cur.pzA,0,1-Math.exp(-dt*5));if(cur.pzA<.02)cur.pz=0}}
   cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")&&!document.body.classList.contains("namegoing")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
   if(now-driftAt>2000&&orbSm.r){driftAt=now;const d=reduce.matches?{x:0,y:0}:clockDrift(now/1000,orbSm.r),fs=$("face").style;fs.setProperty("--fdx",d.x.toFixed(2)+"px");fs.setProperty("--fdy",d.y.toFixed(2)+"px")}
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);

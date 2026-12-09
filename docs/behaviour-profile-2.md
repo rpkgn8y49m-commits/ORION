@@ -51,6 +51,8 @@ Where a number is given it is the agreed default (Orion's src/config.js holds th
 - It listens through short pauses and sends once you have been quiet for 2 s, or when you tap the mic.
   After 0.7 s of quiet it already starts on the answer in the background while the mic waits out the 2 s;
   if you carry on talking that start is dropped (agreed 9 Dec: the waits stay the same, the answer comes sooner).
+- The moment you pause, a faint line travels round just inside the ring over the 2 s wait, so you can see the answer
+  is coming; it pulls straight back if you carry on talking (agreed from the mock-up, 9 Dec).
 - It starts speaking on the first sentence of an answer while the rest is still arriving.
 - In a spoken conversation, if a web search or the inbox keeps you waiting about a second with nothing said, it
   says a short cue first ("One moment.", "Let me check."): plain, never the same twice running; never when typed.

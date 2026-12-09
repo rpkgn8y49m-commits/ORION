@@ -157,6 +157,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   answered, reply_to), so the question reads "Send to Jordan Hale (jordan@…)" or "Reply to …"; no
   address found means it stops before asking. ui.sendMail sends only after Approve. Texts stay preview.
   tests/unit/outlook.test.js runs it all against a stand-in Microsoft.
+- Pause line (orb.js, agreed from the mock-up 9 Dec): while listening, the moment you pause (after 0.25 s) a faint line
+  travels round just inside the ring, from the top, over the end pause (app-legacy cur.pz); it pulls straight back when
+  you carry on, completes and fades as Orion starts thinking; the moons' sway calms as it goes. Same colours as the ring
+  (deep ink on light themes).
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.
