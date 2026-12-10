@@ -14,16 +14,19 @@
 <link rel="stylesheet" href="styles/pipeline.css">
 <link rel="stylesheet" href="styles/light.css">
 <link rel="stylesheet" href="styles/layouts.css">
+<link rel="stylesheet" href="styles/rogue.css">
 </head>
 <body>
   <div class="start" id="start" hidden><div class="sbox"><span class="sring" aria-hidden="true"></span><p class="stx">Click anywhere to begin</p><p class="ssub">or press any key</p></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="wgR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".45" stop-color="#ff2a1f"/><stop offset=".55" stop-color="#8a0c08"/><stop offset="1" stop-color="#ff4a3a"/></linearGradient>
   <linearGradient id="wgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset=".45" stop-color="#f1e8d6"/><stop offset=".55" stop-color="#bfa77c"/><stop offset="1" stop-color="#f4ead6"/></linearGradient>
   <linearGradient id="wgL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f4f2ee"/><stop offset=".55" stop-color="#cdc6b8"/><stop offset="1" stop-color="#f6f3ee"/></linearGradient>
   <mask id="mB" maskUnits="userSpaceOnUse" x="-100" y="-100" width="620" height="300"><rect x="-100" y="-100" width="620" height="300" fill="#fff"/><polygon points="46.6,86 52.9,86 82.4,4 76.1,4" fill="#000"/><polygon points="269.1,86 275.4,86 305.9,4 299.6,4" fill="#000"/></mask>
   <linearGradient id="wgD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6c8a8"/><stop offset=".47" stop-color="#a08658"/><stop offset=".52" stop-color="#4a3a1c"/><stop offset=".78" stop-color="#857048"/><stop offset="1" stop-color="#c4b38c"/></linearGradient>
   <linearGradient id="wgN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0e6"/><stop offset=".47" stop-color="#2f5597"/><stop offset=".52" stop-color="#0d1f3f"/><stop offset=".78" stop-color="#1e3c72"/><stop offset="1" stop-color="#5a7fc0"/></linearGradient>
 </defs></svg>
+<div id="rogue" hidden aria-live="assertive"><canvas aria-hidden="true"></canvas><div class="rgt"><b></b><small></small></div></div>
 <main>
   <section class="view on" id="v-chat">
     <canvas id="bg" aria-hidden="true"></canvas><div class="shade"></div><canvas id="fx" aria-hidden="true"></canvas>

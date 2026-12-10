@@ -70,6 +70,9 @@ import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
+import { createTakeover } from "./ui/takeover.js";
+import { createRogueSounds } from "./audio/rogue-sounds.js";
+import { rogueIntent, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer } from "./core/rogue.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -128,6 +131,7 @@ const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local"
 let lastSay=null;const PL={think:null,speak:null};let PV=null; /* the pipeline page, made below */
 function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return false;
   const live=asLive(shown);
+  if(rogueOn()){const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:spoken,onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
   lastSay=ownVoice()?{by:"own",fell:null}:{by:"device",voice:shortName($("voice").value||""),fell:null};const rec=lastSay;
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{rec.fell=r;if(V==="pipeline")PV?.render();notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
@@ -229,7 +233,7 @@ let boot=1,bootT=-1e6,panelsOpen=false;
 let listenAt=-1e6,heardAt=-1e6,prevS="";const MIC_MIN_MS=1000,MIC_AFTER_MS=500;
 const RING_DRAW_MS=1100; // the ring draws round in this long at launch, with a spark at each end (orb.js)
 
-const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart:bootAt(),bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite(),pt:PT}));
+const painter=createOrbPainter(()=>({P,cur,boot,bootAge:(performance.now()-bootT)/1000,bootStart:bootAt(),bootDur:RING_DRAW_MS/1000,S,stg,mouse,breath,light:isLight(),tone:tone(),streak:WM[wmKey()].streak,speakRing:speakRing(),reduce:reduce.matches,lite:lite(),pt:PT,rogue:rogueOn()?(TK?TK.k:1):0,rogueStep:rogueStep,wink:rogueWink()}));
 const orb=painter.draw,ring=(o,R,cf,now)=>painter.steps(o,R,cf,now,prog);
 
 /* ---------- waveform ---------- */
@@ -243,7 +247,11 @@ const wmKey=()=>THM().wordmark;
 const isLight=()=>!!THM().light;
 const tone=()=>LIGHT_TONES[THM().light]||LIGHT_TONES.warm;
 /* state colour, with the theme's own idle colour where it has one */
-const stateColour=s=>s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
+/* Compromised (the last theme): every state in red, told apart by movement and brightness */
+const ROGUE_C={idle:[255,42,31],listening:[255,72,52],thinking:[230,30,56],working:[255,58,24],working_harder:[255,90,30],speaking:[255,52,40],confirm:[255,110,60],error:[255,20,20],sleeping:[120,22,20]};
+const rogueOn=()=>!!THM().rogue;
+let TK=null,touchSaid=0,winkAt=-1e9; /* the takeover (ui/takeover.js), made once the assistant exists */
+const stateColour=s=>rogueOn()?ROGUE_C[s]||ROGUE_C.idle:s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
 const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
 const mouse={x:0,y:0,tx:0,ty:0};
@@ -331,7 +339,7 @@ function paintThumbs(){
   if(!thGL)thGL=createBackdropRenderer(thCv);
   document.querySelectorAll("#thopts .thumb canvas").forEach(cv=>{const W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*2;cv.height=H*2;const x=cv.getContext("2d"),k=cv.dataset.th,lt=THEMES[k].light,tn=LIGHT_TONES[lt],R=H*.2;
     if(thGL){thGL.draw({W,H,dq:2,sq:1,th:k,cx:W/2,cy:H*.42,R,inside:P.inside,t:26,e:0,tk:0,sl:0,c:metal(P.metal).idle,mx:0,my:0});x.drawImage(thCv,0,0)}
-    x.setTransform(2,0,0,2,0,0);const mc=metal(P.metal).idle.join(",");x.strokeStyle=lt?tn.thumb:`rgba(${mc},.95)`;x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:`rgba(${mc},.8)`;x.shadowBlur=8;
+    x.setTransform(2,0,0,2,0,0);const mc=metal(P.metal).idle.join(",");const rc=THEMES[k].rogue?"255,42,31":mc;x.strokeStyle=lt?tn.thumb:`rgba(${rc},.95)`;x.lineWidth=2;x.shadowColor=lt?tn.thumbGlow:`rgba(${rc},.8)`;x.shadowBlur=8;
     x.beginPath();x.arc(W/2,H*.42,R,0,6.283);x.stroke()})}
 
 /* ---------- settings menu: five groups (side menu; ?menu=tabs or tiles shows the other styles) ---------- */
@@ -589,7 +597,48 @@ ui.answered=info=>{PL.think=info;if(V==="pipeline")PV?.render()};
 /* a short cue while a web search or the inbox keeps you waiting ("One moment."): spoken only, not part of the conversation */
 ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return done();let over=false;const end=()=>{if(over)return;over=true;clearTimeout(gone);done()};
   const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
-const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>rogueOn()?{...P,tone:"compromised"}:P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
+/* ---------- Compromised: the fun last theme (agreed from the mock-up 10 Dec; ui/takeover.js, ui/rogue-orb.js,
+   audio/rogue-sounds.js, core/rogue.js). "Orion compromised" (or picking the theme) plays the takeover; "Orion backup
+   restore" (or picking another theme) brings Orion back, to the theme it had before. While compromised Orion speaks in
+   the computer's voice made low and slow, in a clipped, faintly ominous tone, and still does everything as usual. ---------- */
+let RSo=null;const RS=()=>{const c=sounds.ctx;if(!c)return null;if(!RSo||RSo.ctx!==c){RSo=createRogueSounds(c,sounds.out);RSo.ctx=c}return RSo};
+const night=()=>quietHour(new Date());
+function announce(text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
+  if(!dvoice.say(text,()=>{},fin,{as:{pick:pickAnnouncer,...ANNOUNCER_VOICE}}))setTimeout(fin,900);setTimeout(fin,6000)})}
+TK=createTakeover({el:$("rogue"),sounds:RS,volume:()=>P.vol,night,reduce:()=>reduce.matches,announce,orionSays:t=>core.say(t),
+  toRogue:()=>{if(!rogueOn())P.preRogue={theme:P.theme,auto:!!P.auto.on};P.theme="compromised";P.auto.on=false;sync();save()},
+  toNormal:()=>{const pr=P.preRogue||{},k=THEMES[pr.theme]&&!THEMES[pr.theme].rogue?pr.theme:"nebular";P.theme=k;P.auto.on=!!pr.auto;sync();save()},
+  wink:()=>{winkAt=performance.now()}});
+if(rogueOn())TK.k=1;
+function rogueCommand(r){
+  if(TK.running)return;
+  if(r==="on"){if(rogueOn()){core.say(ROGUE_LINES.already);return}if(setOpen)closeSet();if(V!=="assistant")show("assistant");TK.takeover();return}
+  if(!rogueOn()){core.say(ROGUE_LINES.notRogue);return}TK.restore()}
+/* the theme picked by hand (Settings, or "pick Compromised"): the takeover plays all the same; another theme picked by hand
+   while compromised simply changes, without the restore */
+let rogueWas=null,preRogueCand=null;
+function rogueSync(){const on=rogueOn();document.body.classList.toggle("rogue",on);
+  if(!on)preRogueCand={theme:P.theme,auto:!!P.auto.on};
+  if(rogueWas===null){rogueWas=on;return}
+  if(on===rogueWas)return;rogueWas=on;
+  if(!TK||TK.running)return;
+  if(on){P.preRogue=preRogueCand||{theme:DEFAULT_SETTINGS.theme,auto:false};save();TK.k=0;
+    setTimeout(()=>{if(setOpen)closeSet();if(V!=="assistant")show("assistant");TK.takeover()},60)}
+  else TK.k=0}
+/* the arcs' clunk as they step, quietly; never asleep, at night or off the assistant page */
+function rogueStep(){if(V==="assistant"&&S!=="sleeping"&&!document.hidden&&!night()&&P.uiSounds)RS()?.clunk(P.vol*.35)}
+const rogueWink=()=>{const a=(performance.now()-winkAt)/1600;return a<0||a>1?0:Math.sin(Math.PI*a)};
+/* every second: the drone (while the eye is awake, Orion is awake on this page and it isn't night), the lettering's twitch,
+   and now and then something said unprompted while it rests (every 4 to 7 minutes; never at night, with cards or Settings open) */
+let droneOn=false,idleSince=0,remarkGap=300000,remarkN=0;
+function rogueTick(){const on=rogueOn(),k=on&&TK?TK.k:0,now=Date.now();
+  const want=on&&k>.5&&S!=="sleeping"&&!night()&&!document.hidden&&V==="assistant"&&sounds.ctx?.state==="running";
+  if(want!==droneOn){droneOn=want;RS()?.drone(want?.2:0,want?3:1.5)}
+  if(on&&k>.9&&!reduce.matches&&Math.random()<.06){document.body.classList.add("twitch");setTimeout(()=>document.body.classList.remove("twitch"),140)}
+  const rest=on&&k>.9&&!TK.running&&S==="idle"&&!busy&&V==="assistant"&&!document.hidden&&!panelsOpen&&!setOpen&&!night();
+  if(!rest){idleSince=0;return}if(!idleSince){idleSince=now;return}
+  if(now-idleSince>remarkGap){idleSince=0;remarkGap=(4+Math.random()*3)*60000;core.say(ROGUE_LINES.idle[remarkN++%ROGUE_LINES.idle.length])}}
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTyping:o=>setTyping(o),notice:t=>notice(t),
   inAssistant:()=>V==="assistant",toAssistant:()=>{if(V!=="assistant")show("assistant")}}); /* ui/attach-tray.js */
@@ -603,7 +652,7 @@ const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!rogueIntent(t)&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -611,12 +660,14 @@ const send=(t,{voice=false}={})=>{convo=voice;
   if(!tray.count()&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
 if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
+  /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
+  {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}}
   if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
-$("stage").addEventListener("click",e=>{if(e.target===$("stage")||e.target===$("cv"))stageTap()});function stageTap(){if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
+$("stage").addEventListener("click",e=>{if(e.target===$("stage")||e.target===$("cv"))stageTap()});function stageTap(){if(rogueOn()&&S==="idle"&&!busy&&!TK.running&&Date.now()-touchSaid>20000){touchSaid=Date.now();core.say(ROGUE_LINES.touch[Math.floor(Math.random()*ROGUE_LINES.touch.length)]);return}if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
 /* ---------- voice typing (voice/listen.js; asks first, never on Local) ---------- */
 const REC=findRecognition(window);
 /* A short line under the message box; with actions it stays until answered. */
@@ -781,7 +832,7 @@ function sync(){
   {const A=P.auto;$("autoon").setAttribute("aria-checked",!!A.on);document.querySelectorAll(".auto-row").forEach(r=>r.hidden=!A.on);
    $("autoday").value=A.day;$("autonight").value=A.night;$("autofrom").value=A.from;$("autoto").value=A.to;
    $("autodesc").textContent=A.on?`${THEMES[A.day].name} from ${A.from} to ${A.to}, ${THEMES[A.night].name} the rest of the time. Picking a theme above turns this off.`:"A bright theme for the working day and another for the evening"}$("letter").value=P.letter;$("bgs").value=P.bgs;$("bgsv").textContent=Math.round(P.bgs*100)+"%";
-  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.dataset.theme=curTheme;document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
+  $("bg").style.opacity=.25+.75*P.bgs;document.body.classList.toggle("light",isLight());document.body.dataset.theme=curTheme;rogueSync();document.body.classList.toggle("cool",THM().light==="cool");applyWM();bgDirty=true;
   document.querySelectorAll("[data-wv]").forEach(b=>b.classList.toggle("on",b.dataset.wv===P.wave));
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
   document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));document.querySelectorAll("[data-al]").forEach(b=>b.classList.toggle("on",b.dataset.al===P.alarmSound));document.querySelectorAll("[data-av]").forEach(b=>b.classList.toggle("on",b.dataset.av===P.alarmVol));$("alvdesc").textContent=(ALARM_VOLUMES[P.alarmVol]||ALARM_VOLUMES.everyday).desc;$("lwhen").value=P.launch.when;
@@ -883,6 +934,7 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   requestAnimationFrame(frame)}
 applyLayout();WIDE.addEventListener("change",applyLayout);
 render();sync();show(location.hash.slice(1)||"assistant");requestAnimationFrame(frame);
+setInterval(rogueTick,1000);
 if(QS.has("perftest"))setTimeout(()=>createPerfTest({flags:PT,onStep:()=>{if(big.max!==PT.ringMax){big.max=PT.ringMax;big.fit()}}}).run(),3000);
 /* Start screen: when the launch will play, one click (or key) lets the browser play its sound,
  * so the letters and the chord always arrive together. */

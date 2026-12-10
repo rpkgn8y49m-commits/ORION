@@ -1,7 +1,8 @@
 /* The computer's own voices (speech synthesis): the list in Settings → Voice, and speaking an answer in
  * sentences while reporting each word as it starts, so the caption can follow.
  *
- * createDeviceVoice({ select, get, esc, onFirstPress }) → { available, say(text | liveText, onWord, onEnd, { transform, onStart }) → bool,
+ * createDeviceVoice({ select, get, esc, onFirstPress }) → { available, say(text | liveText, onWord, onEnd, { transform, onStart, as }) → bool,
+ *   as: { voice, pick(voices), pitch, rate } speaks in another voice (the Compromised theme's: core/rogue.js), whatever is chosen,
  *   cancel(), speaking, level, pulse(), decay(dt) }
  *   level rises to 1 on each word and falls away: the O and the backdrop move with it. */
 /* The few best of the computer's voices for Settings → Voice (not the long list): English, British first,
@@ -28,8 +29,8 @@ const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96],professor:[.92,.94]
 /* src: the answer, or a live text still arriving (core/live-text.js): each sentence is spoken as soon as it is whole.
    transform(sentence) → { text, back(i) }: what the voice says (voice/spoken.js); onWord gets places in src. */
 let run=0;
-function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{}}={}){if(!SY)return false;SY.cancel();const me=++run,live=asLive(src),max=400;
-  const p=P(),v=voices.find(x=>x.name===select.value),tv=TV[p.tone]||TV.calm;let left=0,pos=0,started=false,over=false;
+function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{},as=null}={}){if(!SY)return false;SY.cancel();const me=++run,live=asLive(src),max=400;
+  const p=P(),all=SY.getVoices(),v=as?(as.pick?.(all)||null):voices.find(x=>x.name===select.value),tv=as?[as.rate/p.rate,as.pitch/p.pitch]:TV[p.tone]||TV.calm;let left=0,pos=0,started=false,over=false;
   const finish=()=>{if(!over&&me===run&&live.ended&&left===0&&!live.text.slice(pos).trim()){over=true;onEnd()}};
   const queue=pc=>{const t=transform?transform(pc.text):{text:pc.text,back:i=>i},base=pc.start;let fin=false;left++;
     const u=new SpeechSynthesisUtterance(t.text.trim());if(v)u.voice=v;u.rate=tv[0]*p.rate;u.pitch=tv[1]*p.pitch;u.volume=Math.min(1,voiceGain(p.vol));
@@ -40,6 +41,6 @@ function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{}}={}){if(!SY)r
     if(pc){pos+=pc.text.length;if(pc.text.trim())queue(pc);continue}
     if(live.ended){finish();return}await live.changed()}})();
   return true}
-return {available:!!SY,say:sayDevice,get voices(){return voices},cancel(){run++;if(SY)SY.cancel()},get speaking(){return !!(SY&&SY.speaking)},
+return {available:!!SY,say:sayDevice,get voices(){return voices},cancel(){run++;if(SY)SY.cancel()},get speaking(){return !!(SY&&SY.speaking)},get all(){return SY?SY.getVoices():[]},
   get level(){return vAmp},pulse(){vAmp=1},decay(dt){vAmp*=Math.exp(-dt*4.5)}};
 }

@@ -1,0 +1,29 @@
+/* The Compromised theme (ui/takeover.js, ui/rogue-orb.js; agreed from the mock-up 10 Dec).
+   The eye replaces the clock in the O; the lettering turns red; the takeover's words and static sit over everything. */
+body.rogue .face{opacity:0!important;transition:opacity .4s}
+body.rogue .logo .wl text,body.rogue .logo>svg>g:not(.wsh)>text,body.rogue .wmb .wl text,body.rogue .wmb>g>text{fill:url(#wgR)}
+body.rogue .logo svg,body.rogue .wmb{filter:drop-shadow(0 0 6px rgba(255,40,30,.45))}
+body.rogue .wsh{opacity:.35}
+body.rogue #status{color:#d9473d}
+/* now and then the lettering jumps (app-legacy rogueTwitch) */
+body.rogue.twitch .logo svg,body.rogue.twitch .wmb{transform:skewX(-10deg) translateX(3px);filter:drop-shadow(-3px 0 0 rgba(0,255,255,.6)) drop-shadow(3px 0 0 rgba(255,0,60,.7))}
+/* the takeover's overlay */
+#rogue{position:fixed;inset:0;z-index:60;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#rogue[hidden]{display:none}
+#rogue canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:0}
+#rogue.noise canvas{opacity:.42}
+#rogue .rgt{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 5vw}
+#rogue b{font:italic 800 clamp(28px,6.5vw,72px)/1.05 Tomorrow,sans-serif;letter-spacing:.14em;color:#ff2a1f;
+  text-shadow:-4px 0 rgba(0,255,255,.4),4px 0 rgba(255,0,60,.55),0 0 30px rgba(255,30,20,.6)}
+#rogue small{margin-top:12px;font:500 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.35em;color:#ff8a7f}
+#rogue.pulse .rgt{animation:rogpulse .9s ease-in-out infinite}
+@keyframes rogpulse{50%{opacity:.35}}
+#rogue.after{align-items:flex-end;padding-bottom:22vh}
+#rogue.after b{font:500 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;text-shadow:0 0 10px rgba(255,40,30,.6);animation:rogfade 2.6s ease-in-out forwards}
+@keyframes rogfade{0%{opacity:0}20%,70%{opacity:1}100%{opacity:0}}
+/* the picture jumping while the static shows */
+body.glitching main{animation:rogjump .16s steps(2) infinite}
+@keyframes rogjump{0%{transform:translateX(0)}50%{transform:translateX(-6px) skewX(1deg)}100%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){body.glitching main{animation:none}#rogue.pulse .rgt{animation:none}}
+/* what Orion says shows in red */
+body.rogue .msg.or p{color:#ff7a6c}

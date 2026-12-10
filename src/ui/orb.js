@@ -11,6 +11,7 @@
 import { rgba, rnd } from "./draw.js";
 import { stage, parallax, clockMarks, sparkFlow } from "./motion.js";
 import { ringSegments } from "./progress-ring.js";
+import { createRoguePainter } from "./rogue-orb.js";
 
 /* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
@@ -134,7 +135,23 @@ function mist(x,R,ringR,a,c,t,LC){x.globalCompositeOperation=LC;
     x.fillStyle=rgba(c,al);x.beginPath();x.arc(Math.cos(th)*r,Math.sin(th)*r,Math.max(.7,R*(.004+.006*f)),0,6.283);x.fill()}}
 /* how far the O reaches, as a multiple of its radius: the outer arcs, plus room for breathing, the
  * spring of a state change and the depth shift. The O is sized so this always fits on screen. */
+/* Compromised (ui/rogue-orb.js): get().rogue is how far it has taken over (0..1). Part-way, Orion's own ring fades
+ * out under it; fully, only the red rings and the eye are drawn, a little larger than the ring. */
+const ROGUE=createRoguePainter(),ROGUE_SIZE=1.12;
 function orb(o,R,t,small,cf){
+  const g=get(),k=small?0:Math.max(0,Math.min(1,g.rogue||0));
+  if(k<1)orbNormal(o,R,t,small,cf);
+  if(!small&&g.wink>0){const x=o.ctx,cy=o.H*(cf||.5),w=g.wink;x.save();x.globalCompositeOperation="source-over";x.fillStyle=`rgba(255,42,31,${w})`;
+    x.shadowColor="rgba(255,42,31,1)";x.shadowBlur=R*.08;x.beginPath();x.arc(o.W/2,cy-R,Math.max(2,R*.024),0,6.283);x.fill();x.restore()} // …for now
+  if(k<=0)return;
+  const x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5);
+  if(k<1){x.save();x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation="destination-out";x.fillStyle=`rgba(0,0,0,${k})`;x.fillRect(0,0,x.canvas.width,x.canvas.height);x.restore()}
+  else x.clearRect(0,0,o.W,o.H);
+  const br=g.reduce?1:1+.012*Math.sin(t*.82);
+  x.save();x.translate(cx,cy);x.scale(br,br);
+  ROGUE.draw(x,R*ROGUE_SIZE,t,{S:g.S,amp:g.cur.amp,mouse:g.mouse,k:g.boot*k,reduce:g.reduce,onStep:g.rogueStep});
+  x.restore()}
+function orbNormal(o,R,t,small,cf){
   const{P,cur,boot,bootAge=99,bootDur=1,bootStart=-1.5708,S,stg,mouse,breath,light,tone,streak,speakRing,reduce,lite,pt}=get();PT=pt||PT_ON;RM=reduce;LITE=!!lite;S0=bootStart;
   const LT=light&&!small,LC=LT?"source-over":"lighter",x=o.ctx,cx=o.W/2,cy=o.H*(cf||.5),c=LT?cur.c.map(v=>v*.6):cur.c,a=cur.amp,g=P.glow*cur.gm,B=boot,wk=cur.work;
   x.clearRect(0,0,o.W,o.H);

@@ -23,6 +23,10 @@ export const THEMES = {
   paper: { id: 8, name: "Fresh Paper", desc: "Bright paper with a fine grain and a slow wash of soft colour",
     wordmark: "BN", soft: 0.5, range: 1, light: "cool", idle: [70, 110, 190],
     swatch: "linear-gradient(135deg,#fbfaf6,#e9f1ee 50%,#f3e6dc)" },
+  /* the fun last theme: Orion has been taken over (ui/compromised.js). Choosing it plays the takeover;
+   * "Orion, backup restore" (or any other theme) brings Orion back. */
+  compromised: { id: 9, name: "Compromised", desc: "Orion has gone rogue: red smoke, a watching eye and a colder voice",
+    wordmark: "B", soft: 0, range: 1, idle: [255, 42, 31], rogue: true, swatch: "radial-gradient(circle at 50% 50%,#ff2a1f 0 12%,#3a0606 30%,#0a0203 75%)" },
 };
 
 /* Orb colours on bright themes: ring highlight, ring shade, glow. */

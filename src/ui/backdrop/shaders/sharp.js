@@ -314,6 +314,24 @@ vec3 graC(vec2 u,vec2 oc,float orR){
   col+=vec3(1.,.9,.7)*exp(-pow((u.x-gx)/.04,2.))*exp(-dy*dy/2.)*fade*1.2;
   return col;
 }
+/* compromised: deep red smoke churning slowly upwards, veins that pulse with a slow double heartbeat from the O,
+   a dim band that crawls down the screen and fine scanlines. Never a flash: everything rises and falls over a second or more. */
+float beat(){float ph=fract(T/4.8);return exp(-ph*8.)*smoothstep(0.,.03,ph)+.55*exp(-max(ph-.2,0.)*8.)*smoothstep(.2,.23,ph);}
+vec3 comC(vec2 u,vec2 oc,float orR,vec2 fc){
+  float t=T*(.04+.03*E),hb=beat(),d=length(u-oc);
+  float sm=fbm4(vec3(u*1.5+vec2(0.,-T*.018),t));
+  float sm2=fbm4(vec3(rot(.4)*u*3.+vec2(T*.008,-T*.03),t*1.6+4.));
+  float vn=ridge(vec3(u*2.2+vec2(0.,-T*.006),T*.012+7.));
+  vec3 col=vec3(.010,.003,.004);
+  col+=vec3(.20,.018,.016)*pow(sm,2.4)*1.3;
+  col+=vec3(.34,.03,.02)*pow(sm*sm2,2.6)*1.4;
+  col+=vec3(.85,.07,.04)*pow(vn,7.)*(.10+.22*hb)*smoothstep(orR*.95,orR*2.2,d);
+  col+=vec3(.45,.025,.02)*exp(-max(d-orR,0.)*2.6)*(.08+.2*hb);
+  float sy=.75-fract(T*.04)*1.5;col+=vec3(.16,.012,.01)*exp(-pow((u.y-sy)*24.,2.))*(.6+.4*sm);
+  col*=.9+.1*sin(fc.y/DP*2.1);
+  col+=vec3(.6,.05,.03)*step(.9975,h2(floor(fc/DP/2.)+floor(T*3.)))*.08*sm; // a few dead pixels flickering in the smoke
+  return col;
+}
 /* clear sky */
 vec3 skyC(vec2 u){
   vec3 col=G2(u).rgb;
@@ -345,14 +363,15 @@ void main(){
   else if(TH==4)col=midC(u);
   else if(TH==5)col=graC(u,oc,orR);
   else if(TH==6)col=skyC(u);
+  else if(TH==9)col=comC(u,oc,orR,fc);
   else col=papC(u);
-  if(MM.y>.5&&!(TH==3||TH>=6))col=xmasEve(u,col);
-  if(MM.z>.5)col=mix(col,snowfall(u,col,TH==3||TH>=6),AMB);
-  col*=1.+BR*(TH==3||TH>=6?.035:.1); // breathes with the voice
+  if(MM.y>.5&&!(LTH()))col=xmasEve(u,col);
+  if(MM.z>.5)col=mix(col,snowfall(u,col,LTH()),AMB);
+  col*=1.+BR*(LTH()?.035:.1); // breathes with the voice
   float od=length(u-oc);
   float gl=exp(-max(od-orR,0.)*8.)*smoothstep(orR*.85,orR*1.02,od);
   vec2 vv=fc/R-.5;
-  if(TH==3||TH>=6){
+  if(LTH()){
     bool warm=TH==3;
     float dkL=IN<.5?.95:IN>3.5?mix(.98,.93,clamp(E*1.4,0.,1.)):1.;
     col*=mix(dkL,1.,smoothstep(orR*.9,orR*1.02,od));
