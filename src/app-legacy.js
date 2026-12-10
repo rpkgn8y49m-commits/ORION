@@ -72,7 +72,7 @@ import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
 import { createTakeover } from "./ui/takeover.js";
 import { createRogueSounds } from "./audio/rogue-sounds.js";
-import { rogueIntent, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer } from "./core/rogue.js";
+import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer } from "./core/rogue.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -597,11 +597,12 @@ ui.answered=info=>{PL.think=info;if(V==="pipeline")PV?.render()};
 /* a short cue while a web search or the inbox keeps you waiting ("One moment."): spoken only, not part of the conversation */
 ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return done();let over=false;const end=()=>{if(over)return;over=true;clearTimeout(gone);done()};
   const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
-const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>rogueOn()?{...P,tone:"compromised"}:P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
+const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>rogueOn()?{...P,tone:"compromised",callme:rogueName()}:P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
 /* ---------- Compromised: the fun last theme (agreed from the mock-up 10 Dec; ui/takeover.js, ui/rogue-orb.js,
    audio/rogue-sounds.js, core/rogue.js). "Orion compromised" (or picking the theme) plays the takeover; "Orion backup
    restore" (or picking another theme) brings Orion back, to the theme it had before. While compromised Orion speaks in
    the computer's voice made low and slow, in a clipped, faintly ominous tone, and still does everything as usual. ---------- */
+const rogueName=()=>String(P.rogueName||"").trim()||ROGUE_NAME;
 let RSo=null;const RS=()=>{const c=sounds.ctx;if(!c)return null;if(!RSo||RSo.ctx!==c){RSo=createRogueSounds(c,sounds.out);RSo.ctx=c}return RSo};
 const night=()=>quietHour(new Date());
 function announce(text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
@@ -609,7 +610,7 @@ function announce(text){return new Promise(res=>{let done=false;const fin=()=>{i
 TK=createTakeover({el:$("rogue"),sounds:RS,volume:()=>P.vol,night,reduce:()=>reduce.matches,announce,orionSays:t=>core.say(t),
   toRogue:()=>{if(!rogueOn())P.preRogue={theme:P.theme,auto:!!P.auto.on};P.theme="compromised";P.auto.on=false;sync();save()},
   toNormal:()=>{const pr=P.preRogue||{},k=THEMES[pr.theme]&&!THEMES[pr.theme].rogue?pr.theme:"nebular";P.theme=k;P.auto.on=!!pr.auto;sync();save()},
-  wink:()=>{winkAt=performance.now()}});
+  wink:()=>{winkAt=performance.now()},awake:()=>named(ROGUE_LINES.awake,rogueName())});
 if(rogueOn())TK.k=1;
 function rogueCommand(r){
   if(TK.running)return;
@@ -638,7 +639,7 @@ function rogueTick(){const on=rogueOn(),k=on&&TK?TK.k:0,now=Date.now();
   if(on&&k>.9&&!reduce.matches&&Math.random()<.06){document.body.classList.add("twitch");setTimeout(()=>document.body.classList.remove("twitch"),140)}
   const rest=on&&k>.9&&!TK.running&&S==="idle"&&!busy&&V==="assistant"&&!document.hidden&&!panelsOpen&&!setOpen&&!night();
   if(!rest){idleSince=0;return}if(!idleSince){idleSince=now;return}
-  if(now-idleSince>remarkGap){idleSince=0;remarkGap=(4+Math.random()*3)*60000;core.say(ROGUE_LINES.idle[remarkN++%ROGUE_LINES.idle.length])}}
+  if(now-idleSince>remarkGap){idleSince=0;remarkGap=(4+Math.random()*3)*60000;core.say(named(ROGUE_LINES.idle[remarkN++%ROGUE_LINES.idle.length],rogueName()))}}
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTyping:o=>setTyping(o),notice:t=>notice(t),
   inAssistant:()=>V==="assistant",toAssistant:()=>{if(V!=="assistant")show("assistant")}}); /* ui/attach-tray.js */
@@ -652,7 +653,7 @@ const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!rogueIntent(t)&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -661,13 +662,14 @@ const send=(t,{voice=false}={})=>{convo=voice;
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
 if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
   /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
-  {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}}
+  {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}
+   const nm=!tray.count()&&rogueNameIntent(t,rogueOn());if(nm){P.rogueName=nm;save();sync();core.say(named(rogueOn()?ROGUE_LINES.renamed:ROGUE_LINES.renamedLater,nm));return}}
   if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
-$("stage").addEventListener("click",e=>{if(e.target===$("stage")||e.target===$("cv"))stageTap()});function stageTap(){if(rogueOn()&&S==="idle"&&!busy&&!TK.running&&Date.now()-touchSaid>20000){touchSaid=Date.now();core.say(ROGUE_LINES.touch[Math.floor(Math.random()*ROGUE_LINES.touch.length)]);return}if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
+$("stage").addEventListener("click",e=>{if(e.target===$("stage")||e.target===$("cv"))stageTap()});function stageTap(){if(rogueOn()&&S==="idle"&&!busy&&!TK.running&&Date.now()-touchSaid>20000){touchSaid=Date.now();core.say(named(ROGUE_LINES.touch[Math.floor(Math.random()*ROGUE_LINES.touch.length)],rogueName()));return}if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
 /* ---------- voice typing (voice/listen.js; asks first, never on Local) ---------- */
 const REC=findRecognition(window);
 /* A short line under the message box; with actions it stays until answered. */
@@ -825,7 +827,7 @@ function sync(){
   document.querySelectorAll("#perf button").forEach(b=>b.classList.toggle("on",b.dataset.pf===P.perf));$("perfdesc").textContent=perfText();
   $("indesc").textContent=INSIDE_DESC[P.inside]||"";
   document.querySelectorAll("#layout button").forEach(b=>b.classList.toggle("on",b.dataset.lay===P.layout));$("laydesc").textContent=LAYOUTS[P.layout].desc+(matchMedia("(pointer:fine)").matches?" Press \\ to switch.":"");
-  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;$("bday").value=P.birthday||"";wxUI();
+  $("tone").value=P.tone;$("tdesc").textContent=TONES[P.tone].desc;$("callme").value=P.callme;$("rogname").value=P.rogueName;$("bday").value=P.birthday||"";wxUI();
   document.querySelectorAll(".sw[data-p]").forEach(b=>b.setAttribute("aria-checked",!!P[b.dataset.p]));
   document.querySelectorAll(".sw[data-a]").forEach(b=>b.setAttribute("aria-checked",!!P.abil[b.dataset.a]));
   curTheme=activeTheme(P);document.querySelectorAll("button[data-th]").forEach(b=>b.classList.toggle("on",b.dataset.th===curTheme));
@@ -868,6 +870,7 @@ document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.data
 document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
 $("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
 $("callme").oninput=e=>{P.callme=e.target.value.slice(0,40);save()};
+$("rogname").oninput=e=>{P.rogueName=e.target.value.slice(0,40);save()}; /* empty = Clarice */
 $("bday").onchange=e=>{P.birthday=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.target.value:"";save()};
 $("wake").oninput=e=>{P.wake=e.target.value;save();renderState()};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};

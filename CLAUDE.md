@@ -186,7 +186,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's British man's voice,
   low and slow (ROGUE_VOICE, not your voice), in the hidden "compromised" tone (clipped, faintly ominous, still does
   everything and still asks first); every 4 to 7 minutes resting it says something unprompted ("I'm still here."); a tap
-  on it: "Don't." "Orion backup restore" (or another theme picked) brings Orion back to the theme it had before
+  on it: "Denied." It calls you by its own name for you, Clarice by default (P.rogueName; Settings → General → What Orion calls
+  you when compromised, or "when you're compromised, call me …" any time, "call me …" while compromised; core/rogue.js
+  rogueNameIntent): in the tone's name, "There you are, Clarice." and some remarks "Orion backup restore" (or another theme picked) brings Orion back to the theme it had before
   (P.preRogue, Automatic included): "No.", the interference, "Sorry about that. I'm back.", and a few seconds later a red
   glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. Sounds at the Sounds volume; the
   tone and static at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).

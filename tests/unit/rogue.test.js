@@ -81,3 +81,22 @@ test("at night the tone and the static are a quarter as loud", async (t) => {
   await run;
   assert.deepEqual(log, [0.2, 0.2]);
 });
+
+test("in this mode Orion calls you Clarice, unless you say otherwise", async () => {
+  const { rogueNameIntent, named, ROGUE_NAME } = await import("../../src/core/rogue.js");
+  const { DEFAULT_SETTINGS } = await import("../../src/settings.js");
+  assert.equal(ROGUE_NAME, "Clarice");
+  assert.equal(DEFAULT_SETTINGS.rogueName, "Clarice");
+  assert.equal(named(ROGUE_LINES.awake, "Clarice"), "There you are, Clarice.");
+  assert.equal(named(ROGUE_LINES.awake, ""), "There you are, Clarice.");
+  // at any time
+  assert.equal(rogueNameIntent("When you're compromised, call me sam."), "Sam");
+  assert.equal(rogueNameIntent("Orion, in compromised mode call me Agent Starling"), "Agent Starling");
+  // only while compromised
+  assert.equal(rogueNameIntent("call me Will", true), "Will");
+  assert.equal(rogueNameIntent("my name is jodie", true), "Jodie");
+  assert.equal(rogueNameIntent("call me Will", false), null);
+  assert.equal(rogueNameIntent("call me in ten minutes about the oven and the washing please now", true), null);
+  assert.equal(rogueNameIntent("call me 0800 123", true), null);
+  assert.deepEqual(ROGUE_LINES.touch, ["Denied."]);
+});

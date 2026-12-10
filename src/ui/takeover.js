@@ -10,7 +10,8 @@
  * The drone follows the eye (app-legacy rogueTick). The test-card tone and the static are at the Sounds volume, and at a quarter of it from 11pm to 7am.
  * Reduced motion: the sound and the words, without the interference on screen.
  *
- * createTakeover({ el, sounds, volume, night, reduce, announce, orionSays, toRogue, toNormal, wink })
+ * createTakeover({ el, sounds, volume, night, reduce, announce, orionSays, toRogue, toNormal, wink, awake })
+ *   awake(): Orion's first words once compromised ("There you are, Clarice.")
  *   el: the overlay (#rogue: canvas.rgs for the static, .rgt with <b> and <small> for the words)
  *   sounds(): createRogueSounds(…) or null; volume(): 0..1; night(): bool; reduce(): bool
  *   announce(text) → Promise: the announcer speaks; orionSays(text) → Promise: Orion speaks (in whichever voice is current)
@@ -19,7 +20,7 @@
  */
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createTakeover({ el, sounds, volume, night, reduce, announce, orionSays, toRogue, toNormal, wink }) {
+export function createTakeover({ el, sounds, volume, night, reduce, announce, orionSays, toRogue, toNormal, wink, awake = () => "There you are." }) {
   let running = false, k = 0, kFrom = 0, kTo = 0, kAt = 0, kDur = 1;
   const cv = el.querySelector("canvas"), big = el.querySelector("b"), small = el.querySelector("small");
   const loud = () => volume() * (night() ? 0.25 : 1);
@@ -65,7 +66,7 @@ export function createTakeover({ el, sounds, volume, night, reduce, announce, or
       await wait(700);
       easeK(1, 1400); // the drone comes in with it (app-legacy rogueTick)
       await wait(2600);
-      await orionSays("There you are.");
+      await orionSays(awake());
     } finally { running = false; el.classList.remove("pulse"); words(""); }
     return true;
   }
