@@ -64,6 +64,15 @@ The numbered lists further down hold the details; this is the order to do them i
    31-33 GB (too tight); only if 14B's answers are too weak, try 30B-A3B with a lighter voice (0.6B) and small
    Whisper (about 28 GB). Measure real use on the day (Task Manager). Keep the instructions Orion sends to Local short; measure speed
    on the mini PC. Claude stays the everyday brain, Local the private mode.
+   Friday's brain plan (agreed 10 Dec, after weighing a six-model "specialist" plan from Gemini): one local model, not a
+   router plus specialists (every hand-over adds delay, swapping models in from the drive takes seconds on the 760M, the
+   memory is needed for the wake word, Whisper and the voice, and Orion's own code already sorts sums, settings, timers and
+   when to ask Claude). On the day: (1) put Qwen3 14B on, kept loaded (OLLAMA_KEEP_ALIVE=-1, so it never reloads
+   mid-conversation) and try it with Qwen's thinking off for everyday answers (quicker first words); (2) run
+   `npm run models:test` on the 14B and one or two of Gemini's picks if they really exist in Ollama (e.g. a 3-4B and a
+   9B); the scores show in the pipeline page's Change list; (3) ask a few spoken questions and read the times on the
+   pipeline page; (4) add a second model only if the numbers show a gap. Kept in reserve: a small fast model (3-4B) for
+   quick replies if the 14B takes over about 1.5 s to start speaking on simple chat.
 7c. **Voice pipeline on the hub** (agreed 9 Dec): Orion stays a pipeline of separate AIs, each picked for its one
    job, rather than one voice-to-voice AI (those are mostly cloud, cost more, and make tools, privacy rules and "needs
    your OK" harder). The pieces: (1) wake word, a tiny model listening only for "Orion", on the machine; (2) listening,
