@@ -6,13 +6,13 @@ export function createCloudBackend({ fetchImpl = (...a) => globalThis.fetch(...a
   return {
     name: "cloud",
     needsNetwork: true,
-    async *ask({ system, messages, depth, tools = [], web = false, signal, config }) {
+    async *ask({ system, messages, depth, tools = [], web = false, models = {}, signal, config }) {
       let res;
       try {
         res = await fetchImpl(config.ai.endpoints.cloud, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ system, messages, depth, tools, ...(web ? { web: true } : {}) }),
+          body: JSON.stringify({ system, messages, depth, tools, ...(models.cloud ? { model: models.cloud } : {}), ...(web ? { web: true } : {}) }),
           signal,
         });
       } catch (e) {

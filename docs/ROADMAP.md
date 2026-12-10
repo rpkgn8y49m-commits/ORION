@@ -70,6 +70,8 @@ The numbered lists further down hold the details; this is the order to do them i
    speech-to-text on the machine (e.g. Whisper), replacing the browser's (Google in Chrome), so your voice stays at
    home; (3) thinking, the Local brain first and Claude when needed (7b); (4) speaking, your ElevenLabs voice first,
    later a private voice model on the machine. Each piece can be swapped on its own when a better one comes out.
+   Built 10 Dec: the pipeline page (Settings → How Orion hears, thinks and speaks) picks the local and Claude models and
+   the voice, and shows what each answer really used. Each new piece (wake word, Whisper, private voice) joins its step there.
    Speed is the catch: every hand-over adds a little delay, so the steps overlap (listening streams, the brain
    streams, Orion speaks the first sentence while the rest is still coming). Target: Orion starts answering within
    about a second of you finishing. On the day: try two or three listening models and two or three voices with the

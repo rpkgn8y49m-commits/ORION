@@ -161,6 +161,18 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   travels round just inside the ring, from the top, over the end pause (app-legacy cur.pz); it pulls straight back when
   you carry on, completes and fades as Orion starts thinking; the moons' sway calms as it goes. Same colours as the ring
   (deep ink on light themes).
+- Pipeline page (ui/pipeline-view.js, styles/pipeline.css, #v-pipe; agreed from the mock-up 10 Dec): Settings → How Orion
+  hears, thinks and speaks (at the foot of Settings; Escape closes the list, then goes back). The four steps (waking,
+  listening, thinking, speaking) in a strip with the last answer's times (core/timings.js) and the aim of about 1 s, then a
+  card per step: pick one way (the same settings as Settings: brain, your voice or the computer's), and Change on each step
+  lists what is installed: the local models (scripts/models-proxy.mjs: Ollama's /api/tags, or /v1/models, with each one's
+  latest `npm run models:test` score), the Claude models in ORION_PUBLIC_MODEL_CLOUD_CHOICES, the computer's voices (▶ to
+  hear one). The pick shows everywhere (P.localModel, P.cloudModel; empty = the .env default); the page sends it as `model`
+  and the server checks it (models-proxy SAFE_MODEL; ai-proxy cloudModel: only the list). A new local model is used at once;
+  a new Claude model from the next conversation (Claude checks earlier turns are unchanged). Green: what the last answer
+  really used (assistant ui.answered: local, Claude or both; the voice that spoke); orange: where it fell back (your voice
+  part-way to the computer's, with the reason) or didn't finish. Waking (the wake word), private listening and your voice on
+  this computer show as "With the mini PC" until they arrive.
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.

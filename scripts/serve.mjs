@@ -54,7 +54,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   if (server.local.url && publicOverrides["ai.hasLocal"] === undefined) publicOverrides["ai.hasLocal"] = "true";
   if (server.local.url && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "local"; // no Claude key: the local model alone
   if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
-  let ai = null, voice = null, weather = null, outlook = null, local = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
+  let ai = null, voice = null, weather = null, outlook = null, local = null, models = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
   const loadVoice = async () => (await import("./voice-proxy.mjs")).createVoiceHandler({ config: server });
   const loadAI = async () => {
     try {
@@ -76,6 +76,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       }
       if (rel === server.ai.endpoints.cloud) return (ai ??= await loadAI())(req, res);
       if (rel === server.ai.endpoints.local || rel === server.ai.endpoints.search) return (local ??= (await import("./local-proxy.mjs")).createLocalHandler({ config: server }))(req, res);
+      if (rel === server.ai.endpoints.models) return (models ??= (await import("./models-proxy.mjs")).createModelsHandler({ config: server, root }))(req, res);
       if (rel === server.voice.endpoint) return (voice ??= await loadVoice())(req, res);
       if (rel === server.outlook.endpoint) return (outlook ??= (await import("./outlook-proxy.mjs")).createOutlookHandler({ config: server, root }))(req, res);
       if (rel === server.weather.endpoint) return (weather ??= (await import("./weather-proxy.mjs")).createWeatherHandler({ config: server }))(req, res);

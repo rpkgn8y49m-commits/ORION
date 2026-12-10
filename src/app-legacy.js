@@ -17,7 +17,7 @@ import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
-import { createDeviceVoice } from "./voice/device-voice.js";
+import { createDeviceVoice, shortName } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
 import { asLive } from "./core/live-text.js";
@@ -51,6 +51,7 @@ import { fillSettingsChoices } from "./ui/settings-choices.js";
 import { createDevDrawer } from "./ui/dev-drawer.js";
 import { placeFloatingO } from "./ui/floating-o.js";
 import { createVoiceChoices } from "./ui/voice-choices.js";
+import { createPipelineView } from "./ui/pipeline-view.js";
 import { createAttachTray } from "./ui/attach-tray.js";
 import { createSampleSource, brief, findItem } from "./connectors/mail.js";
 import { createOutlook } from "./connectors/outlook.js";
@@ -123,10 +124,13 @@ $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc"
 const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local";
 /* shown: the answer as on screen, or a live text still arriving (core/live-text.js), spoken a sentence at a time as it comes.
    The voice says "9 degrees" where the caption shows 9°C (voice/spoken.js, per piece); onWord gets places in the shown text. */
+/* what the voice last did, for the pipeline page: { by: "own" | "device", voice, fell: reason when your voice had to hand over } */
+let lastSay=null;const PL={think:null,speak:null};let PV=null; /* the pipeline page, made below */
 function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return false;
   const live=asLive(shown);
+  lastSay=ownVoice()?{by:"own",fell:null}:{by:"device",voice:shortName($("voice").value||""),fell:null};const rec=lastSay;
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
-    onFail:(r,from)=>{notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
+    onFail:(r,from)=>{rec.fell=r;if(V==="pipeline")PV?.render();notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
   return sayDevice(live,onWord,onEnd,onStart)}
 const sayDevice=(text,onWord,onEnd,onStart)=>dvoice.say(text,onWord,onEnd,{transform:spoken,onStart});
 
@@ -342,13 +346,14 @@ function drawPreview(t){const bg=$("lpbg"),W=bg.clientWidth,H=bg.clientHeight;if
 const INSIDE_DESC={glow:"A soft light inside Orion, in the colour of what it is doing",clear:"The backdrop shows straight through Orion",lens:"Orion is a glass lens: the backdrop a little magnified behind it",shadow:"The backdrop is shaded inside Orion",react:"Faint shading that deepens while Orion thinks and works"};
 
 /* ---------- views ---------- */
-const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl"};let V="assistant";
+const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl",pipeline:"v-pipe"};let V="assistant";
 function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
 function show(v){if(!VIEWS[v])v="assistant";const was=V;V=v;if(was==="controls"&&v!=="controls")applyLayout();for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
-  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls"){$("perfdesc").textContent=perfText();requestAnimationFrame(paintThumbs)}}
+  if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls"){$("perfdesc").textContent=perfText();requestAnimationFrame(paintThumbs)}if(was==="pipeline"&&v!=="pipeline")PV?.close();if(v==="pipeline"&&was!=="pipeline")PV?.open()}
 /* no top bar: the gear opens Settings and Done (or Escape) comes back. The desktop app view shows by itself
  * in the desktop app; in a browser it is a preview, from the foot of Settings. */
 $("setb").onclick=()=>show("controls");$("setx").onclick=()=>show("assistant");$("deskprev").onclick=()=>show("desktop");
+$("pipeopen").onclick=()=>show("pipeline");$("pipex").onclick=()=>show("controls");
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 
@@ -474,6 +479,7 @@ const ui={
     const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(live,ch=>{if(off())return;cut();let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end,false,()=>ui.mark("sound"));
+    if(!again){PL.speak=voiced?lastSay:{by:"none"};if(V==="pipeline")PV?.render()}
     /* no voice: the words appear at reading pace (the last word waits until it has fully arrived) */
     if(!voiced){const tick=async()=>{if(off()||ended)return;cut();if(!live.ended&&shown>=words.length-1){await live.changed();return tick()}
       showTo(shown+1);if(shown<words.length||!live.ended)setTimeout(tick,mode==="quick"?60:80);else end()};tick();return}
@@ -578,7 +584,8 @@ ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{
 ui.calculator=(action,sum)=>CW.run(action,sum);
 /* how long each step of an answer took (core/timings.js): the developer drawer (the ` key) shows the last one */
 const TM=createTimings();
-ui.mark=n=>{TM.mark(n);if(n==="sound")$("dtime").textContent=timingLine(TM.last)};
+ui.mark=n=>{TM.mark(n);if(n==="sound"){$("dtime").textContent=timingLine(TM.last);if(V==="pipeline")PV?.render()}};
+ui.answered=info=>{PL.think=info;if(V==="pipeline")PV?.render()};
 /* a short cue while a web search or the inbox keeps you waiting ("One moment."): spoken only, not part of the conversation */
 ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return done();let over=false;const end=()=>{if(over)return;over=true;clearTimeout(gone);done()};
   const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
@@ -818,7 +825,10 @@ $("voice").onchange=e=>{P.voice=e.target.value;P.ownVoice=false;save();renderVoi
 /* Settings → Voice: your voice first, then the computer's few best voices (voice/device-voice.js). Tap one to choose it and hear it. */
 const VC=createVoiceChoices({$,esc,config,settings:()=>P,dvoice,ownVoice,save}); /* ui/voice-choices.js */
 const voiceChoices=()=>VC.list(),voiceNow=()=>VC.now(),chooseVoice=id=>VC.choose(id);
-function renderVoices(){VC.render()} /* the device voice asks for this when the computer's voices arrive */
+function renderVoices(){VC.render();if(V==="pipeline")PV?.render()} /* the device voice asks for this when the computer's voices arrive */
+/* the pipeline page (ui/pipeline-view.js): Settings → How Orion hears, thinks and speaks */
+PV=createPipelineView({$,esc,config,settings:()=>P,save,sync,voices:VC,last:()=>PL,timings:()=>TM.last,
+  hear:id=>{ac();const sel=$("voice"),was=sel.value;sel.value=id;sayDevice("Hello, this is how I sound.",()=>{},()=>{});sel.value=was}});
 $("vopts").onclick=e=>{const b=e.target.closest("[data-vo]");if(!b)return;chooseVoice(b.dataset.vo);ac();if(S==="sleeping")wakeUp(true);say(greet()+". This is how I sound.",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};
 $("pitch").oninput=e=>{P.pitch=+e.target.value;sync();save()};
@@ -832,6 +842,7 @@ const {open:dev}=createDevDrawer({$,ST,settings:()=>P,save,sync,defaults:DEF,red
   replayStart:()=>{show("assistant");if(P.startScreen)startUp();else runBoot(false,{launch:true,force:true})},
   toggleOffline:()=>{offline=!offline;clock();return offline}}); /* ui/dev-drawer.js */
 addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&V==="pipeline"&&!$("dev").classList.contains("open")){if(PV?.sheetOpen)PV?.close();else show("controls");return}
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
     else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});

@@ -5,7 +5,8 @@
  *   addUser(text, files), addOrion(text), showSteps(steps, at), clearSteps(),
  *   askApproval(summary), settleApproval(result), speak(text | liveText, { mode, signal, again }) → Promise,
  *   stopSpeaking(), markStopped(), showBriefing(), setBusy(bool), wake(),
- *   cue(text, { signal }) → Promise (optional: say a short cue, not part of the conversation), mark(name) (optional: timings)
+ *   cue(text, { signal }) → Promise (optional: say a short cue, not part of the conversation), mark(name) (optional: timings),
+ *   answered({ backend, local, claude, ok, reason }) (optional: which brain really answered, for the pipeline page)
  * }
  * The answer is spoken as it arrives: the voice starts on its first sentence (core/live-text.js).
  * prepare(text): while you pause, the question goes to the brain in the background; if what you said is then sent unchanged,
@@ -65,6 +66,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   let system = null;     // fixed for the whole conversation; setting changes go in a note instead
   let seen = null;       // the settings the model last heard about
   let draft = null;      // an answer begun during your pause (prepare)
+  let convCloud = null;  // the Claude model picked when this conversation began: a new pick applies from the next one
   let lastCue = "";
 
   /* Which brain answers. Local never falls back to the cloud. Hybrid tries this machine first and asks Claude only
@@ -116,8 +118,10 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   }
   const askArgs = (s, messages, signal, sys = system) => {
     const backend = backendFor(s);
+    const cloud = system ? convCloud : s.cloudModel; // Claude checks earlier turns are unchanged, so its model stays for the conversation
     return { messages, system: sys, tools: tools.list(), web: (backend === "cloud" || backend === "hybrid" || (backend === "local" && s.localWeb === true)) && s.abil?.browser !== false,
-      depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal };
+      depth: s.depth, tone: s.tone, name: s.callme, backend, offlineOK: backend === "local", signal,
+      models: { ...(s.localModel ? { local: s.localModel } : {}), ...(cloud ? { cloud } : {}) } };
   };
 
   /* While you pause: start on the question in the background (only the first answer from the brain; no tool runs, nothing
@@ -174,6 +178,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     if (early && !head) early.ctl.abort();
     const made = head ? head.made : makeEntry(text, s, files);
     if (head) me.ctl = head.ctl;
+    if (!system) convCloud = s.cloudModel || null;
     system = made.sys; seen = made.seenNext;
     history.push(made.entry);
     ui.addUser(text, files.map(historyEntry));
@@ -215,6 +220,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
 
   async function converse(me, first = null) {
     const signal = me.ctl.signal, s = getSettings();
+    const who = { backend: backendFor(s), local: false, claude: backendFor(s) === "cloud", models: askArgs(s, history, signal).models };
     for (let round = 0; round < config.ai.maxToolRounds; round++) {
       let text = "", live = null, speaking = null, raw = null, failed = null;
       const calls = [];
@@ -224,6 +230,8 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
           if (signal.aborted) return;
           if (ev.type === "progress") {
             ui.showSteps(ev.steps, ev.at);
+            const step = ev.steps[ev.at] || "";
+            if (step === "Asking Claude") who.claude = true; else if (step === "Thinking on this machine") who.local = true;
             if (/search/i.test(ev.steps[ev.at] || "")) slow(me);
             const n = ev.steps.length;
             if (machine.state === "speaking") { /* the voice has started: the steps show, the state stays */ }
@@ -246,6 +254,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       if (failed) {
         if (speaking) { await speaking; if (signal.aborted) return; }
         ui.clearSteps(); ui.addOrion(errorMessage(failed)); machine.fail(failed);
+        ui.answered?.({ ...who, ok: false, reason: failed });
         return;
       }
       ui.clearSteps();
@@ -269,6 +278,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
       }
       if (!followUp) break;
     }
+    ui.answered?.({ ...who, ok: true });
     timers.clearTimeout(me.cueT);
     if (me.cue) await me.cue;
     // linger briefly on Speaking so the end of the reply does not snap away, then rest
@@ -321,7 +331,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   }
 
   /* Start a new conversation (the screen was cleared). */
-  function reset() { abort(); drop(); history = []; system = null; seen = null; }
+  function reset() { abort(); drop(); history = []; system = null; seen = null; convCloud = null; }
 
   return { send, prepare, drop, get drafting() { return draft?.text ?? null; }, stop, replay, say, answerApproval, get awaiting() { return !!approval; }, busy, abort, reset, get history() { return history.slice(); }, get system() { return system; } };
 }

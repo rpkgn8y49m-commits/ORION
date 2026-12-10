@@ -40,11 +40,12 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
   return {
     name: "local",
     needsNetwork: false,
-    async *ask({ system, messages, tools = [], web = false, signal, config }) {
+    async *ask({ system, messages, tools = [], web = false, models = {}, signal, config }) {
+      const model = models.local ? { model: models.local } : {};
       if (!config.ai.hasLocal) { yield { type: "error", reason: "no-backend" }; return; }
       const STEPS = web ? ["Thinking on this machine", "Searching the web"] : ["Thinking on this machine"];
       yield { type: "progress", steps: STEPS, at: 0 };
-      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...(web ? { canEscalate: true, webOnly: true } : {}) }, signal);
+      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...model, ...(web ? { canEscalate: true, webOnly: true } : {}) }, signal);
       if (r.reason) { yield { type: "error", reason: r.reason }; return; }
       if (web && r.escalate) {
         const say = (k) => [{ type: "text", text: LOCAL_WEB_MESSAGES[k] }, { type: "done" }];
@@ -54,7 +55,7 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
         if (!found.results?.length) { yield* say(found.reason === "no-search" || found.reason === "no-server" ? "no-search" : "not-found"); return; }
-        r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, canEscalate: true, webOnly: true }, signal);
+        r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true, webOnly: true }, signal);
         if (r.reason) { yield { type: "error", reason: r.reason }; return; }
         if (r.escalate) { yield* say("not-found"); return; }
       }
@@ -71,7 +72,8 @@ export function createHybridBackend({ cloud, isOnline = () => true, fetchImpl = 
     name: "hybrid",
     needsNetwork: false, // the local part works offline
     async *ask(args) {
-      const { system, messages, tools = [], signal, config } = args;
+      const { system, messages, tools = [], models = {}, signal, config } = args;
+      const model = models.local ? { model: models.local } : {};
       const STEPS = ["Thinking on this machine", "Searching the web", "Asking Claude"];
       const toClaude = async function* (at) {
         if (!isOnline()) { yield { type: "text", text: "I can't answer that on this machine, and Claude needs the internet. Try again once you're back online." }; yield { type: "done" }; return; }
@@ -83,13 +85,13 @@ export function createHybridBackend({ cloud, isOnline = () => true, fetchImpl = 
       if (!config.ai.hasLocal || last?.files?.length) { yield* toClaude(2); return; }
 
       yield { type: "progress", steps: STEPS, at: 0 };
-      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, canEscalate: true }, signal);
+      let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...model, canEscalate: true }, signal);
       if (r.reason) { yield* toClaude(2); return; } // nothing answering here: Claude takes it
       if (r.escalate && r.search) {
         const q = r.search; // only the local model's search words go out, never the conversation
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
-        if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, canEscalate: true }, signal);
+        if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true }, signal);
       }
       if (r.reason || r.escalate || (!r.text && !r.calls?.length)) { yield* toClaude(2); return; }
       if (r.text) yield { type: "text", text: r.text };

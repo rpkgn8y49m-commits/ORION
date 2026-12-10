@@ -1,6 +1,7 @@
 /* The one way to reach a model. Backends are swappable; they all speak the same small interface.
  *
- * Backend: { name, needsNetwork, ask({ system, messages, tools, depth, tone, signal, config }) → async iterable of events }
+ * Backend: { name, needsNetwork, ask({ system, messages, tools, depth, tone, models, signal, config }) → async iterable of events }
+ *   models: { local?, cloud? } the models picked on the pipeline page; the server checks them and uses its own when unset
  * Events:  { type: "progress", steps: string[], at: number }   work in progress (shown as steps)
  *          { type: "text", text }                              part of the reply
  *          { type: "tool_call", id, name, input }               the model wants a tool run
@@ -20,7 +21,7 @@ export function createAIClient({ config, backends, isOnline = () => true, system
   if (!config?.ai) throw new Error("createAIClient needs the config");
 
   /* system: pass the conversation's fixed system prompt; built from depth, tone and name when omitted. */
-  async function* ask({ messages, system, tools = [], web = false, depth, tone, name, offlineOK = false, signal, backend = config.ai.backend }) {
+  async function* ask({ messages, system, tools = [], web = false, depth, tone, name, models = {}, offlineOK = false, signal, backend = config.ai.backend }) {
     const b = backends[backend];
     if (!b) { yield { type: "error", reason: "no-backend", message: `No backend called "${backend}"` }; return; }
     if (b.needsNetwork !== false && !offlineOK && !isOnline()) { yield { type: "error", reason: "offline" }; return; }
@@ -36,7 +37,7 @@ export function createAIClient({ config, backends, isOnline = () => true, system
 
     let it;
     try {
-      it = b.ask({ system: system ?? systemPrompt({ depth, tone, name }), messages, tools, web, depth, tone, signal: ctl.signal, config })[Symbol.asyncIterator]();
+      it = b.ask({ system: system ?? systemPrompt({ depth, tone, name }), messages, tools, web, depth, tone, models, signal: ctl.signal, config })[Symbol.asyncIterator]();
       for (;;) {
         const next = await Promise.race([it.next(), aborted.then(() => null)]);
         if (next === null || ctl.signal.aborted) { yield { type: "error", reason: endReason() }; return; }

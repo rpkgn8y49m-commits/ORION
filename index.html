@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Tomorrow:ital,wght@1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/components.css">
+<link rel="stylesheet" href="styles/pipeline.css">
 <link rel="stylesheet" href="styles/light.css">
 <link rel="stylesheet" href="styles/layouts.css">
 </head>
@@ -104,6 +105,18 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <section class="view" id="v-pipe" aria-label="How Orion hears, thinks and speaks">
+    <div class="pl-wrap" id="pipe">
+      <button type="button" class="btn" id="pipex">← Settings</button>
+      <h1>How Orion hears, thinks and speaks</h1>
+      <p class="pl-lede">Four steps, each done by its own AI. Pick one way for each step, and Change picks the model it uses: the others stay as they are. The times are from your last answer.</p>
+      <section class="pl-flow" id="plflow"></section>
+      <section class="pl-grid" id="plgrid"></section>
+      <p class="pl-foot"><b>Change</b> lists what is installed on this computer: download a model on the mini PC and it shows there to pick. <b>Runs on this computer</b> means nothing leaves the house; online steps follow Settings → Privacy. Green shows what your last answer really used; orange, where it had to fall back.</p>
+    </div>
+    <div id="plshade"><div id="plsheet" role="dialog" aria-label="Change"></div></div>
   </section>
 
   <section class="view" id="v-ctrl">
@@ -231,6 +244,7 @@
       </div></div>
       </div>
       </div>
+      <button class="devlink" id="pipeopen">How Orion hears, thinks and speaks</button>
       <button class="devlink" id="devopen">Developer tools</button>
       <button class="devlink" id="deskprev">Desktop app preview</button>
     </div>

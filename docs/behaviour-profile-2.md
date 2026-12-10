@@ -150,6 +150,11 @@ Where a number is given it is the agreed default (Orion's src/config.js holds th
 - Cloud: Claude answers everything.
 - Limits: one request gives up after 2 min; one tool after 20 s; at most 5 tool rounds per answer.
   If its own voice service fails, the computer's voice finishes the sentence.
+- Choosing models (agreed 10 Dec): Settings → How Orion hears, thinks and speaks shows the four steps (waking,
+  listening, thinking, speaking), the times of the last answer, and a Change button on each step listing what is
+  installed. Whatever model is picked is the name shown everywhere. A new local model is used straight away; a new
+  Claude model from the next conversation. Green shows what the last answer really used; orange, where it had to fall
+  back (for example "fell back to the computer's voice part-way: ElevenLabs said the credits ran out").
 
 ## 11. Privacy (the agreed rules)
 - History stays on the device that showed it, never synced. It can be turned off or cleared.

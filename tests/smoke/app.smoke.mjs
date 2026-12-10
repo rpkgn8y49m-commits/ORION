@@ -80,6 +80,29 @@ try {
     await shot(d, `desktop-${th}-desktop`);
   }
 
+  // the pipeline page (Settings → How Orion hears, thinks and speaks): four steps, each with its choices; Change opens the list
+  for (const th of ["nebular", "ivory"].filter((t) => themes.includes(t))) {
+    for (const [size, p] of [["desktop", d], ["phone", m]]) {
+      await open(p, "pipeline", { theme: th, auto: AUTO_OFF });
+      check(await p.$$eval("#plgrid .pl-step", (e) => e.length) === 4, `pipeline page shows the four steps (${th}, ${size})`);
+      await shot(p, `pipeline-${th}-${size}`);
+    }
+  }
+  await open(d, "controls");
+  await d.click("#pipeopen");
+  await d.waitForTimeout(400);
+  check(await d.evaluate(() => document.getElementById("v-pipe").classList.contains("on")), "the pipeline page opens from the foot of Settings");
+  await d.click('#plgrid .pl-chg[data-key="device"]');
+  await d.waitForTimeout(500);
+  check(await d.evaluate(() => document.getElementById("plshade").classList.contains("open")), "Change opens the list of what is installed");
+  await shot(d, "pipeline-change-desktop");
+  await d.keyboard.press("Escape");
+  await d.waitForTimeout(400);
+  check(await d.evaluate(() => !document.getElementById("plshade").classList.contains("open") && document.getElementById("v-pipe").classList.contains("on")), "Escape closes the list first");
+  await d.keyboard.press("Escape");
+  await d.waitForTimeout(300);
+  check(await d.evaluate(() => document.getElementById("v-ctrl").classList.contains("on")), "Escape again goes back to Settings");
+
   // Automatic: inside the daytime window the daytime theme shows; picking a theme turns Automatic off
   await open(d, "controls", { theme: "aurora", auto: { on: true, day: "clearsky", night: "nebular", from: "00:00", to: "23:59" } });
   await group(d, "look");

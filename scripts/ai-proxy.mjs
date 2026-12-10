@@ -94,11 +94,14 @@ export function reasonFor(e) {
 }
 
 /* Ask Claude for one turn and send Orion events through send(). */
-export async function askClaude({ client, config, system, messages, depth, tools, web = false, signal, send }) {
+/* the Claude model the page picked (the pipeline page), only from config.ai.models.cloudChoices; otherwise the default */
+export const cloudModel = (config, want) => (String(config.ai.models.cloudChoices).split(",").map((s) => s.trim()).includes(want) ? want : config.ai.models.cloud);
+
+export async function askClaude({ client, config, system, messages, depth, tools, web = false, model, signal, send }) {
   const d = DEPTHS[depth] || DEPTHS[DEFAULT_DEPTH], steps = d.steps, last = steps.length - 1;
   const thinkAt = Math.max(0, steps.indexOf("Thinking it through"));
   const params = {
-    model: config.ai.models.cloud,
+    model: cloudModel(config, model),
     max_tokens: config.ai.maxTokens,
     system: String(system || ""),
     messages: toClaudeMessages(messages),
@@ -170,7 +173,7 @@ export function createAIHandler({ config, makeClient = defaultClient(config), lo
     res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
     const send = (ev) => { if (!res.writableEnded) res.write(JSON.stringify(ev) + "\n"); };
     try {
-      await askClaude({ client, config, system: body.system, messages: body.messages, depth: body.depth, tools: body.tools, web: body.web === true, signal: ctl.signal, send });
+      await askClaude({ client, config, system: body.system, messages: body.messages, depth: body.depth, tools: body.tools, web: body.web === true, model: body.model, signal: ctl.signal, send });
     } catch (e) {
       if (!ctl.signal.aborted) {
         const reason = reasonFor(e);

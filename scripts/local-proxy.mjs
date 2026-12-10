@@ -9,6 +9,7 @@
  * POST config.ai.endpoints.search { q } → { results: [{ title, url, snippet }] } | { reason }
  *   Only the search words are sent, never the conversation (CLAUDE.md, Memory and privacy).
  */
+import { SAFE_MODEL } from "./models-proxy.mjs";
 
 /* Added to the system prompt on this machine only. Hybrid may hand on what it can't do; Local says so plainly. */
 export const LOCAL_NOTE = {
@@ -112,6 +113,9 @@ export async function webSearch({ config, q, fetchImpl = globalThis.fetch, signa
   return { results: list.slice(0, n).map((x) => ({ title: clip(x.title, 140), url: clip(x.url, 300), snippet: clip(x.content ?? x.description, 400) })) };
 }
 
+/* the model the page picked (the pipeline page), if it looks like a model name; otherwise ORION_PUBLIC_MODEL_LOCAL */
+const pickModel = (m) => typeof m === "string" && SAFE_MODEL.test(m);
+
 const readBody = (req, max) => new Promise((ok, fail) => {
   let size = 0; const parts = [];
   req.on("data", (c) => { size += c.length; if (size > max) { fail(Object.assign(new Error("too big"), { status: 413 })); req.destroy(); } else parts.push(c); });
@@ -140,7 +144,7 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
       const path = new URL(req.url, "http://x").pathname;
       const out = path === config.ai.endpoints.search
         ? await webSearch({ config, q: body.q, fetchImpl, signal: ctl.signal })
-        : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate || !!body.webOnly, webOnly: !!body.webOnly, fetchImpl, signal: ctl.signal });
+        : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate || !!body.webOnly, webOnly: !!body.webOnly, ...(pickModel(body.model) ? { model: body.model } : {}), fetchImpl, signal: ctl.signal });
       reply(200, out);
     } catch {
       if (!res.writableEnded) reply(200, { reason: ctl.signal.aborted ? "timeout" : "default" }); // no conversation in logs
