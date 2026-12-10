@@ -64,6 +64,8 @@ The numbered lists further down hold the details; this is the order to do them i
    31-33 GB (too tight); only if 14B's answers are too weak, try 30B-A3B with a lighter voice (0.6B) and small
    Whisper (about 28 GB). Measure real use on the day (Task Manager). Keep the instructions Orion sends to Local short; measure speed
    on the mini PC. Claude stays the everyday brain, Local the private mode.
+   First-boot checklist (agreed 10 Dec): docs/friday-checklist.md: check the machine's settings first (two memory sticks,
+   graphics memory and performance mode in the BIOS, Windows power), then each step of the pipeline for speed and quality.
    Friday's brain plan (agreed 10 Dec, after weighing a six-model "specialist" plan from Gemini): one local model, not a
    router plus specialists (every hand-over adds delay, swapping models in from the drive takes seconds on the 760M, the
    memory is needed for the wake word, Whisper and the voice, and Orion's own code already sorts sums, settings, timers and
