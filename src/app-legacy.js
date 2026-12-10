@@ -711,6 +711,7 @@ const cine=createCineLaunch({geometry(){const st=$("stage"),sr=st.getBoundingCli
   const xs=[...$("wmb").querySelectorAll(".wl text")].slice(0,5).map(t=>+t.getAttribute("x"));
   return {cx:sr.left+sr.width/2,cy:Number.isFinite(cy)?sr.top+cy:w.top+w.height/2,R,word:w,letters:xs.length===5&&xs.every(Number.isFinite)?xs:[51,128,193,264,355]}}});
 function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot(false,{launch:true});return}
+  if(V!=="assistant")show("assistant"); /* the opening lands on Orion's own ring: opened on another page (a refresh in Settings) it would stay black */
   starting=true;document.body.classList.add("waking","booting");setState("idle");
   const key=P.launch.sound,TL=cineTimeline(letterTimes(key)),a=ac(),sing=P.launch.when!=="never";
   let bus=null;

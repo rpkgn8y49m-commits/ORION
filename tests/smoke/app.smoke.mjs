@@ -220,6 +220,13 @@ try {
   check(await d.evaluate(() => !document.body.classList.contains("waking") && document.getElementById("wmb").classList.contains("launch") && !!document.getElementById("wmbS")), "a tap skips to the launch: the letters land with their shadows");
   await d.waitForTimeout(500);
   check(await d.evaluate(() => !document.querySelector(".cine")), "and the start-up picture has gone");
+  // a refresh while on another page (Settings, the pipeline page): the opening still plays and lands on Orion, never black
+  await open(d, "pipeline", null, { start: true });
+  await d.mouse.click(400, 400);
+  await d.waitForTimeout(900);
+  await d.mouse.click(400, 400);
+  await d.waitForTimeout(800);
+  check(await d.evaluate(() => document.getElementById("v-chat").classList.contains("on") && !document.querySelector(".cine")), "opened on another page, the start-up lands on Orion's own page");
   // without the start-up screen, the launch sound plays on the first launch of the day only
   await open(d, "assistant", { startScreen: false }, { start: true });
   check(await d.isVisible("#start"), "without the start-up screen, the start screen still shows when the launch will play");
