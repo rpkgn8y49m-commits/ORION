@@ -56,10 +56,13 @@ The numbered lists further down hold the details; this is the order to do them i
    ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
    then a web search from the mini PC, then Claude only if needed. On the day: `npm run models:test -- --model a,b,c`
    to compare the Qwen sizes, then pick the search (SearXNG on the mini PC, or Brave). Check the model can use
-   tools, so weather, email and voice commands work on Local too. Planned first try: a Qwen 27B at
-   4-bit (about 25-29 GB of the 32 GB in use; roughly speaking pace once started, but a long wait
-   before the first word). Also try a mixture-of-experts version (e.g. "30B-A3B", often 4-6x
-   faster) or an 8B-14B model. Keep the instructions Orion sends to Local short; measure speed
+   tools, so weather, email and voice commands work on Local too. First try (agreed 10 Dec): Qwen3 14B at
+   4-bit (about 10-11 GB), so the whole pipeline fits with about 10 GB of the 32 GB left over for other apps
+   (the user's choice). Rough memory for the pipeline: Windows + Orion in Edge + server 5-6 GB, wake word under
+   0.1 GB, Whisper 1-2 GB, 14B brain 10-11 GB, cloned voice (Qwen3-TTS 1.7B) 5-6 GB, SearXNG about 0.5 GB:
+   about 22-24 GB. The graphics chip shares the same 32 GB. A 27B or 30B-A3B brain with the full voice comes to
+   31-33 GB (too tight); only if 14B's answers are too weak, try 30B-A3B with a lighter voice (0.6B) and small
+   Whisper (about 28 GB). Measure real use on the day (Task Manager). Keep the instructions Orion sends to Local short; measure speed
    on the mini PC. Claude stays the everyday brain, Local the private mode.
 7c. **Voice pipeline on the hub** (agreed 9 Dec): Orion stays a pipeline of separate AIs, each picked for its one
    job, rather than one voice-to-voice AI (those are mostly cloud, cost more, and make tools, privacy rules and "needs
