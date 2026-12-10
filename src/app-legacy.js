@@ -72,7 +72,7 @@ import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
 import { createTakeover } from "./ui/takeover.js";
 import { createRogueSounds } from "./audio/rogue-sounds.js";
-import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer } from "./core/rogue.js";
+import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -131,7 +131,7 @@ const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&P.brain!=="local"
 let lastSay=null;const PL={think:null,speak:null};let PV=null; /* the pipeline page, made below */
 function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return false;
   const live=asLive(shown);
-  if(rogueOn()){const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:spoken,onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
+  if(rogueOn()){const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:t=>{const r=spoken(t);return {...r,text:monotone(r.text)}},onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
   lastSay=ownVoice()?{by:"own",fell:null}:{by:"device",voice:shortName($("voice").value||""),fell:null};const rec=lastSay;
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{rec.fell=r;if(V==="pipeline")PV?.render();notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}

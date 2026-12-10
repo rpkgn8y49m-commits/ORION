@@ -100,3 +100,11 @@ test("in this mode Orion calls you Clarice, unless you say otherwise", async () 
   assert.equal(rogueNameIntent("call me 0800 123", true), null);
   assert.deepEqual(ROGUE_LINES.touch, ["Denied."]);
 });
+
+test("evil Orion's voice stays flat: no question or exclamation lift, numbers and times untouched", async () => {
+  const { monotone, ROGUE_VOICE } = await import("../../src/core/rogue.js");
+  assert.equal(monotone("Are you there, Clarice? Good!"), "Are you there. Clarice. Good.");
+  assert.equal(monotone("1,000 at 9:30"), "1,000 at 9:30");
+  assert.equal(monotone("Why?").length, 4);
+  assert.ok(ROGUE_VOICE.pitch < 0.3);
+});
