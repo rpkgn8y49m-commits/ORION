@@ -28,6 +28,9 @@ const VO={
     [-12,11].forEach(d=>{const s=osc("sawtooth",f,t,o.dur,l,d);s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(f*.97,t+o.dur)});
     osc("sine",f/2,t,o.dur,bus(t,o.dur,o.v*.9,.03,0,0));
     const gl=bus(t,o.dur*.5,o.v*.12,.003,-(o.pan||0),o.rev*1.4),c=osc("sine",f*7.13,t,o.dur*.5,gl),m=AC.createOscillator(),mg=AC.createGain();m.frequency.value=f*2.31;mg.gain.value=f*3;m.connect(mg);mg.connect(c.frequency);m.start(t);m.stop(t+o.dur*.5+.1)},
+  /* Sinister's "done": one short, cold, slightly sour bip (two tones a quarter-tone apart through a closing filter). */
+  dbip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=3;l.frequency.setValueAtTime(3200,t);l.frequency.exponentialRampToValueAtTime(600,t+o.dur);l.connect(g);
+    osc("square",f,t,o.dur,l);osc("square",f,t,o.dur,l,48)},
   blip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),s=osc("sine",f,t,o.dur,g);s.frequency.setValueAtTime(f*1.02,t);s.frequency.exponentialRampToValueAtTime(f,t+.04)}
 };
 /* Interface sounds: a soft settle as the ring locks into a new state, a faint rising air while Orion starts
@@ -42,8 +45,9 @@ function uiSound(kind){const P=get();if(!P.uiSounds||P.sound==="off"||reduceMoti
   else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
 function sfx(ev,set){const P=get(),k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;
   const t=a.currentTime+.03,notes=(Z.ev?.[ev]||EV[ev]).slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
-  notes.forEach((s,i)=>{const f=Z.base*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:Z.dur,v:Z.vol*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
-    VO[Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
+  const alt=Z.alt?.[ev]||{};
+  notes.forEach((s,i)=>{const f=(alt.base||Z.base)*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:alt.dur||Z.dur,v:(alt.vol||Z.vol)*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
+    VO[alt.v||Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
 return {ac,sfx,uiSound,get ctx(){return AC},get out(){return OUT}};
 }
 export const EV={wake:[0,4,7,11,14],listen:[12,19],done:[7,12,16],confirm:[0,5,9],error:[6,1],sleep:[14,11,7,4,0]};
@@ -58,7 +62,7 @@ export const SOUNDS={
   pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
   retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
   sinister:{n:"Sinister",d:"Low, cold and ominous: the Compromised theme's own",v:"dread",base:98,gap:.16,dur:1.5,vol:.07,rev:.45,spread:.3,
-    ev:{wake:[0,1,6],listen:[0,6],done:[6,0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]}},
+    ev:{wake:[0,1,6],listen:[0,6],done:[0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]},alt:{done:{v:"dbip",base:622,dur:.11,vol:.05}}},
   minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
   off:{n:"Off",d:"No sounds"}
 };
