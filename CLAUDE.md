@@ -176,7 +176,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Compromised (the fun last theme, agreed from the mock-up 10 Dec; core/rogue.js words and voices, ui/takeover.js the
   takeover and restore, ui/rogue-orb.js drawn in place of the ring, audio/rogue-sounds.js, styles/rogue.css, shader 9 comC):
   "Orion compromised" (or picking the theme; on every brain, app-legacy rogueCommand) plays the takeover: a short silent burst
-  of picture interference (the user took the TV static out) (the theme turns under it), the test-card tone of an emergency broadcast while
+  of corruption (idea D from the mock-up, 11 Dec: the #rgx SVG filter on the page, strips sliding sideways and the colours
+  splitting red and blue, as if the bare program shows through; no TV static) (the theme turns under it), the test-card tone of an emergency broadcast while
   ERROR pulses, a calm announcer (the computer's woman's voice, flat) "Error." "Error." (the second close on the first) "System compromised.", silence, then
   a low drone, the red rings and the LED eye wake and Orion says "There you are." Compromised: three glowing red arcs
   stepping round with a quiet clunk, sixty ticks whose bright patch turns to face the pointer, a counter-turning dashed

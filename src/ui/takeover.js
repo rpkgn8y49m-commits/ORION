@@ -1,6 +1,6 @@
 /* The Compromised theme's takeover and restore (agreed from the mock-up 10 Dec).
  *
- * Takeover ("Orion compromised", or picking the theme): one short burst of picture interference (silent: the user took the TV static out, 11 Dec); under
+ * Takeover ("Orion compromised", or picking the theme): one short burst of corruption (strips slide, the colours split; silent; idea D from the mock-up, 11 Dec); under
  * it the theme turns (red ring, sinister backdrop); the long test-card tone of an emergency broadcast while ERROR pulses;
  * a calm announcer: "Error." "Error." "System compromised."; silence; then the drone, the red rings and the eye wake,
  * look about, find you, and Orion says "There you are."
@@ -22,30 +22,32 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createTakeover({ el, sounds, volume, night, reduce, announce, orionSays, toRogue, toNormal, wink, awake = () => "There you are." }) {
   let running = false, k = 0, kFrom = 0, kTo = 0, kAt = 0, kDur = 1;
-  const cv = el.querySelector("canvas"), big = el.querySelector("b"), small = el.querySelector("small");
+  const big = el.querySelector("b"), small = el.querySelector("small");
   const loud = () => volume() * (night() ? 0.25 : 1);
   const easeK = (to, ms) => { kFrom = value(); kTo = to; kAt = performance.now(); kDur = Math.max(1, ms); };
   const value = () => { const p = Math.min(1, (performance.now() - kAt) / kDur); return kFrom + (kTo - kFrom) * (p * p * (3 - 2 * p)); };
 
-  /* picture interference: static over everything and the page jumping sideways, for ms */
+  /* picture interference (idea D, "Corruption", agreed from the mock-up 11 Dec): no snow; strips of the page slide
+   * sideways and the colours split into red and blue, as if the bare program shows through (the #rgx filter in index.html),
+   * jumping every 55 to 115 ms for ms, then the split settles back over half a second. Silent. */
   async function interference(ms) {
     if (reduce()) { await wait(ms); return; }
-    el.hidden = false; el.classList.add("noise"); document.body.classList.add("glitching");
-    const x = cv.getContext("2d"), t0 = performance.now();
-    await new Promise((done) => {
-      const draw = () => {
-        const w = Math.ceil(innerWidth / 4), h = Math.ceil(innerHeight / 4);
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-        const img = x.createImageData(w, h), d = img.data;
-        for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
-        x.putImageData(img, 0, 0);
-        for (let n = 0; n < 6; n++) { const y = Math.random() * h, bh = 1 + Math.random() * h * .08; x.drawImage(cv, 0, y, w, bh, (Math.random() - .5) * w * .2, y, w, bh); }
-        if (performance.now() - t0 < ms) requestAnimationFrame(draw); else done();
-      };
-      draw();
-    });
-    el.classList.remove("noise"); document.body.classList.remove("glitching");
-    if (!big.textContent) el.hidden = true;
+    const f = (id) => document.getElementById(id), N = f("rgxN"), B = f("rgxB"), D = f("rgxD"), R = f("rgxR"), Bl = f("rgxBl");
+    const set = (shift, split) => {
+      if (!N) return;
+      N.setAttribute("seed", String(1 + Math.floor(Math.random() * 999)));
+      N.setAttribute("baseFrequency", `0 ${(0.02 + Math.random() * 0.05).toFixed(3)}`);
+      // most bands stay put (0.5); a few jump left or right
+      B.setAttribute("tableValues", Array.from({ length: 9 }, () => (Math.random() < 0.6 ? 0.5 : Math.random() < 0.5 ? 0.05 : 0.95)).join(" "));
+      D.setAttribute("scale", String(shift)); R.setAttribute("dx", String(split)); Bl.setAttribute("dx", String(-split));
+    };
+    document.body.classList.add("glitching");
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) { set(90 + Math.random() * 180, 2 + Math.random() * 9); await wait(55 + Math.random() * 60); }
+    D?.setAttribute("scale", "0");
+    const s0 = performance.now();
+    while (performance.now() - s0 < 500) { const p = (performance.now() - s0) / 500, k = 6 * (1 - p); R?.setAttribute("dx", k.toFixed(2)); Bl?.setAttribute("dx", (-k).toFixed(2)); await wait(33); }
+    document.body.classList.remove("glitching");
   }
   const words = (b, s = "") => { big.textContent = b; small.textContent = s; el.hidden = !b && !el.classList.contains("noise"); el.classList.toggle("words", !!b); };
 
@@ -54,7 +56,7 @@ export function createTakeover({ el, sounds, volume, night, reduce, announce, or
     running = true; easeK(0, 1);
     try {
       await wait(300);
-      const turn = interference(900); await wait(120); toRogue(); await turn;
+      const turn = interference(900); await wait(480); toRogue(); await turn;
       words("ERROR", "unauthorised process · core 0"); el.classList.add("pulse");
       sounds()?.tone(3.2, loud()); await wait(3750);
       await announce("Error."); await wait(60);
@@ -75,7 +77,7 @@ export function createTakeover({ el, sounds, volume, night, reduce, announce, or
     running = true;
     try {
       await orionSays("No."); await wait(500);
-      const turn = interference(700); await wait(100); easeK(0, 1); toNormal(); await turn;
+      const turn = interference(700); await wait(380); easeK(0, 1); toNormal(); await turn;
       await wait(900);
       await orionSays("Sorry about that. I'm back.");
       running = false;

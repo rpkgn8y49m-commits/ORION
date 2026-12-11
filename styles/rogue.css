@@ -22,8 +22,8 @@ body.rogue.twitch .logo svg,body.rogue.twitch .wmb{transform:skewX(-10deg) trans
 #rogue.after b{font:500 13px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;text-shadow:0 0 10px rgba(255,40,30,.6);animation:rogfade 2.6s ease-in-out forwards}
 @keyframes rogfade{0%{opacity:0}20%,70%{opacity:1}100%{opacity:0}}
 /* the picture jumping while the static shows */
-body.glitching main{animation:rogjump .16s steps(2) infinite}
-@keyframes rogjump{0%{transform:translateX(0)}50%{transform:translateX(-6px) skewX(1deg)}100%{transform:translateX(4px)}}
-@media (prefers-reduced-motion:reduce){body.glitching main{animation:none}#rogue.pulse .rgt{animation:none}}
+/* the takeover's corruption (ui/takeover.js): the whole page through the #rgx filter, strips sliding and the colours split */
+body.glitching{filter:url(#rgx)}
+@media (prefers-reduced-motion:reduce){body.glitching{filter:none}#rogue.pulse .rgt{animation:none}}
 /* what Orion says shows in red */
 body.rogue .msg.or p{color:#ff7a6c}
