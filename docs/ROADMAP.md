@@ -3,7 +3,7 @@
 Agreed plans and decisions, so any future session (or person) picks up where we left off.
 Nothing here is built yet unless it says so. Keys and personal details never go in this file.
 
-## Next: the mini PC (GMKtec M6 Ultra, Windows 11), arriving 11 December 2026
+## Next: the mini PC (GMKtec M6 Ultra, Windows 11), delayed: now expected 12 December 2026 (was 11 December)
 - Install with the Windows kit (README → "Windows 11: the always-on hub"; windows/ folder).
   The kit is written but untested on real Windows: expect small fixes on the day.
 - Check: mic in Edge, sounds and launch sound, your ElevenLabs voice, start at sign-in, full screen.
