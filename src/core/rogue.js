@@ -34,7 +34,7 @@ export function rogueNameIntent(text, rogue = false) {
 export const named = (line, name) => line.replace(/\{name\}/g, name || ROGUE_NAME);
 
 /* the voice settings for each (the computer's voice: a browser voice can't be filtered) */
-export const ROGUE_VOICE = { pitch: 0.6, rate: 0.95 };
+export const ROGUE_VOICE = { pitch: 1, rate: 1 };
 /* The computer's voices lift at a question mark, an exclamation and a comma between words (not 1,000 or 9:30). Evil Orion stays flat and low all the way:
  * each of those becomes a full stop, one character for one, so the places the caption follows don't move. */
 export const monotone = (t) => String(t ?? "").replace(/[?!;\u2014\u2013]|,(?=\s)/g, ".");
@@ -42,10 +42,10 @@ export const ANNOUNCER_VOICE = { pitch: 0.85, rate: 0.78 };
 
 const by = (voices, names) => { for (const n of names) { const v = voices.find((x) => x.name.includes(n)); if (v) return v; } return null; };
 const english = (voices) => voices.filter((v) => /^en/i.test(v.lang));
+/* For now the computer's own standard voice, at its normal pitch and speed (the user's choice, 11 Dec); a bespoke copy of
+ * the user's cloned voice comes later (docs/ROADMAP.md). */
 export function pickRogueVoice(voices = []) {
-  return by(voices, ["Daniel", "Google UK English Male", "Arthur", "Oliver", "Ryan", "Thomas", "George"])
-    || english(voices).find((v) => /en[-_]GB/i.test(v.lang) && /male/i.test(v.name) && !/female/i.test(v.name))
-    || english(voices).find((v) => /en[-_]GB/i.test(v.lang)) || english(voices)[0] || null;
+  return voices.find((v) => v.default) || english(voices)[0] || voices[0] || null;
 }
 export function pickAnnouncer(voices = []) {
   return by(voices, ["Samantha", "Karen", "Moira", "Serena", "Kate", "Google UK English Female", "Sonia", "Libby", "Hazel", "Zira", "Martha"])

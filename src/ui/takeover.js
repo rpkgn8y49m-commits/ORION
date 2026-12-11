@@ -1,6 +1,6 @@
 /* The Compromised theme's takeover and restore (agreed from the mock-up 10 Dec).
  *
- * Takeover ("Orion compromised", or picking the theme): one short burst of picture interference with TV static; under
+ * Takeover ("Orion compromised", or picking the theme): one short burst of picture interference (silent: the user took the TV static out, 11 Dec); under
  * it the theme turns (red ring, sinister backdrop); the long test-card tone of an emergency broadcast while ERROR pulses;
  * a calm announcer: "Error." "Error." "System compromised."; silence; then the drone, the red rings and the eye wake,
  * look about, find you, and Orion says "There you are."
@@ -29,7 +29,6 @@ export function createTakeover({ el, sounds, volume, night, reduce, announce, or
 
   /* picture interference: static over everything and the page jumping sideways, for ms */
   async function interference(ms) {
-    sounds()?.static(ms / 1000, loud());
     if (reduce()) { await wait(ms); return; }
     el.hidden = false; el.classList.add("noise"); document.body.classList.add("glitching");
     const x = cv.getContext("2d"), t0 = performance.now();
@@ -58,7 +57,7 @@ export function createTakeover({ el, sounds, volume, night, reduce, announce, or
       const turn = interference(900); await wait(120); toRogue(); await turn;
       words("ERROR", "unauthorised process · core 0"); el.classList.add("pulse");
       sounds()?.tone(3.2, loud()); await wait(3750);
-      await announce("Error."); await wait(250);
+      await announce("Error."); await wait(60);
       await announce("Error."); await wait(450);
       words("SYSTEM COMPROMISED", "orion → [unknown]");
       await announce("System compromised."); await wait(500);

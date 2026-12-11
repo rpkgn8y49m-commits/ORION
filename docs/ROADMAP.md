@@ -11,7 +11,7 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 - Once it runs there: call it version 1.0.
 - Evil Orion's own voice (the user's idea, 11 Dec): once the user's voice is cloned with the free voice on the mini PC, make a
   copy for the Compromised theme and change it to suit (lower, flat, colder, with a real filter or echo, which the
-  computer's voices can't have). Until then it uses the computer's British man's voice (ROGUE_VOICE, pitch .6, rate .95).
+  computer's voices can't have). Until then it uses the computer's own standard voice, at normal pitch and speed.
 - Phone layout fixes (seen 9 Dec in the iPhone pictures; not urgent): on the emails screen the round conversation button
   bottom left sits over Orion's words; on the briefing and email screens the right-hand card runs off the edge and looks
   cut off rather than scrollable. Mock-ups first.

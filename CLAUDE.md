@@ -175,16 +175,16 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   this computer show as "With the mini PC" until they arrive.
 - Compromised (the fun last theme, agreed from the mock-up 10 Dec; core/rogue.js words and voices, ui/takeover.js the
   takeover and restore, ui/rogue-orb.js drawn in place of the ring, audio/rogue-sounds.js, styles/rogue.css, shader 9 comC):
-  "Orion compromised" (or picking the theme; on every brain, app-legacy rogueCommand) plays the takeover: a short burst
-  of picture interference with TV static (the theme turns under it), the test-card tone of an emergency broadcast while
-  ERROR pulses, a calm announcer (the computer's woman's voice, flat) "Error." "Error." "System compromised.", silence, then
+  "Orion compromised" (or picking the theme; on every brain, app-legacy rogueCommand) plays the takeover: a short silent burst
+  of picture interference (the user took the TV static out) (the theme turns under it), the test-card tone of an emergency broadcast while
+  ERROR pulses, a calm announcer (the computer's woman's voice, flat) "Error." "Error." (the second close on the first) "System compromised.", silence, then
   a low drone, the red rings and the LED eye wake and Orion says "There you are." Compromised: three glowing red arcs
   stepping round with a quiet clunk, sixty ticks whose bright patch turns to face the pointer, a counter-turning dashed
   ring, erratic red moons, and in the centre a grid of red LEDs forming an eye (follows the pointer in jumps, looks about,
   blinks; wide while listening, narrow and darting while thinking, staring for an OK, a slit asleep), drawn 1.12 × the
   ring; the clock steps aside; the lettering red (#wgR) with a rare twitch; the backdrop red smoke, veins pulsing on a slow
-  double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's British man's voice,
-  low and slow (ROGUE_VOICE: pitch .6, rate .95, not your voice; a bespoke copy of your cloned voice later, docs/ROADMAP.md), in the hidden "compromised" tone (clipped, faintly ominous, still does
+  double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's own standard voice at
+  its normal pitch and speed (pickRogueVoice, ROGUE_VOICE; not your voice; a bespoke copy of your cloned voice later, docs/ROADMAP.md), in the hidden "compromised" tone (clipped, faintly ominous, still does
   everything and still asks first); every 4 to 7 minutes resting it says something unprompted ("I'm still here."); a tap
   on it: "Denied." It calls you by its own name for you, Clarice by default (P.rogueName; Settings → General → What Orion calls
   you when compromised, or "when you're compromised, call me …" any time, "call me …" while compromised; core/rogue.js
@@ -192,7 +192,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   (P.preRogue, Automatic included): "No.", the interference, "Sorry about that. I'm back.", and a few seconds later a red
   glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
   every event one note (the user's rule): short sour bips (dbip) at their own pitches, a single low growl (dread) for error and sleep; also a choice in Settings → Sounds) unless sounds are off. The name is sung in a key that sounds wrong (launch.js WRONG_NOTES, wrong: true) when Orion starts or wakes compromised. Sounds at the Sounds volume; the
-  tone and static at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
+  tone at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.

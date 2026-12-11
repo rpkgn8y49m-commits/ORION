@@ -18,7 +18,7 @@ test("Orion compromised switches it on; Orion backup restore switches it off", (
 
 test("voices: a British man's voice for Orion, a woman's for the announcer, whatever this computer has", () => {
   const V = [{ name: "Samantha", lang: "en-US" }, { name: "Daniel", lang: "en-GB" }, { name: "Alice", lang: "it-IT" }];
-  assert.equal(pickRogueVoice(V).name, "Daniel");
+  assert.equal(pickRogueVoice([...V, { name: "Standard", lang: "en-US", default: true }]).name, "Standard"); // the computer's own standard voice
   assert.equal(pickAnnouncer(V).name, "Samantha");
   assert.equal(pickRogueVoice([{ name: "Microsoft Sonia", lang: "en-GB" }]).name, "Microsoft Sonia"); // anything English will do
   assert.equal(pickRogueVoice([]), null);
@@ -50,7 +50,7 @@ function fakeEl() {
     querySelector: (q) => (q === "canvas" ? null : node()) };
 }
 
-test("the takeover: static, the theme turns under it, the tone, the announcer, then Orion wakes and speaks", async (t) => {
+test("the takeover: the theme turns under it, the tone, the announcer, then Orion wakes and speaks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const log = [];
   const sounds = { static: (s, v) => log.push(`static ${s} ${v}`), tone: (s, v) => log.push(`tone ${s} ${v}`), wink: () => log.push("wink") };
@@ -63,15 +63,15 @@ test("the takeover: static, the theme turns under it, the tone, the announcer, t
   assert.equal(await tk.takeover(), false, "only one at a time");
   for (let i = 0; i < 200 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   await run;
-  assert.deepEqual(log, ["static 0.9 0.6", "rogue", "tone 3.2 0.6", "announce Error.", "announce Error.", "announce System compromised.", "orion There you are."]);
+  assert.deepEqual(log, ["rogue", "tone 3.2 0.6", "announce Error.", "announce Error.", "announce System compromised.", "orion There you are."]);
   log.length = 0;
   const back = tk.restore();
   for (let i = 0; i < 200 && log.length < 6; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   t.mock.timers.tick(5000); await back;
-  assert.deepEqual(log.slice(0, 4), ["orion No.", "static 0.7 0.6", "normal", "orion Sorry about that. I'm back."]);
+  assert.deepEqual(log.slice(0, 4), ["orion No.", "normal", "orion Sorry about that. I'm back."]);
 });
 
-test("at night the tone and the static are a quarter as loud", async (t) => {
+test("at night the tone is a quarter as loud, and there is no static", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const log = [];
   const tk = createTakeover({ el: fakeEl(), sounds: () => ({ static: (s, v) => log.push(v), tone: (s, v) => log.push(v) }), volume: () => 0.8, night: () => true, reduce: () => true,
@@ -79,7 +79,7 @@ test("at night the tone and the static are a quarter as loud", async (t) => {
   const run = tk.takeover();
   for (let i = 0; i < 200 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   await run;
-  assert.deepEqual(log, [0.2, 0.2]);
+  assert.deepEqual(log, [0.2]);
 });
 
 test("in this mode Orion calls you Clarice, unless you say otherwise", async () => {
@@ -106,7 +106,7 @@ test("evil Orion's voice stays flat: no question or exclamation lift, numbers an
   assert.equal(monotone("Are you there, Clarice? Good!"), "Are you there. Clarice. Good.");
   assert.equal(monotone("1,000 at 9:30"), "1,000 at 9:30");
   assert.equal(monotone("Why?").length, 4);
-  assert.ok(ROGUE_VOICE.pitch < 1 && ROGUE_VOICE.rate < 1);
+  assert.deepEqual(ROGUE_VOICE, { pitch: 1, rate: 1 });
 });
 
 test("the Sinister chimes: a choice in Sounds, one note for every event", async () => {
