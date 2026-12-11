@@ -190,7 +190,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   you when compromised, or "when you're compromised, call me …" any time, "call me …" while compromised; core/rogue.js
   rogueNameIntent): in the tone's name, "There you are, Clarice." and some remarks "Orion backup restore" (or another theme picked) brings Orion back to the theme it had before
   (P.preRogue, Automatic included): "No.", the interference, "Sorry about that. I'm back.", and a few seconds later a red
-  glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. Sounds at the Sounds volume; the
+  glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
+  dread: low, detuned, closing down, tritones; also a choice in Settings → Sounds) unless sounds are off. Sounds at the Sounds volume; the
   tone and static at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring

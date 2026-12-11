@@ -107,7 +107,8 @@ const save=()=>{try{localStorage.setItem(config.storage.settingsKey,JSON.stringi
 let offline=false;
 
 /* ---------- sounds (synthesised, no files) ---------- */
-const sounds=createSounds({get:()=>P,reduceMotion:()=>reduce.matches});
+/* Compromised: the chimes turn sinister whatever style is chosen (unless sounds are off) */
+const sounds=createSounds({get:()=>{try{if(P.sound!=="off"&&rogueOn())return {...P,sound:"sinister"}}catch(e){}return P},reduceMotion:()=>reduce.matches});
 const ac=()=>sounds.ac(),sfx=(e,k)=>sounds.sfx(e,k),uiSound=k=>sounds.uiSound(k);
 
 /* ---------- voice (built-in device voices) ---------- */

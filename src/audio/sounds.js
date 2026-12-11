@@ -23,6 +23,11 @@ const VO={
   marimba(f,t,o){osc("sine",f,t,o.dur,bus(t,o.dur,o.v,.002,o.pan,o.rev));osc("sine",f*4,t,o.dur*.18,bus(t,o.dur*.18,o.v*.35,.001,o.pan,o.rev));osc("sine",f*10,t,.03,bus(t,.03,o.v*.1,.001,o.pan,0))},
   air(f,t,o){const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;n.loop=true;bp.type="bandpass";bp.frequency.value=f;bp.Q.value=18;n.connect(bp);bp.connect(bus(t,o.dur,o.v*3,o.dur*.35,o.pan,o.rev));n.start(t);n.stop(t+o.dur+.1);osc("sine",f,t,o.dur,bus(t,o.dur,o.v*.35,o.dur*.3,-(o.pan||0),o.rev))},
   analog(f,t,o){const g=bus(t,o.dur,o.v,.004,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=6;l.frequency.setValueAtTime(5000,t);l.frequency.exponentialRampToValueAtTime(400,t+o.dur*.6);l.connect(g);osc("sawtooth",f,t,o.dur,l,-6);osc("sawtooth",f,t,o.dur,l,7)},
+  /* Sinister: a low, detuned, closing-down growl with a sub an octave under and a cold inharmonic glint on top. */
+  dread(f,t,o){const g=bus(t,o.dur,o.v,.02,o.pan,o.rev),l=AC.createBiquadFilter();l.type="lowpass";l.Q.value=5;l.frequency.setValueAtTime(1400,t);l.frequency.exponentialRampToValueAtTime(180,t+o.dur*.8);l.connect(g);
+    [-12,11].forEach(d=>{const s=osc("sawtooth",f,t,o.dur,l,d);s.frequency.setValueAtTime(f,t);s.frequency.exponentialRampToValueAtTime(f*.97,t+o.dur)});
+    osc("sine",f/2,t,o.dur,bus(t,o.dur,o.v*.9,.03,0,0));
+    const gl=bus(t,o.dur*.5,o.v*.12,.003,-(o.pan||0),o.rev*1.4),c=osc("sine",f*7.13,t,o.dur*.5,gl),m=AC.createOscillator(),mg=AC.createGain();m.frequency.value=f*2.31;mg.gain.value=f*3;m.connect(mg);mg.connect(c.frequency);m.start(t);m.stop(t+o.dur*.5+.1)},
   blip(f,t,o){const g=bus(t,o.dur,o.v,.002,o.pan,o.rev),s=osc("sine",f,t,o.dur,g);s.frequency.setValueAtTime(f*1.02,t);s.frequency.exponentialRampToValueAtTime(f,t+.04)}
 };
 /* Interface sounds: a soft settle as the ring locks into a new state, a faint rising air while Orion starts
@@ -36,7 +41,7 @@ function uiSound(kind){const P=get();if(!P.uiSounds||P.sound==="off"||reduceMoti
   else if(kind==="listening"){thock(t0+.1,130,.08)}
   else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
 function sfx(ev,set){const P=get(),k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;
-  const t=a.currentTime+.03,notes=EV[ev].slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
+  const t=a.currentTime+.03,notes=(Z.ev?.[ev]||EV[ev]).slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
   notes.forEach((s,i)=>{const f=Z.base*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:Z.dur,v:Z.vol*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
     VO[Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
 return {ac,sfx,uiSound,get ctx(){return AC},get out(){return OUT}};
@@ -52,6 +57,8 @@ export const SOUNDS={
   marimba:{n:"Marimba",d:"Soft wooden mallets",v:"marimba",base:392,gap:.08,dur:.7,vol:.14,rev:.2},
   pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
   retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
+  sinister:{n:"Sinister",d:"Low, cold and ominous: the Compromised theme's own",v:"dread",base:98,gap:.16,dur:1.5,vol:.07,rev:.45,spread:.3,
+    ev:{wake:[0,1,6],listen:[0,6],done:[6,0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]}},
   minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
   off:{n:"Off",d:"No sounds"}
 };

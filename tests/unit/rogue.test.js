@@ -108,3 +108,9 @@ test("evil Orion's voice stays flat: no question or exclamation lift, numbers an
   assert.equal(monotone("Why?").length, 4);
   assert.ok(ROGUE_VOICE.pitch < 0.3);
 });
+
+test("the Sinister chimes: a choice in Sounds, with its own darker notes for every event", async () => {
+  const { SOUNDS, EV } = await import("../../src/audio/sounds.js");
+  assert.equal(SOUNDS.sinister.v, "dread");
+  for (const ev of Object.keys(EV)) assert.ok(SOUNDS.sinister.ev[ev].length > 0, ev);
+});
