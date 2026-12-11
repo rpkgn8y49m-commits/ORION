@@ -46,7 +46,7 @@ function uiSound(kind){const P=get();if(!P.uiSounds||P.sound==="off"||reduceMoti
 function sfx(ev,set){const P=get(),k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;
   const t=a.currentTime+.03,notes=(Z.ev?.[ev]||EV[ev]).slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
   const alt=Z.alt?.[ev]||{};
-  notes.forEach((s,i)=>{const f=(alt.base||Z.base)*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:alt.dur||Z.dur,v:(alt.vol||Z.vol)*(soft?.8:1),rev:Z.rev,pan,wave:Z.wave};
+  notes.forEach((s,i)=>{const f=(alt.base||Z.base)*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:alt.dur||Z.dur,v:(alt.vol||Z.vol)*(soft?.8:1),rev:alt.rev??Z.rev,pan,wave:Z.wave};
     VO[alt.v||Z.v](f,t+i*Z.gap,o);if(Z.sparkle&&!soft)VO.pluck(f*4,t+i*Z.gap+.02,{dur:.3,v:Z.vol*.3,rev:Z.rev,pan:-pan,wave:"sine"})})}
 return {ac,sfx,uiSound,get ctx(){return AC},get out(){return OUT}};
 }
@@ -62,7 +62,7 @@ export const SOUNDS={
   pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
   retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
   sinister:{n:"Sinister",d:"Low, cold and ominous: the Compromised theme's own",v:"dread",base:98,gap:.16,dur:1.5,vol:.07,rev:.45,spread:.3,
-    ev:{wake:[0,1,6],listen:[0,6],done:[0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]},alt:{done:{v:"dbip",base:622,dur:.11,vol:.05}}},
+    ev:{wake:[0,1,6],listen:[0,6],done:[0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]},alt:{done:{v:"dbip",base:784,dur:.11,vol:.05,rev:.04}}},
   minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
   off:{n:"Off",d:"No sounds"}
 };
