@@ -45,7 +45,8 @@ body.lay-minimal.typing .hbtn{display:none}
 
 /* the latest exchange as a caption under the O */
 body.lay-minimal:not(.show-all) .convo{flex:0 0 auto;max-width:640px;text-align:center;overflow:hidden;padding:4px 20px 0;transition:opacity .4s ease}
-body.lay-minimal:not(.show-all)[data-st=idle] .convo{opacity:0;transition:opacity 3s ease 5s}
+/* once Orion has finished, the last words it showed fade soon (the whole answer is not left on screen: "show me the last message") */
+body.lay-minimal:not(.show-all)[data-st=idle] .convo{opacity:0;transition:opacity 1.5s ease 2s}
 /* a steady height while there is a conversation, so the O doesn't change size as the text changes */
 body.lay-minimal.has-convo:not(.show-all) .convo{min-height:126px}
 body.lay-minimal.typing .convo,body.lay-minimal .convo:hover{opacity:1!important;transition:opacity .3s}
@@ -56,11 +57,11 @@ body.lay-minimal:not(.show-all) .convo .msg.me{background:none;border:0;padding:
 body.lay-minimal:not(.show-all) .convo .msg.or{border:0;padding:0}
 body.lay-minimal:not(.show-all) .convo .msg.or>b{display:none}
 body.lay-minimal:not(.show-all) .convo .racts{justify-content:center}
-body.lay-minimal:not(.show-all)[data-st=speaking] .convo .racts{display:none}
+body.lay-minimal:not(.show-all) .convo .racts{display:none}
 body.lay-minimal:not(.show-all) .convo .msg.or p{font-size:19px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-/* while Orion speaks: the sentence being said, in time with the voice */
-body.lay-minimal:not(.show-all)[data-st=speaking] .convo .msg.or:last-child p{display:none}
-body.lay-minimal:not(.show-all)[data-st=speaking] .convo .msg.or:last-child .cap{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:21px;line-height:1.45;min-height:1.45em}
+/* the sentence being said, in time with the voice; afterwards the last one stays until it fades, never the whole answer */
+body.lay-minimal:not(.show-all) .convo .msg.or:last-child p{display:none}
+body.lay-minimal:not(.show-all) .convo .msg.or:last-child .cap{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:21px;line-height:1.45;min-height:1.45em}
 /* steps are drawn on the O instead */
 body.lay-minimal:not(.show-all) .convo .steps{display:none}
 /* needs your OK: one clear card */
@@ -105,7 +106,7 @@ body.lay-split .convo .panels .pn .big{font-size:36px}
 body.lay-split .comp{border-radius:999px}
 body.lay-split #mic{border-radius:50%}
 
-@media (max-width:600px){body.lay-minimal:not(.show-all) .convo .msg.or p{font-size:17px}body.lay-minimal:not(.show-all)[data-st=speaking] .convo .msg.or:last-child .cap{font-size:19px}}
+@media (max-width:600px){body.lay-minimal:not(.show-all) .convo .msg.or p{font-size:17px}body.lay-minimal:not(.show-all) .convo .msg.or:last-child .cap{font-size:19px}}
 @media (prefers-reduced-motion:reduce){body.lay .wave,body.lay .wmb,body.lay-minimal .convo{transition:none}.pcard{animation:none}}
 
 /* The clock in the O, centred a little above the middle: shown while Orion rests (dimmed asleep), stepping back for every other state and while
@@ -128,3 +129,19 @@ body.light .face{color:color-mix(in srgb,rgb(var(--st)) 58%,#1a1408);filter:drop
 /* Asleep, what Orion last said fades away (the conversation itself is kept: waking and asking, or the history, bring it back). */
 body.asleep .convo{opacity:0!important;pointer-events:none;transition:opacity 2.5s ease!important}
 body.asleep .sugg{opacity:0;pointer-events:none;transition:opacity 2.5s ease}
+
+/* "Show me the last message" (ui/last-message.js): a frosted box above the mic, on every layout */
+.lastbox{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(520px,calc(100% - 32px));max-height:min(60vh,520px);overflow:auto;z-index:20;
+  padding:18px 20px 16px;border-radius:18px;text-align:left;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid rgba(var(--st),.35);box-shadow:0 10px 40px rgba(0,0,0,.3),0 0 30px rgba(var(--st),.12);animation:lbin .35s ease}
+.lastbox[hidden]{display:none}
+.lastbox>b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 40px 8px 0;font-weight:600}
+.lastbox p{margin:0;font-size:17px;line-height:1.5;color:var(--ink);white-space:pre-wrap}
+.lastbox .row{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.lastbox .row button{display:flex;align-items:center;gap:6px;font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.lastbox .row button:hover{color:var(--ink);border-color:rgba(var(--st),.5)}
+.lastbox .row .i{width:14px;height:14px}
+.lastbox .x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--s1);color:var(--mute);font-size:15px;display:grid;place-items:center;cursor:pointer}
+.lastbox .x:hover{color:var(--ink)}
+@keyframes lbin{from{opacity:0;transform:translate(-50%,8px)}}
+@media (prefers-reduced-motion:reduce){.lastbox{animation:none}}

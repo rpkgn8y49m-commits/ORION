@@ -331,6 +331,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   glows in the caption; cards beside the O show the weather, times and places it mentions
   (ui/mention-cards.js: only what was said, no lookups); the backdrop brightens gently with the voice.
   Under the latest answer: Again (core/assistant.js replay; nothing is sent) and a speed button.
+  Minimal (agreed from the mock-up 11 Dec): after Orion speaks only the last words it showed stay, and fade after 2 s; the
+  whole answer never appears afterwards (the conversation button still shows everything). "Show me the last message",
+  "what did you say?", "show that again" (preview.js lastMessageIntent, on every brain) open a frosted box above the mic
+  with Orion's last answer, Again and Copy (ui/last-message.js, #lastbox); ✕, Escape, "close it" or the next request close it.
 - Voice: voice/speak.js plays your voice (pieces of the answer from scripts/voice-proxy.mjs, which
   holds the ElevenLabs key), keeping the caption in time; if it fails, the device voice finishes.
 - Performance (Settings → Look; ui/speed.js): the assistant page measures how smoothly it draws and says so

@@ -10,7 +10,7 @@ import { STATES, statusText } from "./state/states.js";
 import { createStateMachine } from "./state/machine.js";
 import { DEPTHS, TONES } from "./ai/prompts.js";
 import { createAIClient } from "./ai/client.js";
-import { createPreviewBackend, sleepIntent, closeIntent, endIntent, endReply, farewellReply, approvalIntent, ringIntent } from "./ai/backends/preview.js";
+import { createPreviewBackend, sleepIntent, closeIntent, lastMessageIntent, endIntent, endReply, farewellReply, approvalIntent, ringIntent } from "./ai/backends/preview.js";
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
@@ -20,6 +20,7 @@ import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice, shortName } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
 import { captionAt } from "./ui/caption.js";
+import { createLastMessage } from "./ui/last-message.js";
 import { asLive } from "./core/live-text.js";
 import { createTimings, timingLine } from "./core/timings.js";
 import { spoken } from "./voice/spoken.js";
@@ -373,7 +374,7 @@ function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(pa
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
-function panels(o){if(o){closeSet();LW.close();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
+function panels(o){if(o){closeSet();LW.close();LB?.close();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
 /* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
 const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
 const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
@@ -446,10 +447,14 @@ function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me"),lastOr=msgs.map(m
   if(m.w==="steps")return `<div class="steps${o}">${m.items.map((s,j)=>`<div class="${j<m.at?"done":j===m.at?"now":""}"><i></i>${esc(s)}</div>`).join("")}</div>`;
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
   const ctl=i===lastOr&&m.done!==false&&m.t?`<div class="racts"><button type="button" data-ra="again" aria-label="Play this answer again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg>Again</button><button type="button" data-ra="speed" aria-label="Speaking speed, ${speedLabel()}">${speedLabel()}</button></div>`:"";
-  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true"></span>${ctl}</div>`}),keep.length).join("");putCards(keep);
+  return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true">${i===lastOr&&m.done!==false?esc(lastCap):""}</span>${ctl}</div>`}),keep.length).join("");putCards(keep);
   $("convo").scrollTop=1e6;
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
 /* Speaking speed: the quick button steps through these (Settings → Speed has the fine control). */
+/* The words Orion showed last: Minimal leaves only these after it speaks (then they fade), never the whole answer. */
+let lastCap="";
+const LB=createLastMessage({el:$("lastbox"),onAgain:t=>{if(t)core.replay(t)},onShow:()=>{if(panelsOpen)panels(false);LW.close()}});
+function showLast(){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t&&x.done!==false);if(m)LB.show(m.t);else core.say("I haven't said anything yet.")}
 const SPEEDS=[.8,1,1.2,1.4],speedLabel=()=>`${+(+P.rate).toFixed(2)}×`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ra]");if(!b)return;
   if(b.dataset.ra==="again"){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t);if(m)core.replay(m.t)}
@@ -477,14 +482,14 @@ const ui={
   /* text: the answer, or a live text still arriving (core/live-text.js): the voice starts on its first sentence */
   speak(text,{mode,signal,again}={}){return new Promise(resolve=>{const live=asLive(text),full=()=>live.text;
     if(again){const i=msgs.map(m=>m.w).lastIndexOf("or");if(i>=0&&msgs[i].t===full())msgs.splice(i,1)}
-    msgs=[...msgs,{w:"or",t:"",done:false}];render();setCards([]);
+    lastCap="";msgs=[...msgs,{w:"or",t:"",done:false}];render();setCards([]);
     let words=[],idx=[],split=-1;const cut=()=>{if(split===full().length)return;split=full().length;words=full().split(" ");idx=[];let c=0;words.forEach(w=>{idx.push(c);c+=w.length+1})};
     let shown=0,ended=false;
     const off=()=>signal&&signal.aborted;
     const showTo=n=>{cut();n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
       const cap=lm?.querySelector(".cap");const said=captionAt(full(),m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
-    const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
+    const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);lastCap=captionAt(full(),full().length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(live,ch=>{if(off())return;cut();let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end,false,()=>ui.mark("sound"));
     if(!again){PL.speak=voiced?lastSay:{by:"none"};if(V==="pipeline")PV?.render()}
@@ -653,7 +658,7 @@ const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!lastMessageIntent(t)&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -664,7 +669,7 @@ if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="
   /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
   {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}
    const nm=!tray.count()&&rogueNameIntent(t,rogueOn());if(nm){P.rogueName=nm;save();sync();core.say(named(rogueOn()?ROGUE_LINES.renamed:ROGUE_LINES.renamedLater,nm));return}}
-  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen())&&closeIntent(t)&&!CW.isOpen()){LW.close();closeSet();if(panelsOpen)panels(false);return}TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen())&&closeIntent(t)&&!CW.isOpen()){LB.close();LW.close();closeSet();if(panelsOpen)panels(false);return}LB.close();TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -743,7 +748,7 @@ function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>{/* the name fades first, then the clock comes in */document.body.classList.add("namegoing");document.body.classList.remove("launching");clearTimeout(nameGoT);nameGoT=setTimeout(()=>document.body.classList.remove("namegoing"),NAME_FADE_MS)},(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
-function goSleep(){stop();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
+function goSleep(){stop();LB.close();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
 /* Waking from sleep: Orion sings its name at its usual speed (Settings → Sounds → Sing when waking), but not when the mic
    woke it (quiet), since the mic would hear the song */
 function wakeUp(quiet){runBoot(quiet,!quiet&&P.wakeSing?{launch:true,force:P.launch.when!=="never"}:{})}
@@ -900,7 +905,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"&&V==="pipeline"&&!$("dev").classList.contains("open")){if(PV?.sheetOpen)PV?.close();else show("controls");return}
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
-    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
+    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LB.isOpen())LB.close();else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
 
 /* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");

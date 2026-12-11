@@ -240,6 +240,16 @@ export function closeIntent(text) {
     || /^put (it|that|them|the [\w ]+) away$/.test(t) || /^(close|hide) (it|that)( now)?$/.test(t);
 }
 
+/* "Show me the last message", "what did you say?", "show that again": opens the box with Orion's last answer
+ * (ui/last-message.js). Short phrases only, so a question about messages (email, texts) never lands here. */
+export function lastMessageIntent(text) {
+  const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^((hey |ok |okay )?orion |please |can you |could you |will you )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");
+  return /^(show|display|open|bring up|put up|let me see)( me)? (your |the |that )?(last|previous|latest) (message|answer|reply|response)( again)?( on (the )?screen)?$/.test(t)
+    || /^(show|display) (me )?(that|it|what you (just )?said)( again)?( on (the )?screen)?$/.test(t)
+    || /^what (did|was it) you (just )?(say|said)$/.test(t) || /^what did you just say$/.test(t);
+}
+
 export function controlIntent(text) {
   const t = String(text).toLowerCase().replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim().replace(/^(orion |please |can you |could you )+/, "").replace(/ please$/, "");
   if (sleepIntent(text)) return { name: "go_to_sleep", input: {} };
