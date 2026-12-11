@@ -191,7 +191,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   rogueNameIntent): in the tone's name, "There you are, Clarice." and some remarks "Orion backup restore" (or another theme picked) brings Orion back to the theme it had before
   (P.preRogue, Automatic included): "No.", the interference, "Sorry about that. I'm back.", and a few seconds later a red
   glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
-  dread: low, detuned, closing down, tritones; "done" is one short sour bip, dbip; also a choice in Settings → Sounds) unless sounds are off. Sounds at the Sounds volume; the
+  every event one note (the user's rule): short sour bips (dbip) at their own pitches, a single low growl (dread) for error and sleep; also a choice in Settings → Sounds) unless sounds are off. The name is sung in a key that sounds wrong (launch.js WRONG_NOTES, wrong: true) when Orion starts or wakes compromised. Sounds at the Sounds volume; the
   tone and static at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
 - Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring

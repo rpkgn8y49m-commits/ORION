@@ -108,8 +108,12 @@ const panner = (ctx, pan) => {
   return p;
 };
 
-/* Schedule the launch sound. Returns { start, letters, end } in context time (seconds). */
-export function scheduleLaunch(ctx, destination, key = DEFAULT_LAUNCH_SOUND, { at, volume = 1 } = {}) {
+/* The Compromised theme's name: the same voices in a key that sounds wrong (a tritone, a minor ninth, notes a little
+ * out of tune with each other: semitones plus cents). */
+export const WRONG_NOTES = [0, 6, 13.38, 17.27, 22.55];
+
+/* Schedule the launch sound. wrong: sung in WRONG_NOTES. Returns { start, letters, end } in context time (seconds). */
+export function scheduleLaunch(ctx, destination, key = DEFAULT_LAUNCH_SOUND, { at, volume = 1, wrong = false } = {}) {
   const s = pick(key), t0 = at ?? ctx.currentTime + 0.05;
   const T = letterTimes(key).map((x) => t0 + x), gap = s.timing.gap / 1000;
   const hold = T[4] + s.hold, stop = hold + s.release;
@@ -152,8 +156,8 @@ export function scheduleLaunch(ctx, destination, key = DEFAULT_LAUNCH_SOUND, { a
   }));
 
   // one note per letter: two detuned oscillators each, with a slow vibrato that grows in
-  s.notes.forEach((semi, i) => {
-    const f = s.root * 2 ** (semi / 12), t = T[i], level = s.voice / s.notes.length;
+  (wrong ? WRONG_NOTES : s.notes).forEach((semi, i) => {
+    const f = s.root * (wrong ? 0.94 : 1) * 2 ** (semi / 12), t = T[i], level = s.voice / s.notes.length;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t0);
     g.gain.setValueAtTime(0, t);

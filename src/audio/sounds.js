@@ -61,8 +61,11 @@ export const SOUNDS={
   marimba:{n:"Marimba",d:"Soft wooden mallets",v:"marimba",base:392,gap:.08,dur:.7,vol:.14,rev:.2},
   pad:{n:"Warm pad",d:"A slow swelling chord, the calmest",v:"pad",base:262,gap:0,dur:2.2,vol:.035,rev:.5},
   retro:{n:"Retro synth",d:"80s analogue pluck with a filter sweep",v:"analog",base:330,gap:.07,dur:.6,vol:.05,rev:.3,spread:.4},
-  sinister:{n:"Sinister",d:"Low, cold and ominous: the Compromised theme's own",v:"dread",base:98,gap:.16,dur:1.5,vol:.07,rev:.45,spread:.3,
-    ev:{wake:[0,1,6],listen:[0,6],done:[0],confirm:[0,3,6],error:[0,-6],sleep:[6,3,0,-12]},alt:{done:{v:"dbip",base:784,dur:.11,vol:.05,rev:.04}}},
+  /* every Sinister sound is one note (the user's rule for Compromised): short sour bips, a single low growl for error and sleep */
+  sinister:{n:"Sinister",d:"Low, cold and ominous: the Compromised theme's own",v:"dread",base:98,gap:.16,dur:.7,vol:.07,rev:.2,
+    ev:{wake:[0],listen:[0],done:[0],confirm:[0],error:[0],sleep:[0]},
+    alt:{wake:{v:"dbip",base:932,dur:.11,vol:.05,rev:.04},listen:{v:"dbip",base:1046,dur:.08,vol:.045,rev:.04},done:{v:"dbip",base:784,dur:.11,vol:.05,rev:.04},
+      confirm:{v:"dbip",base:698,dur:.16,vol:.05,rev:.04}}},
   minimal:{n:"Minimal",d:"Tiny soft blips, barely there",v:"blip",base:1318,gap:.07,dur:.09,vol:.06,rev:.1,max:2},
   off:{n:"Off",d:"No sounds"}
 };

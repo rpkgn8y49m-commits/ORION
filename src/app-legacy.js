@@ -203,7 +203,7 @@ const launchTiming=()=>LAUNCH_SOUNDS[P.launch.sound].timing;
  * press; if that comes soon after launch, play it then, and replay the letters so the two stay together. */
 function playLaunch({force=false,key=P.launch.sound}={}){
   if(!force&&!shouldPlayLaunch({when:P.launch.when,last:P.launch.last,today:dayKey()}))return;
-  const go=()=>{scheduleLaunch(sounds.ctx,sounds.out,key,{volume:P.vol});if(!force){P.launch.last=dayKey();save()}};
+  const go=()=>{scheduleLaunch(sounds.ctx,sounds.out,key,{volume:P.vol,wrong:rogueOn()});if(!force){P.launch.last=dayKey();save()}};
   const a=ac();if(a&&a.state==="running"){go();return}
   const t0=performance.now(),once=()=>{removeEventListener("pointerdown",once,true);removeEventListener("keydown",once,true);
     if(performance.now()-t0>config.timeouts.launchSoundGraceMs)return;const c=ac();if(!c)return;
@@ -776,7 +776,7 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
   let bus=null;
   if(a&&a.state==="running"&&(P.startMusic||sing)){const c=sounds.ctx,T0=c.currentTime+.06;bus=c.createGain();bus.connect(sounds.out);
     if(P.startMusic)scheduleBootMusic(c,bus,{at:T0,volume:P.vol});
-    if(sing)scheduleLaunch(c,bus,key,{at:T0+TL.launch,volume:P.vol});
+    if(sing)scheduleLaunch(c,bus,key,{at:T0+TL.launch,volume:P.vol,wrong:rogueOn()});
     scheduleGlassTap(c,bus,{at:T0+TL.tap,freq:glassNote(LAUNCH_SOUNDS[key].root),volume:P.vol});
     setTimeout(()=>bus.disconnect(),(TL.end+8)*1000)}
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
