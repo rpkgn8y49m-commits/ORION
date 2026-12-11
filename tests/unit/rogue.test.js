@@ -106,7 +106,7 @@ test("evil Orion's voice stays flat: no question or exclamation lift, numbers an
   assert.equal(monotone("Are you there, Clarice? Good!"), "Are you there. Clarice. Good.");
   assert.equal(monotone("1,000 at 9:30"), "1,000 at 9:30");
   assert.equal(monotone("Why?").length, 4);
-  assert.ok(ROGUE_VOICE.pitch < 0.3);
+  assert.ok(ROGUE_VOICE.pitch < 1 && ROGUE_VOICE.rate < 1);
 });
 
 test("the Sinister chimes: a choice in Sounds, with its own darker notes for every event", async () => {

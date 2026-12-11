@@ -34,7 +34,7 @@ export function rogueNameIntent(text, rogue = false) {
 export const named = (line, name) => line.replace(/\{name\}/g, name || ROGUE_NAME);
 
 /* the voice settings for each (the computer's voice: a browser voice can't be filtered) */
-export const ROGUE_VOICE = { pitch: 0.15, rate: 0.78 };
+export const ROGUE_VOICE = { pitch: 0.6, rate: 0.95 };
 /* The computer's voices lift at a question mark, an exclamation and a comma between words (not 1,000 or 9:30). Evil Orion stays flat and low all the way:
  * each of those becomes a full stop, one character for one, so the places the caption follows don't move. */
 export const monotone = (t) => String(t ?? "").replace(/[?!;\u2014\u2013]|,(?=\s)/g, ".");
