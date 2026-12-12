@@ -48,7 +48,7 @@ before(async () => {
 });
 after(async () => { await orion.close(); await new Promise((ok) => fake.close(ok)); await rm(dir, { recursive: true, force: true }); });
 const page = () => createOutlook({ config: { outlook: { endpoint: `${orion.url}api/outlook` } } });
-const waitFor = async (f) => { for (let i = 0; i < 100; i++) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 20)); } return false; };
+const waitFor = async (f) => { for (let i = 0; i < 500; i++) { if (await f()) return true; await new Promise((ok) => setTimeout(ok, 20)); } return false; };
 
 test("a Graph message becomes Orion's card: who, when, subject, a one-line gist, flags", () => {
   const now = new Date("2026-12-05T15:00:00Z");

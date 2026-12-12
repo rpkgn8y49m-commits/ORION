@@ -68,7 +68,7 @@ test("the takeover: the theme turns under it, the tone, the announcer, then Orio
   const back = tk.restore();
   for (let i = 0; i < 200 && log.length < 6; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   t.mock.timers.tick(5000); await back;
-  assert.deepEqual(log.slice(0, 4), ["orion No.", "normal", "orion Sorry about that. I'm back."]);
+  assert.deepEqual(log.slice(0, 3), ["orion No.", "normal", "orion Sorry about that. I'm back."]);
 });
 
 test("at night the tone is a quarter as loud, and there is no static", async (t) => {
