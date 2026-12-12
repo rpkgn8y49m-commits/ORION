@@ -1,5 +1,5 @@
 node : Orion is already running (something is using port 5173), so this copy did not start.
-At D:\a\ORION\ORION\.github\wintest\run.ps1:86 char:9
+At D:\a\ORION\ORION\.github\wintest\run.ps1:88 char:9
 + $msg = (node scripts/serve.mjs 2>&1 | Out-String); $l2.Stop()
 +         ~~~~~~~~~~~~~~~~~~~~~~~~~~~
     + CategoryInfo          : NotSpecified: (Orion is alread... did not start.:String) [], RemoteException
