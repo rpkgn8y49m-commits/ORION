@@ -97,7 +97,7 @@ Check "Unit tests on Windows" ($fail -eq "0") "pass $pass, fail $fail"
 # 8. The page itself in Edge: opens with no errors (Playwright only for this check, not added to Orion)
 & .\windows\start-orion.ps1; WaitUp $true 20 | Out-Null
 npm install --no-save --no-audit --no-fund playwright *> $null
-$pg = Start-Process node -ArgumentList ".github\wintest\page.mjs" -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $out "page.log") -RedirectStandardError (Join-Path $out "page-err.log"); if (-not $pg.WaitForExit(180000)) { Stop-Process -Id $pg.Id -Force }; $global:LASTEXITCODE = $pg.ExitCode
+$pg = Start-Process node -ArgumentList ".github\wintest\page.mjs" -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $out "page.log") -RedirectStandardError (Join-Path $out "page-err.log"); $null = $pg.Handle; if (-not $pg.WaitForExit(180000)) { Stop-Process -Id $pg.Id -Force }; $global:LASTEXITCODE = $pg.ExitCode
 Check "Orion opens in Edge with no errors" ($LASTEXITCODE -eq 0) ((Get-Content (Join-Path $out "page.log") | Select-Object -Last 1))
 & .\windows\stop-orion.ps1
 
