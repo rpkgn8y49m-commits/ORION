@@ -1,5 +1,8 @@
 Updating Orion...
-Already up to date.
+Updating 58e755e..a1b7634
+Fast-forward
+ .github/wintest/run.ps1 | 2 ++
+ 1 file changed, 2 insertions(+)
 
-up to date in 495ms
+up to date in 439ms
 Orion is up to date.

@@ -31,7 +31,7 @@ Windows: Microsoft Windows Server 2025 Datacenter 10.0.26100; PowerShell 5.1.261
 - FAIL  Update Orion finishes (exit )
 - PASS  Orion is running after the update 
 - PASS  Port in use: a plain message (node : Orion is already running (something is using port 5173), so this copy did not start.)
-- FAIL  Unit tests on Windows (pass 267, fail 1)
-- FAIL  Orion opens in Edge with no errors (no errors)
+- FAIL  Unit tests on Windows (pass 264, fail 5)
+- PASS  Orion opens in Edge with no errors (no errors)
 
-4 failed.
+3 failed.
