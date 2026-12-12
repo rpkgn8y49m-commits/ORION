@@ -66,7 +66,8 @@ test("signing in: a code to type at microsoft.com/link, then connected, and the 
   const c = await ol.connect();
   assert.equal(c.ok, true); assert.equal(c.data.code, "ABCD-1234"); assert.equal(c.data.url, "https://microsoft.com/link");
   assert.equal((await ol.status()).pending.code, "ABCD-1234");
-  assert.ok(await waitFor(async () => (await ol.status()).connected), "connects once approved");
+  const ok1 = await waitFor(async () => (await ol.status()).connected); if (!ok1) console.error("WINDIAG status", JSON.stringify(await ol.status()), JSON.stringify(seen.map((s) => s.method + " " + s.url)));
+  assert.ok(ok1, "connects once approved");
   assert.equal(ol.state.account, "you@hotmail.com");
   assert.match(seen.find((s) => s.url.endsWith("/devicecode")).body, /scope=offline_access\+User\.Read\+Mail\.Read\+Mail\.Send/);
   const saved = JSON.parse(await readFile(tokenFile, "utf8"));
