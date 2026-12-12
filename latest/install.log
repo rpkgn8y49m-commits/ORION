@@ -1,0 +1,19 @@
+Orion setup
+Folder: D:\a\ORION\ORION
+
+Setting up Orion...
+
+added 8 packages in 5s
+
+Keeping your existing .env.
+
+Added Orion to the Start menu and the desktop.
+y
+Done. (To undo: delete 'Orion' from the Startup folder, Win+R then shell:startup)
+y
+Done. (To undo: Settings, System, Power, Screen and sleep)
+
+Starting Orion. Press F11 to leave full screen, Alt+F4 to close the window.
+The first time you tap the mic, allow the microphone.
+
+
