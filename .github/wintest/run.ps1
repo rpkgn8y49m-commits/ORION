@@ -35,6 +35,7 @@ if ($envMade) { Copy-Item .env.example .env }  # Notepad would wait for a person
 "y`r`ny`r`n`r`n" | Set-Content (Join-Path $env:TEMP "answers.txt") -Encoding ascii
 # (Start-Process -Wait would also wait for Orion's server, which Install starts and which keeps running: wait for the installer only)
 $p = Start-Process cmd.exe -ArgumentList "/c `"`"windows\Install Orion.cmd`" < `"$env:TEMP\answers.txt`" > `"$out\install.log`" 2>&1`"" -PassThru -NoNewWindow
+$null = $p.Handle  # without this, Windows PowerShell 5.1 forgets the exit code
 $done = $p.WaitForExit(300000)
 Check "Install Orion.cmd finishes" ($done -and $p.ExitCode -eq 0) "$(if (-not $done) { 'still waiting after 5 minutes' } else { "exit $($p.ExitCode)" })"
 if (-not $done) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
@@ -75,6 +76,7 @@ Check "Starting twice keeps one server" ($nodes -eq 1) "$nodes running"
 # 5. Update Orion (fetches, reinstalls, restarts)
 git checkout -q -B wintest origin/wintest; git branch -q --set-upstream-to=origin/wintest wintest
 $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File windows\update-orion.ps1" -PassThru -NoNewWindow -RedirectStandardOutput "$out\update.log" -RedirectStandardError "$out\update-err.log"
+$null = $p.Handle  # without this, Windows PowerShell 5.1 forgets the exit code
 $done = $p.WaitForExit(300000)
 Check "Update Orion finishes" ($done -and $p.ExitCode -eq 0) "$(if (-not $done) { 'still waiting after 5 minutes' } else { "exit $($p.ExitCode)" })"
 if (-not $done) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
