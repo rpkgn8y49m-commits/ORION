@@ -44,6 +44,7 @@ export const SCHEMA = [
   { path: "timeouts.holdToTalkMs", env: "ORION_PUBLIC_TIMEOUT_HOLD_TO_TALK_MS", type: "int", min: 100, default: 350, doc: "Holding the mic (or the space bar) at least this long means hold to talk: letting go sends" },
   { path: "ui.nightFromHour", env: "ORION_PUBLIC_UI_NIGHT_FROM_HOUR", type: "int", min: 0, max: 23, default: 19, doc: "Weather symbols show the moon from this hour" },
   { path: "ui.nightToHour", env: "ORION_PUBLIC_UI_NIGHT_TO_HOUR", type: "int", min: 0, max: 23, default: 6, doc: "…until this hour" },
+  { path: "ui.pointerSettleMs", env: "ORION_PUBLIC_UI_POINTER_SETTLE_MS", type: "int", min: 0, default: 10000, doc: "The inner ring and backdrop lean away from the pointer; once it has been still this long they glide back to the centre (a hub's mouse is rarely moved)" },
   { path: "ui.clockAfterRestMs", env: "ORION_PUBLIC_UI_CLOCK_AFTER_REST_MS", type: "int", min: 0, default: 1000, doc: "The clock in Orion comes back only after Orion has rested this long, so a quick pass through idle does not flash it" },
   { path: "ui.cardsFadeAfterMs", env: "ORION_PUBLIC_UI_CARDS_FADE_AFTER_MS", type: "int", min: 0, max: 60000, default: 4000, doc: "After Orion reads an email or message, how long it rests before the cards fade away" },
   { path: "ui.backdropMaxScale", env: "ORION_PUBLIC_UI_BACKDROP_MAX_SCALE", type: "number", min: 0.5, max: 3, default: 1.25, doc: "Performance: the backdrop is drawn at most this many pixels per screen point (1.25 looks the same as a Retina 2 and costs about half)" },

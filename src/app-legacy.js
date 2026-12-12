@@ -256,8 +256,10 @@ let TK=null,touchSaid=0,winkAt=-1e9; /* the takeover (ui/takeover.js), made once
 const stateColour=s=>rogueOn()?ROGUE_C[s]||ROGUE_C.idle:s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
 const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
-const mouse={x:0,y:0,tx:0,ty:0};
-addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1)});
+const mouse={x:0,y:0,tx:0,ty:0,at:0};
+addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1);mouse.at=performance.now()});
+/* once the pointer has been still a while, everything that leans away from it glides back to the centre */
+const settled=()=>performance.now()-mouse.at>config.ui.pointerSettleMs;
 const bgS={fast:0,amb:0,e:0,sl:0,a1:1,a2:1,acc:0,n:0,lastT:0,tf:0};
 let bgDirty=true;
 /* Little touches (Settings → Look): rare planes and birds, passing lights, the weather in the ring, a few dates
@@ -319,7 +321,7 @@ function perfText(){const now=lite()?`Drawing less, at a steady ${pacer.rate} fr
 const PT={bg:true,orb:true,glass:true,sparks:true,glow:true,light:true,ringMax:2};
 function drawBg(now,dt){
   if(!bgGL||!PT.bg)return;
-  const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;bgS.amb+=((touches()&&!panelsOpen&&!setOpen&&S!=="sleeping"?1:0)-bgS.amb)*k*.6;mouse.x+=(mouse.tx-mouse.x)*k*.5;mouse.y+=(mouse.ty-mouse.y)*k*.5;
+  const k=1-Math.exp(-dt*3);bgS.e+=((ST[S].energy||0)-bgS.e)*k;bgS.sl+=((S==="sleeping"?1:0)-bgS.sl)*k;bgS.amb+=((touches()&&!panelsOpen&&!setOpen&&S!=="sleeping"?1:0)-bgS.amb)*k*.6;{const st=settled(),tx=st?0:mouse.tx,ty=st?0:mouse.ty,kk=st?k*.15:k*.5;mouse.x+=(tx-mouse.x)*kk;mouse.y+=(ty-mouse.y)*kk}
   const still=!P.drift||reduce.matches;
   if(still){if(!bgDirty&&now-bgS.lastT<.25)return}else bgS.tf+=dt;
   /* Lighter: the soft nebula layer at lower detail (it is blurred anyway) and the backdrop redrawn at most 30 times a second */

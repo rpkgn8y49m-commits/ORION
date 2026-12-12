@@ -286,6 +286,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   use_settings gives the model the same, for looser wording.
   Settings → Voice opens with Voice of Orion: your voice, then the computer's few best voices (curateVoices),
   the full list folded away, and which AI is answering.
+  The inner ring and the backdrop lean a little away from the pointer for depth; once it has been still for
+  config.ui.pointerSettleMs (10 s) they glide back to the centre (app-legacy settled), as a hub's mouse is rarely moved.
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
   (renderer INSIDE: shadow, clear, glow, lens, react).
   While Orion speaks
