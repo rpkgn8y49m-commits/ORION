@@ -146,6 +146,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   --start-fullscreen and its own profile (%LOCALAPPDATA%\Orion\browser) so the mic permission sticks
   and the launch sound may autoplay. stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
   (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
+  Tested on a cloud Windows machine (12 Dec): branch `wintest` runs .github/wintest/run.ps1 on GitHub Actions (install,
+  shortcuts, start/stop/update, safety, npm test, Edge); results land on branch `wintest-results` (latest/summary.md). 31 checks pass.
 - Outlook (scripts/outlook-proxy.mjs server side, connectors/outlook.js page side): Microsoft's device
   code sign-in (Settings → Privacy → Connections → Connect shows a code for microsoft.com/link), on the
   consumers authority with offline_access User.Read Mail.Read Mail.Send. Needs ORION_MS_CLIENT_ID in .env
