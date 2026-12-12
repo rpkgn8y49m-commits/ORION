@@ -83,8 +83,14 @@ test(".env parser handles comments, quotes and blanks", () => {
   assert.deepEqual(env, { A: "1", B: "two words", C: "#kept", D: "" });
 });
 
+test(".env with Windows line endings (Notepad on the mini PC) reads the same", () => {
+  const env = parseEnv("# note\r\nA=1\r\nB = two words # trailing\r\nC=\"#kept\"\r\n\r\nD=\r\n");
+  assert.deepEqual(env, { A: "1", B: "two words", C: "#kept", D: "" });
+});
+
 test(".env.example is up to date with the schema (run npm run env:example)", () => {
-  const file = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
+  // Git on Windows gives files Windows line endings: compare the text, not the line endings
+  const file = readFileSync(new URL("../../.env.example", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.equal(file, renderEnvExample());
   const listed = Object.keys(parseEnv(file)).sort();
   assert.deepEqual(listed, SCHEMA.map((e) => e.env).sort());
