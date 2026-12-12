@@ -51,8 +51,10 @@ export function createOutlookHandler({ config, root, fetchImpl = globalThis.fetc
   const form = (o) => new URLSearchParams(o).toString();
   async function loadTokens() {
     if (tokens) return tokens;
-    try { tokens = JSON.parse(await readFile(tokenPath, "utf8")); } catch { tokens = null; }
-    return tokens;
+    let read = null;
+    try { read = JSON.parse(await readFile(tokenPath, "utf8")); } catch { /* not signed in */ }
+    // a sign-in that finished while the file was being read wins (never wiped by an older read)
+    return (tokens ??= read);
   }
   async function saveTokens(t) {
     tokens = t;
@@ -90,9 +92,10 @@ export function createOutlookHandler({ config, root, fetchImpl = globalThis.fetc
       const { data } = await tokenRequest({ grant_type: "urn:ietf:params:oauth:grant-type:device_code", device_code: p.device }).catch(() => ({ data: { error: "network" } }));
       if (data.access_token) {
         let account = "";
-        tokens = { access: data.access_token, accessUntil: clock() + (data.expires_in || 3600) * 1000, refresh: data.refresh_token };
+        const got = { access: data.access_token, accessUntil: clock() + (data.expires_in || 3600) * 1000, refresh: data.refresh_token };
+        tokens = got;
         try { const me = await graph("/me?$select=displayName,mail,userPrincipalName"); account = me?.mail || me?.userPrincipalName || me?.displayName || ""; } catch { /* the name is a nicety */ }
-        await saveTokens({ ...tokens, account });
+        await saveTokens({ ...got, account });
         pending = null;
         return;
       }
