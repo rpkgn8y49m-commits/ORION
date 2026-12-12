@@ -1,0 +1,33 @@
+# Tries the Windows kit (windows/) on a fresh Windows computer GitHub lends for testing, the way the mini PC will
+# use it: Install Orion.cmd, the shortcuts, start, stop, update, then the unit tests and a page check in Edge.
+# Runs only when the "wintest" branch is pushed. Results are pushed to the "wintest-results" branch.
+name: Windows test
+on:
+  push:
+    branches: [wintest]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Run the Windows checks
+        shell: powershell
+        run: .\.github\wintest\run.ps1
+      - name: Save the results
+        if: always()
+        shell: bash
+        run: |
+          set -e
+          mkdir -p /tmp/out && cp -r wintest-out/. /tmp/out/ 2>/dev/null || true
+          git config user.name "Orion Windows test" && git config user.email "actions@users.noreply.github.com"
+          git fetch origin wintest-results || true
+          if git rev-parse --verify -q origin/wintest-results; then git checkout -B wintest-results origin/wintest-results; else git checkout --orphan wintest-results && git rm -rqf . ; fi
+          rm -rf latest && mkdir latest && cp -r /tmp/out/. latest/
+          echo "${GITHUB_SHA}" > latest/commit.txt
+          git add -A latest && git commit -qm "Windows test results for ${GITHUB_SHA::7}" && git push -q origin wintest-results
