@@ -33,8 +33,11 @@ $env:Path = "$shim;$env:Path"
 $envMade = -not (Test-Path .env)
 if ($envMade) { Copy-Item .env.example .env }  # Notepad would wait for a person; the first-run path is checked below
 "y`r`ny`r`n`r`n" | Set-Content (Join-Path $env:TEMP "answers.txt") -Encoding ascii
-$p = Start-Process cmd.exe -ArgumentList "/c `"`"windows\Install Orion.cmd`" < `"$env:TEMP\answers.txt`" > `"$out\install.log`" 2>&1`"" -PassThru -Wait -NoNewWindow
-Check "Install Orion.cmd finishes" ($p.ExitCode -eq 0) "exit $($p.ExitCode)"
+# (Start-Process -Wait would also wait for Orion's server, which Install starts and which keeps running: wait for the installer only)
+$p = Start-Process cmd.exe -ArgumentList "/c `"`"windows\Install Orion.cmd`" < `"$env:TEMP\answers.txt`" > `"$out\install.log`" 2>&1`"" -PassThru -NoNewWindow
+$done = $p.WaitForExit(300000)
+Check "Install Orion.cmd finishes" ($done -and $p.ExitCode -eq 0) "$(if (-not $done) { 'still waiting after 5 minutes' } else { "exit $($p.ExitCode)" })"
+if (-not $done) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
 Check "node_modules installed" (Test-Path node_modules\@anthropic-ai\sdk)
 $progs = Join-Path ([Environment]::GetFolderPath("Programs")) "Orion"
 foreach ($n in "Orion.lnk", "Stop Orion.lnk", "Update Orion.lnk") { Check "Start menu: $n" (Test-Path (Join-Path $progs $n)) }
@@ -71,8 +74,10 @@ Check "Starting twice keeps one server" ($nodes -eq 1) "$nodes running"
 
 # 5. Update Orion (fetches, reinstalls, restarts)
 git checkout -q -B wintest origin/wintest; git branch -q --set-upstream-to=origin/wintest wintest
-$p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File windows\update-orion.ps1" -PassThru -Wait -NoNewWindow -RedirectStandardOutput "$out\update.log" -RedirectStandardError "$out\update-err.log"
-Check "Update Orion finishes" ($p.ExitCode -eq 0) "exit $($p.ExitCode)"
+$p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File windows\update-orion.ps1" -PassThru -NoNewWindow -RedirectStandardOutput "$out\update.log" -RedirectStandardError "$out\update-err.log"
+$done = $p.WaitForExit(300000)
+Check "Update Orion finishes" ($done -and $p.ExitCode -eq 0) "$(if (-not $done) { 'still waiting after 5 minutes' } else { "exit $($p.ExitCode)" })"
+if (-not $done) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
 Check "Orion is running after the update" (WaitUp $true 20)
 
 # 6. A port already in use is explained plainly
@@ -92,7 +97,7 @@ Check "Unit tests on Windows" ($fail -eq "0") "pass $pass, fail $fail"
 # 8. The page itself in Edge: opens with no errors (Playwright only for this check, not added to Orion)
 & .\windows\start-orion.ps1; WaitUp $true 20 | Out-Null
 npm install --no-save --no-audit --no-fund playwright *> $null
-node .github\wintest\page.mjs *> (Join-Path $out "page.log")
+$pg = Start-Process node -ArgumentList ".github\wintest\page.mjs" -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $out "page.log") -RedirectStandardError (Join-Path $out "page-err.log"); if (-not $pg.WaitForExit(180000)) { Stop-Process -Id $pg.Id -Force }; $global:LASTEXITCODE = $pg.ExitCode
 Check "Orion opens in Edge with no errors" ($LASTEXITCODE -eq 0) ((Get-Content (Join-Path $out "page.log") | Select-Object -Last 1))
 & .\windows\stop-orion.ps1
 
