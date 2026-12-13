@@ -1,4 +1,4 @@
-# Mini PC: first-boot checklist (Friday 11 Dec)
+# Mini PC: first-boot checklist (now Monday 14 Dec; was Friday 11 Dec)
 
 Do these in order. Tick each one off; write down the numbers in the Notes column so we can compare later.
 Orion's pipeline page (Settings → How Orion hears, thinks and speaks) shows the times of every answer.
@@ -27,6 +27,7 @@ Then install Ollama (ollama.com) and, for comparison, LM Studio (lmstudio.ai).
 | 10 | Keep the model loaded | Windows: Settings → System → About → Advanced system settings → Environment Variables → New (user): `OLLAMA_KEEP_ALIVE` = `-1`, `OLLAMA_CONTEXT_LENGTH` = `8192`, `OLLAMA_FLASH_ATTENTION` = `1`; then quit and reopen Ollama | Set before downloading models | |
 | 11 | Download the brain | `ollama pull qwen3:14b` | Finishes; about 9 GB | |
 | 12 | Tell Orion | In `.env`: `ORION_LOCAL_URL=http://127.0.0.1:11434/v1` and `ORION_PUBLIC_MODEL_LOCAL=qwen3:14b`; restart Orion | Settings → pipeline page lists qwen3:14b under Change | |
+| 12a | Let Claude work on the mini PC (the user's wish, 13 Dec) | Install the Claude desktop app (claude.ai/download), sign in; open its Claude Code section on the Orion folder. Or: its Settings → Claude Code → Remote Control, share the Orion folder, so a session in the Claude app can ask to use it (each time asks your OK) | Claude can update and restart Orion itself (no more git pull / Control+C / npm run dev), and test the mic, speakers, Edge and Outlook on the real machine | |
 
 ## Part 3. Check each step for speed and quality
 
