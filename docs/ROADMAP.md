@@ -252,7 +252,8 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
     Claude cannot be reached; never leaves the ring stuck thinking.
 
 **Phase 8: errands (the user's request, 13 Dec; after the mini PC is set up)**: 23. Orion books and buys for you
-(flights, restaurants, shopping), in three steps; see Details 18. A mock-up of step 1 comes first.
+(flights, restaurants, shopping), in three steps; see Details 18. Step 1 mock-up shown 13 Dec (flight cards on the desktop, restaurant
+tables on the phone, each with Open on site; nothing booked) and fine for now; it will use Orion's own ring and orbiting cards.
 
 Not now: knowing when you're in the room (privacy first), banking (no).
 17. **TV mode** (the user's request, 7 Dec; after the mini PC is set up): a TV mode switch, and Orion controls the TV
