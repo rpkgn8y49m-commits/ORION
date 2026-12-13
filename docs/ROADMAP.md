@@ -251,13 +251,26 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
     words: a short spoken explanation and the next step; retries quietly once; offers Local when
     Claude cannot be reached; never leaves the ring stuck thinking.
 
-Not now: knowing when you're in the room (privacy first), buying and booking (much later, always
-behind Approve), banking (no).
+**Phase 8: errands (the user's request, 13 Dec; after the mini PC is set up)**: 23. Orion books and buys for you
+(flights, restaurants, shopping), in three steps; see Details 18. A mock-up of step 1 comes first.
+
+Not now: knowing when you're in the room (privacy first), banking (no).
 17. **TV mode** (the user's request, 7 Dec; after the mini PC is set up): a TV mode switch, and Orion controls the TV
    by voice: switch inputs ("HDMI 2", "the PlayStation", apps), volume up, down and mute, and picture settings
    (brightness, picture mode such as Movie or Game). How depends on the TV's make: most smart TVs can be controlled over
    the home network (Samsung, LG, Sony, Android/Google TV), or from the mini PC over HDMI. Needs the TV's make and model
    first; mock-ups first for how TV mode looks.
+18. **Errands: booking and buying** (the user's request, 13 Dec; after the mini PC is set up; mock-up of step 1 first):
+   "find me flights to Malaga in March under £150", "book a table for two on Saturday at 7", "order the usual shopping".
+   A helper that uses websites as you would (Claude's computer use, in a browser on the mini PC kept signed in to your
+   accounts), only on sites you have approved (a list in Settings), so a dodgy page cannot steer it elsewhere.
+   - Step 1, find and compare: a short list of choices as cards with prices and links; nothing is booked.
+   - Step 2, fill in, you press Pay: it fills the forms and stops on the final page; you tap the last button yourself.
+   - Step 3, pay by saying yes: only on trusted sites, under a spending limit you set (e.g. £50 an order); every payment
+     still asks ("Pay £42.50 to Tesco?") and needs your yes.
+   Orion never sees or keeps card numbers: payment uses what the site or browser already holds (saved card, PayPal).
+   Costs a few pence to a few tens of pence of Claude per errand; websites change, so sometimes it hands back to you.
+   Memory and privacy rules for it are agreed and written in CLAUDE.md before it is built.
 
 ## Only if Orion is ever published
 - The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
