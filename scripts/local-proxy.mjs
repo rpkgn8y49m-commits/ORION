@@ -77,7 +77,8 @@ export function readReply(message, { canEscalate = false } = {}) {
 /* Ask the model on this machine once. Used by the page's route and by scripts/model-test.mjs. */
 export async function askLocal({ config, system, messages, tools = [], canEscalate = false, webOnly = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
   if (!url) return { reason: "no-local" };
-  const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
+  const noThink = /qwen3/i.test(String(model || "")) ? ["/no_think"] : []; // Qwen3 thinks for minutes on the mini PC before answering: skip it
+  const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local, ...noThink].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
   if (tools.length) body.tools = toLocalTools(tools);
   let r;
   try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
