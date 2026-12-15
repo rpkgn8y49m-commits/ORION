@@ -9,10 +9,10 @@ Orion's pipeline page (Settings → How Orion hears, thinks and speaks) shows th
 |---|-------|-----|--------------|-------|
 | 1 | Memory is two sticks | Task Manager (Ctrl+Shift+Esc) → Performance → Memory: "Slots used" and "Speed" | **2 of 2** slots, about **5600 MT/s** (one stick halves the AI's speed) | |
 | 2 | Total memory | Same page | **32 GB** | |
-| 3 | Graphics chip memory (BIOS) | Restart, press **Del** (or F7/F2) at the logo; look for "UMA Frame Buffer" / "iGPU memory" | Start at **8 GB**; try **12-16 GB** if the model doesn't fit on the graphics chip (step 14) | |
+| 3 | Graphics chip memory (BIOS) | Restart, press **Del** (or F7/F2) at the logo; look for "UMA Frame Buffer" / "iGPU memory" | Start at **8 GB**; try **12-16 GB** if the model doesn't fit on the graphics chip (step 14) || 16 GB set 15 Dec (iGPU Configuration = UMA_Specified); Del did not work, used Advanced startup → UEFI Firmware Settings |
 | 4 | Performance mode (BIOS) | Same BIOS screen: "Power mode", "TDP" or "Performance" | The highest (often "Performance" or 54 W) | |
 | 5 | Windows power | Settings → System → Power → Power mode | **Best performance** | |
-| 6 | Windows up to date, drivers | Settings → Windows Update; AMD Adrenalin for the graphics driver | All updates in; latest AMD driver | |
+| 6 | Windows up to date, drivers | Settings → Windows Update; AMD Adrenalin for the graphics driver | All updates in; latest AMD driver || Windows up to date 15 Dec; AMD driver not yet checked |
 | 7 | Start-up apps | Task Manager → Startup apps | Turn off anything not needed | |
 | 8 | Air and heat | Leave space round the box; nothing on top | It never feels hot to touch under load | |
 

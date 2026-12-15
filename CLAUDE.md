@@ -5,6 +5,7 @@ Targets: browser, then desktop apps for Windows 11 (GMKtec M6 Ultra mini PC, the
 and macOS (MacBook; Apple Personal Voice there only). Keep src/ platform-neutral.
 
 ## Status
+Where we left off (the mini PC set-up, what to do next, how to work with the user): docs/handover.md: read it first.
 Plans, decisions and the agreed to-do order: docs/ROADMAP.md (read it at the start of a session).
 How Orion behaves, apart from its look: docs/behaviour-profile-2.md (profile 1 plus the Professor tone, 9 Dec), the user's
 current baseline for future designs ("use behaviour profile 2"; profile 1 stays as it was). Keep it in step when agreed
