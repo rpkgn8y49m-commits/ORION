@@ -261,6 +261,7 @@ Not now: knowing when you're in the room (privacy first), banking (no).
    (brightness, picture mode such as Movie or Game). How depends on the TV's make: most smart TVs can be controlled over
    the home network (Samsung, LG, Sony, Android/Google TV), or from the mini PC over HDMI. Needs the TV's make and model
    first; mock-ups first for how TV mode looks.
+   The mini PC is on the TV's HDMI 1 (15 Dec).
 18. **Errands: booking and buying** (the user's request, 13 Dec; after the mini PC is set up; mock-up of step 1 first):
    "find me flights to Malaga in March under £150", "book a table for two on Saturday at 7", "order the usual shopping".
    A helper that uses websites as you would (Claude's computer use, in a browser on the mini PC kept signed in to your
