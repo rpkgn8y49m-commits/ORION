@@ -83,10 +83,14 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   let r;
   try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
   catch (e) { if (signal?.aborted) throw e; return { reason: "no-local" }; }
-  if (!r.ok) return { reason: r.status === 404 ? "no-local" : "default" };
+  if (!r.ok) { // why the model server said no (its own error words, never the conversation), for npm run models:test
+    const why = await r.text().catch(() => "");
+    let msg = why; try { const j = JSON.parse(why); msg = j?.error?.message || j?.error || j?.message || why; } catch { /* plain text */ }
+    return { reason: r.status === 404 ? "no-local" : "default", detail: `${r.status} ${String(msg).replace(/\s+/g, " ").slice(0, 200)}`.trim() };
+  }
   const data = await r.json().catch(() => null);
   const message = data?.choices?.[0]?.message;
-  if (!message) return { reason: "default" };
+  if (!message) return { reason: "default", detail: "the model sent back no message" };
   return readReply(message, { canEscalate });
 }
 
