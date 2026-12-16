@@ -82,7 +82,7 @@ async function testModel({ config, model, url, cases, runs, log }) {
       if (r.reason) break;
       if (ok(r)) passed++;
     }
-    if (last?.reason) { log(`  ${name.padEnd(16)} could not ask the model (${last.reason})`); rows.push({ name, said, passed: 0, runs, ms, got: last }); if (last.reason === "no-local") break; continue; }
+    if (last?.reason) { log(`  ${name.padEnd(16)} could not ask the model (${last.reason}${last.detail ? `: ${last.detail}` : ""})`); rows.push({ name, said, passed: 0, runs, ms, got: last }); if (last.reason === "no-local") break; continue; }
     const got = last.escalate ? `hands on (${last.search ?? "none"})` : last.calls?.length ? last.calls.map((c) => `${c.name} ${JSON.stringify(c.input)}`).join(", ") : `"${String(last.text).replace(/\s+/g, " ").slice(0, 70)}"`;
     log(`  ${passed === runs ? "ok  " : passed ? "some" : "FAIL"} ${name.padEnd(16)} ${(ms / runs / 1000).toFixed(1).padStart(5)}s  ${got}`);
     rows.push({ name, said, passed, runs, ms: Math.round(ms / runs), got: last });

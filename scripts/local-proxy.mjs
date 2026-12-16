@@ -77,15 +77,20 @@ export function readReply(message, { canEscalate = false } = {}) {
 /* Ask the model on this machine once. Used by the page's route and by scripts/model-test.mjs. */
 export async function askLocal({ config, system, messages, tools = [], canEscalate = false, webOnly = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
   if (!url) return { reason: "no-local" };
-  const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
+  const noThink = /qwen3/i.test(String(model || "")) ? ["/no_think"] : []; // Qwen3 thinks for minutes on the mini PC before answering: skip it
+  const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local, ...noThink].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
   if (tools.length) body.tools = toLocalTools(tools);
   let r;
   try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
   catch (e) { if (signal?.aborted) throw e; return { reason: "no-local" }; }
-  if (!r.ok) return { reason: r.status === 404 ? "no-local" : "default" };
+  if (!r.ok) { // why the model server said no (its own error words, never the conversation), for npm run models:test
+    const why = await r.text().catch(() => "");
+    let msg = why; try { const j = JSON.parse(why); msg = j?.error?.message || j?.error || j?.message || why; } catch { /* plain text */ }
+    return { reason: r.status === 404 ? "no-local" : "default", detail: `${r.status} ${String(msg).replace(/\s+/g, " ").slice(0, 200)}`.trim() };
+  }
   const data = await r.json().catch(() => null);
   const message = data?.choices?.[0]?.message;
-  if (!message) return { reason: "default" };
+  if (!message) return { reason: "default", detail: "the model sent back no message" };
   return readReply(message, { canEscalate });
 }
 
