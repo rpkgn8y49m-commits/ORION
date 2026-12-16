@@ -116,3 +116,14 @@ test("serverTranscribe says which part isn't answering: the Orion server, or Whi
   const whisper = serverTranscribe({ endpoint: "/api/listen", fetchImpl: async () => ({ ok: false, status: 502 }) });
   await assert.rejects(whisper(new Uint8Array(44)), { reason: "private-down" });
 });
+
+test("the wake word tells Whisper to expect Orion's name; ordinary listening doesn't", async () => {
+  const { WAKE_PROMPT } = await import("../../scripts/listen-proxy.mjs");
+  const sent = [];
+  const fetchImpl = async (url, { body }) => { sent.push(body.get("prompt")); return { ok: true, json: async () => ({ text: "Orion." }) }; };
+  const config = { listen: { localUrl: "http://127.0.0.1:8178", language: "en" } };
+  await transcribeLocal({ config, wav: new Uint8Array(44), fetchImpl, prompt: WAKE_PROMPT });
+  await transcribeLocal({ config, wav: new Uint8Array(44), fetchImpl });
+  assert.match(sent[0], /Orion/);
+  assert.equal(sent[1], null);
+});

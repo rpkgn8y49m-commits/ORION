@@ -11,6 +11,9 @@ test("wakeText: Orion's name at the start, and what follows", () => {
   assert.equal(wakeText("I watched a film about Orion last night"), null, "only at the start");
   assert.equal(wakeText("Orionsbelt"), null);
   assert.equal(wakeText(""), null);
+  assert.equal(wakeText("Brian."), "", "Orion alone, as Whisper often hears it");
+  assert.equal(wakeText("Or am I?"), "");
+  assert.equal(wakeText("Brian said he'd call"), null, "but never in a sentence");
 });
 
 /* A fake mic: the test pushes loud or quiet chunks of a given length; a fake clock moves with them. */

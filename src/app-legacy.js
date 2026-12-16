@@ -188,7 +188,7 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
 let wakeL=null,wakeErr=0;
 const wakeWanted=()=>P.wakeOn&&PRIV&&(S==="idle"||S==="sleeping")&&!busy&&!ringing&&!document.hidden&&!TK?.running&&Date.now()>wakeErr;
 function wakeSync(){let want=false;try{want=wakeWanted()}catch{/* still starting up */}if(!$("wakemark"))return;
-  if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint}),
+  if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint+"?for=wake"}),
     onWake:rest=>{if(!wakeWanted())return;wakeL.stop();if(S==="sleeping")wakeUp(true);convo=true;
       if(rest.length>1){$("q").value="";send(rest,{voice:true})}else listenStart()},
     onHearing:on=>$("wakemark").classList.toggle("hear",on),

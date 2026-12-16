@@ -11,7 +11,10 @@ import { micCapture, encodeWav, cleanText } from "./listen-private.js";
 
 /* "Orion", as Whisper may write it, at the start (after an optional "hey" / "OK"), and what follows */
 const WAKE = /^\W*(?:(?:hey|hi|ok|okay|oi)[\s,]+)?(?:orion|orions|orian|oryan|o'?ryan|oh,? ryan|o rion|o-rion|arion|aryan|oreon|orien|oriyan|o'?brien|orient)\b[\s,.!?:;-]*(.*)$/i;
+/* what Whisper writes for "Orion" said on its own: only when that is all that was heard ("Brian said…" never wakes it) */
+const ALONE = /^(?:(?:hey|hi|ok|okay)\s+)?(?:brian|ryan|or am i|oh,? brian|o'?brien|aaron|orange|oreo|arian)$/i;
 export function wakeText(text) {
+  if (ALONE.test(String(text || "").trim().replace(/[.,!?…]+/g, " ").replace(/\s+/g, " ").trim())) return "";
   const m = String(text || "").trim().match(WAKE);
   return m ? m[1].replace(/^[\s,.!?-]+|\s+$/g, "") : null; // null: not for Orion; "" : just its name
 }
