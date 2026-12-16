@@ -33,7 +33,7 @@ export const LOCAL_NOTE = {
 };
 
 /* "I can't browse the internet" and friends, from models that ignore the ESCALATE instruction */
-const CANT = /\b(i (can(no|')t|am unable to|'m unable to|don't have (the ability|access)|do not have (the ability|access)) (to )?(access|browse|check|look up|search|get|provide|retrieve) (the )?(internet|web|real[- ]time|current|live|latest|up[- ]to[- ]date)|i don't have (real[- ]time|live|current|internet) |as of my (last )?(knowledge|training)|my knowledge cut ?off)/i;
+const CANT = /\b(i ?(can(no|')t|could(n't| not)|am unable to|'m unable to|was unable to|wasn't able to|don't have (the ability|access)|do not have (the ability|access)) (to )?(access|browse|check|look( it)? up|search|get|find|provide|retrieve|reach) (the )?(internet|web|online|real[- ]time|current|live|latest|up[- ]to[- ]date|news|weather|scores?)|i don't have (real[- ]time|live|current|internet) |as of my (last )?(knowledge|training)|my knowledge cut ?off|search(ing)? (service|the web) (may|might|is|isn't|wasn't)|(from|on) this machine.{0,40}(not set up|offline|can't|couldn't)|needs the internet|not set up yet)/i;
 
 /* Qwen 3 and others think out loud in <think>…</think>: never shown or spoken */
 export const stripThinking = (t) => String(t || "").replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").trim();
@@ -44,6 +44,8 @@ export function toLocalMessages(system, history = []) {
   for (const m of history) {
     if (m.role === "user") out.push({ role: "user", content: [m.content, m.note].filter(Boolean).join("\n\n") });
     else if (m.role === "assistant") {
+      // an earlier "I couldn't search the web" (said on Local, or by Orion itself) is left out: the model copies it
+      if (!m.calls?.length && CANT.test(m.content || "")) continue;
       const msg = { role: "assistant", content: m.content || "" };
       if (m.calls?.length) msg.tool_calls = m.calls.map((c) => ({ id: String(c.id), type: "function", function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) } }));
       out.push(msg);

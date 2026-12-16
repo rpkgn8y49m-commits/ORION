@@ -202,3 +202,12 @@ test("keepWarm: wakes the local model at once and then every few minutes, one wo
   assert.equal(typeof keepWarm({ config: { local: { url: "", keepWarmMin: 20 }, ai: { models: {} } } }), "function", "no local model: nothing to do");
   await keepWarm({ config, fetchImpl: async () => { throw new Error("down"); }, setTimer: () => 0, clearTimer: () => {} }); // a failure is ignored
 });
+
+test("a copied \"couldn't search the web\" goes to Claude, and earlier ones are never shown to the local model", () => {
+  for (const t of ["I couldn't search the web from this machine. The search service may not be set up yet (SearXNG on the mini PC).",
+    "I can't access the web from this machine, it might be because it's not set up yet.", "Sorry, I'm unable to look up the latest scores."])
+    assert.equal(readReply({ content: t }, { canEscalate: true }).escalate, true, t);
+  assert.equal(readReply({ content: "Arsenal won 2-1 last night." }, { canEscalate: true }).escalate, undefined);
+  const msgs = toLocalMessages("sys", [{ role: "user", content: "news?" }, { role: "assistant", content: "I couldn't search the web from this machine." }, { role: "user", content: "news?" }]);
+  assert.deepEqual(msgs.map((m) => m.role), ["system", "user", "user"]);
+});
