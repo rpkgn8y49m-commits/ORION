@@ -109,7 +109,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   O and the N outside, the ring through the gaps either side with the same clear gap (wordmark.js LETTERS and RING, worked
   out from the font's metrics; tests/unit/launch.test.js checks the gaps). The big name is WIDTH_PER_R (3.385) times the
   ring's radius wide (layouts.css; on a narrow phone it may shrink to 96% of the width), and the inner ring fades while
-  the name shows (cur.name). In the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes). It
+  the name shows (cur.name). Orion's ring is half its old weight in every state (orb.js RING_WEIGHT, the user's wish,
+  16 Dec), matching the letters' line; the start-up picture's ring too. While the name shows (dark themes), the ring is an
+  eclipse like the icon (orb.js eclipse()): a darker moon inside, a faint night-blue glow round it and a warm flare with one
+  fine ray at the top right, fading with the name. In the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes). It
   replaced Frontier Blade (Tomorrow ExtraBold Italic with cut O's), which replaced Russo One / Audiowide (too like a film
   studio's mark): bring none of them back.
   The app icon is the eclipse (agreed from the mock-ups, 16 Dec): a fine white-gold ring round a dark moon with a faint

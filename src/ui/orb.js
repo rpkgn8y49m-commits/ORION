@@ -78,6 +78,23 @@ function launchSparks(x,R,ringR,B,age,dur,c,LT){
  * (the inner dashed ring keeps turning inside). When Orion is done they swing back into one ring, with a soft
  * flash where they join. At no split the two arcs are exactly the two halves of the ring, so the change is seamless.
  * Draws with the ring's current stroke; returns false (and draws nothing) when the ring is whole. */
+const RING_WEIGHT=.5;
+/* The eclipse at start-up, about the ring's centre: k 0 to 1. */
+function eclipse(x,R,k,t){
+  x.save();x.globalCompositeOperation="source-over";
+  const lw=R*.0325,m=x.createRadialGradient(0,0,R*.2,0,0,R);m.addColorStop(0,`rgba(3,4,10,${.42*k})`);m.addColorStop(.92,`rgba(3,4,10,${.3*k})`);m.addColorStop(1,"rgba(3,4,10,0)");
+  x.fillStyle=m;x.beginPath();x.arc(0,0,R-lw/2,0,6.283);x.fill();                                         // the moon
+  const b=x.createRadialGradient(0,0,R*.95,0,0,R*1.75);b.addColorStop(0,`rgba(40,58,110,${.32*k})`);b.addColorStop(1,"rgba(40,58,110,0)");
+  x.fillStyle=b;x.beginPath();x.arc(0,0,R*1.75,0,6.283);x.arc(0,0,R*.95,0,6.283,true);x.fill();          // the night-blue glow
+  x.globalCompositeOperation="lighter";const A=-.698,px=Math.cos(A)*R,py=Math.sin(A)*R,tw=.92+.08*Math.sin(t*1.7);
+  x.lineCap="round";x.lineWidth=lw*1.1;x.shadowColor=`rgba(255,240,210,${.7*k})`;x.shadowBlur=R*.05;
+  for(let i=0;i<8;i++){const u=(i+.5)/8,w=.32*(1-u);x.strokeStyle=`rgba(255,248,232,${(.16*k).toFixed(3)})`;x.beginPath();x.arc(0,0,R,A-w,A+w);x.stroke()} // the glint, brightest at the flare, fading along the ring
+  x.shadowBlur=0;
+  const f=x.createRadialGradient(px,py,0,px,py,R*.3);f.addColorStop(0,`rgba(255,250,240,${.95*k*tw})`);f.addColorStop(.22,`rgba(251,238,210,${.55*k*tw})`);f.addColorStop(.55,`rgba(232,207,156,${.12*k})`);f.addColorStop(1,"rgba(232,207,156,0)");
+  x.fillStyle=f;x.fillRect(px-R*.3,py-R*.3,R*.6,R*.6);                                                       // the flare
+  x.translate(px,py);x.rotate(A+Math.PI/2+.52);const ry=x.createLinearGradient(-R*.45,0,R*.45,0);ry.addColorStop(0,"rgba(255,244,220,0)");ry.addColorStop(.5,`rgba(255,248,234,${.6*k})`);ry.addColorStop(1,"rgba(255,244,220,0)");
+  x.fillStyle=ry;x.fillRect(-R*.45,-.6,R*.9,1.2);                                                           // one fine ray
+  x.fillStyle=`rgba(255,250,240,${k})`;x.beginPath();x.arc(0,0,Math.max(1.6,R*.014),0,6.283);x.fill();x.restore()}
 const SPLIT={a:-1.5708,ph:0,last:0,peak:0,flashT:-1};
 function splitRing(x,R,cur,t,c,LT){
   const sp=Math.min(1,Math.max(0,cur.think+Math.min(1,cur.work))),dt=Math.min(.05,Math.max(0,t-SPLIT.last));SPLIT.last=t;
@@ -211,7 +228,8 @@ function orbNormal(o,R,t,small,cf){
     :SR==="sharp"?th=>R+sw*(Math.sin(th*3+t*2.4)*.6+Math.sin(th*5-t*3.3)*.4)
     :SR==="particles"?th=>R+sw*(Math.sin(th*4+t*3)*.6+Math.sin(th*7-t*4)*.4):()=>R*(1+.018*a);
   if(SR==="particles")x.globalAlpha*=1-.6*a;
-  x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5));
+  /* the ring's weight: half what it was (16 Dec, the user's wish), so it matches the Halo lettering's own line, in every state */
+  x.lineWidth=R*(.065-(SR==="sharp"||NAT?.018:SR==="particles"?.02:0)*a+cur.conf*.012*Math.sin(t*5))*(small?1:RING_WEIGHT);
   if(cur.err>.05)x.setLineDash([R*.9,R*.22]);
   const seg=Math.max(2,Math.round(160*B));if(B<1)x.lineCap="round";/* the ring's shape, drawn on ctx x (the glow pass draws it once more, on the half-size glow canvas) */
   const shape=x=>{x.beginPath();
@@ -226,6 +244,9 @@ function orbNormal(o,R,t,small,cf){
   if(!small&&!PT.glow)x.shadowBlur=0;
   if(!small&&x.shadowBlur>0&&glowPass(x,shape))x.shadowBlur=0;
   shape(x);x.shadowBlur=0;x.setLineDash([]);x.globalAlpha=1;x.lineCap="butt";
+  /* the start-up eclipse: while the name shows (cur.name), a darker moon inside the ring, a faint night-blue glow round it
+     and a warm flare at the top right, like the icon (agreed from the mock-up, 16 Dec); not on light themes */
+  {const ek=small||LT?0:(cur.name||0)*B*B;if(ek>.01)eclipse(x,R,ek,t)}
   /* the pause line: the moment you pause, a faint line travels round just inside the ring over the end pause (cur.pz, 0 to 1),
      so you can see the answer is coming; it pulls back if you carry on (agreed from the mock-up, 9 Dec) */
   if(!small&&cur.pz>.005&&cur.pzA>.01){const al=cur.pzA,end=-1.5708+cur.pz*6.283,rr=R*.9;x.save();x.globalCompositeOperation=LC;x.lineCap="round";

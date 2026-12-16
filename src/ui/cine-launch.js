@@ -76,7 +76,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
     const ring = el.querySelector(".cring"), RB = G.R * 1.3;
     Object.assign(ring.style, { left: -RB + "px", top: -RB + "px", width: 2 * RB + "px", height: 2 * RB + "px" });
     ring.setAttribute("viewBox", `${-RB} ${-RB} ${2 * RB} ${2 * RB}`);
-    const sw = G.R / 44;
+    const sw = G.R / 88; // half the old weight, as Orion's own ring (orb.js RING_WEIGHT), so the hand-off matches
     ring.innerHTML = `<defs><linearGradient id="cnG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".5" stop-color="#efe5cf"/><stop offset="1" stop-color="#b59c70"/></linearGradient></defs>
       <path class="rh" fill="none" stroke="rgba(236,224,196,.55)" stroke-width="${6 * sw}" style="filter:blur(${(3 * sw).toFixed(1)}px)" stroke-linecap="round"/>
       <path class="re" fill="none" stroke="#5c4b31" stroke-width="${2.9 * sw}" stroke-linecap="round"/>
