@@ -28,8 +28,7 @@ Done on 16 Dec:
 - `npm.cmd run models:test -- --model qwen3-14b`: **94% (30 of 32)**, failed advice and sleep; about 5 s an answer once loaded
   (the first answer after loading is slow). PowerShell blocks `npm` scripts: use `npm.cmd`.
 - Orion answers on Local. Its drawing juddered once while the model first loaded, then was smooth; Performance left on Automatic.
-- Next: copy the Claude and ElevenLabs keys from the MacBook's .env into this one, switch to Hybrid (mic and own voice back);
-  then Whisper (private listening) so the mic works on Local. A full virus scan is still to run (the restart stopped it).
+- Next: Whisper (private listening) so the mic works on Local. A full virus scan is still to run (the restart stopped it).
 - New look (16 Dec): Halo lettering (Sora Light across the ring, R I O inside) and the eclipse icon, built into everything
   and pushed; on the mini PC run Update Orion. The desktop shortcut's icon may need a restart (Windows caches icons).
 - **Your voice, private, on the mini PC (16 Dec afternoon): works, Orion speaks about 2 s after answering.** Pocket TTS
@@ -47,6 +46,10 @@ Done on 16 Dec:
 - **Starts by itself (16 Dec, tested with a restart):** the Startup shortcut (Orion.lnk) runs start-orion.ps1 at sign-in,
   which starts LM Studio's server (`lms server start --port 1235`), Orion and Pocket TTS. LM Studio 1.2.6 has no
   start-on-login setting. Windows still needs signing in after a restart (no automatic sign-in set up).
+- **Hybrid works (16 Dec):** a new Claude key "Orion mini PC" (no expiry) in the mini PC's `.env`, on the user's own
+  console account (Sign in with Apple; on Windows it signs in by email with the Apple relay address). The account had no
+  billing before: the user added $5 credit, auto-reload off (the credit is the limit). The MacBook's Orion never had a
+  working Claude key. Brain: "This computer first, Claude when needed"; Claude answered the news.
 - Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
