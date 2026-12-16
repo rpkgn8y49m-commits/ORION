@@ -85,9 +85,9 @@ test("the voice page shows a few of the best voices, British and natural first, 
     { name: "Amélie", lang: "fr-CA", localService: true }, { name: "Microsoft Sonia Online (Natural) - English (United Kingdom)", lang: "en-GB", localService: false }, { name: "Kate", lang: "en-GB", localService: true }, { name: "Samantha", lang: "en-US", localService: true }];
   const got = curateVoices(voices).map((v) => v.name);
   assert.equal(got.length, 4);
-  assert.deepEqual(got.slice(0, 2), ["Daniel (Enhanced)", "Microsoft Sonia Online (Natural) - English (United Kingdom)"]);
+  assert.deepEqual([...got.slice(0, 2)].sort(), ["Daniel (Enhanced)", "Microsoft Sonia Online (Natural) - English (United Kingdom)"]);
   assert.ok(!got.includes("Daniel") && !got.includes("Amélie"));
-  assert.equal(shortName(got[1]), "Sonia");
+  assert.equal(shortName(got[0]), "Sonia");
 });
 
 test("the preview understands everyday ways of asking", () => {
@@ -171,4 +171,13 @@ test("ending a conversation: Orion answers briefly, never the same line twice ru
   let last = "";
   for (let i = 0; i < 40; i++) { const r = endReply(last); assert.ok(END_REPLIES.includes(r)); assert.notEqual(r, last); last = r; }
   assert.equal(endReply("x", () => 0), END_REPLIES[0]);
+});
+
+test("the voice choices on Windows are varied: British women's and men's voices, not three alike", () => {
+  const nat = (n, lang = "en-GB") => ({ name: `Microsoft ${n} Online (Natural) - English`, lang, localService: false });
+  const voices = ["Libby", "Maisie", "Ryan", "Sonia", "Thomas"].map((n) => nat(n)).concat(["Aria", "Guy", "Ava"].map((n) => nat(n, "en-US")),
+    [{ name: "Microsoft Hazel - English (Great Britain)", lang: "en-GB", localService: true }]);
+  const got = curateVoices(voices).map((v) => shortName(v.name));
+  assert.deepEqual([...got].sort(), ["Libby", "Ryan", "Sonia", "Thomas"]);
+  assert.equal(got[0], "Sonia");
 });
