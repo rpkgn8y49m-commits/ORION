@@ -32,6 +32,17 @@ Done on 16 Dec:
   then Whisper (private listening) so the mic works on Local. A full virus scan is still to run (the restart stopped it).
 - New look (16 Dec): Halo lettering (Sora Light across the ring, R I O inside) and the eclipse icon, built into everything
   and pushed; on the mini PC run Update Orion. The desktop shortcut's icon may need a restart (Windows caches icons).
+- **Your voice, private, on the mini PC (16 Dec afternoon): works, Orion speaks about 2 s after answering.** Pocket TTS
+  (Kyutai, runs on the processor; about 1.5 s a sentence). Voicebox was tried first (installed, profile "Greg" made): 15 to
+  35 s a sentence on the CPU, too slow; Voicebox can't use the 760M. Set-up as done:
+  - `winget install astral-sh.uv`; Hugging Face account (sign-up refused on the home connection with error 418: made on the
+    phone on mobile data); terms accepted at huggingface.co/kyutai/pocket-tts (the form needs "Company": "None");
+    `uvx hf auth login --token <Read token>` (the device-code login could not open the locked model).
+  - The recording is at `C:\Users\Greg\Voice\greg.wav` (never in the repo).
+  - Pocket TTS runs in its own PowerShell window: `uvx --with "tokenizers==0.22.1" pocket-tts serve --default-voice
+    "$HOME\Voice\greg.wav"` (tokenizers pinned: the newest breaks it). **It must be running for your voice**; not yet
+    started automatically (next: start it from start-orion.ps1).
+  - `.env`: `ORION_VOICE_LOCAL_URL=http://127.0.0.1:8000`. Settings → Voice → Your voice.
 - Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
