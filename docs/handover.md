@@ -18,18 +18,19 @@ Done on 15 Dec:
 - BIOS (reached via Settings → System → Recovery → Advanced startup → Troubleshoot → Advanced options →
   UEFI Firmware Settings; pressing Del at start-up did not work): Advanced → GFX Configuration →
   iGPU Configuration = **UMA_Specified**, UMA Frame Buffer Size = **16 GB**. Task Manager shows 15.9 GB dedicated GPU memory.
-- Orion installed and runs; Ollama installed with **qwen3:14b** (already 4-bit, about 10 GB; context 8192, keep-alive set).
+- Orion installed and runs. Ollama installed with qwen3:14b too, but it ran on the processor only (see 16 Dec).
 
-In progress when the session ended:
-- `ollama ps` showed **100% CPU**: Ollama is not using the Radeon 760M, so answers are very slow and Orion gave up with a
-  red error (its request timeout).
-- Fix being tried: in PowerShell `setx OLLAMA_VULKAN 1` and `setx OLLAMA_IGPU_ENABLE 1`, quit Ollama from the tray icon,
-  close PowerShell, reopen Ollama, then `ollama run qwen3:14b "hello"` and `ollama ps`. Want: 100% GPU (or mostly GPU).
-- If still CPU: update the AMD graphics driver (AMD Adrenalin), restart, check again; Ollama's server log should show
-  the GPU with library=Vulkan. Ollama's own docs: docs.ollama.com/gpu.
-- If it loads on the GPU but spills over: a smaller model (qwen3:8b), or a smaller context.
-- The user also mentioned setting up "Strata" (their idea for running a model across GPU and RAM); ask them what they
-  mean before acting on it.
+Done on 16 Dec:
+- The brain now runs in **LM Studio** (not Ollama): its server on port **1235**, `.env` ORION_LOCAL_URL=http://127.0.0.1:1235/v1,
+  model **qwen3-14b** (LM Studio's name). Runtime: Vulkan llama.cpp. Context 16384 (LM Studio would not go lower).
+  Ollama never used the GPU (100% CPU); LM Studio crashed loading (exit code 3221226505) until the **AMD driver was updated**
+  (Adrenalin 26.11.2 + chipset drivers, express install, restart). Now it runs on the Radeon 760M: 15.9 GB dedicated GPU memory.
+- `npm.cmd run models:test -- --model qwen3-14b`: **94% (30 of 32)**, failed advice and sleep; about 5 s an answer once loaded
+  (the first answer after loading is slow). PowerShell blocks `npm` scripts: use `npm.cmd`.
+- Orion answers on Local. Its drawing juddered once while the model first loaded, then was smooth; Performance left on Automatic.
+- Next: copy the Claude and ElevenLabs keys from the MacBook's .env into this one, switch to Hybrid (mic and own voice back);
+  then Whisper (private listening) so the mic works on Local. A full virus scan is still to run (the restart stopped it).
+- Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
 checks per step, Part 4 the whole thing). The pipeline page (Settings → How Orion hears, thinks and speaks) shows times.
