@@ -84,6 +84,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   daytime and an evening theme; choosing a theme by hand turns it off.
 - Launch: the wordmark's letters grow in turn while the launch sound (audio/launch.js: Choir,
   Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
+  Studio engine (audio/launch-studio.js, 16 Dec, for the user to compare: an ensemble of voice-like waves, five
+  resonances, a real room, master EQ and glue; studioGain matches the classic loudness): scheduleLaunch(..., { engine:
+  "studio" }). DEFAULT_LAUNCH_ENGINE stays "classic" until the user picks. Chimes gained four studio styles played
+  through a better room (sounds.js hall: Singing bowl, Celesta, Felt piano, Glass harmonica); the default stays Soft chimes.
   Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
   start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
   (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up music turns it off).

@@ -3,9 +3,10 @@
  * the word (oh, r, ai, uh, n), so it ends on a soft hummed chord. Synthesised with Web Audio,
  * no files. Works in an AudioContext (the app) or an OfflineAudioContext (rendering previews).
  * No DOM and no settings here: callers pass the context, the output and the version. */
+import { scheduleStudio } from "./launch-studio.js";
 
 /* Vocal formants: [frequency Hz, level] for the three resonances that make each sound. */
-const SOUNDS_OF = {
+export const SOUNDS_OF = {
   o: [[450, 1], [800, 0.45], [2830, 0.08]],
   r: [[420, 1], [1250, 0.4], [1650, 0.2]],
   a: [[730, 1], [1090, 0.5], [2440, 0.12]],
@@ -23,22 +24,26 @@ export const LAUNCH_SOUNDS = {
     name: "Choir", desc: "Soft voices sing the name, warm and unhurried",
     timing: { start: 320, gap: 190 }, root: 174.61, notes: [0, 7, 16, 19, 26],
     formant: 1, wave: "sawtooth", voice: 1, breath: 0.3, bell: 0.22, bellAt: 4,
-    sub: 0, riser: 0, hold: 1.5, release: 2.4, reverb: { len: 3.2, wet: 0.45 }, spread: 0.6,
+    sub: 0, riser: 0, hold: 1.5, release: 2.4, reverb: { len: 3.2, wet: 0.45 }, spread: 0.6, studioGain: 2,
   },
   crystal: {
     name: "Crystal", desc: "Bright and glassy, a clear lift into the day",
     timing: { start: 220, gap: 130 }, root: 293.66, notes: [0, 7, 14, 18, 21],
     formant: 1.22, wave: "square", voice: 0.6, breath: 0.18, bell: 0.55, bellAt: 2,
-    sub: 0, riser: 0, hold: 1, release: 2, reverb: { len: 2.6, wet: 0.5 }, spread: 0.85,
+    sub: 0, riser: 0, hold: 1, release: 2, reverb: { len: 2.6, wet: 0.5 }, spread: 0.85, studioGain: 2.8,
   },
   horizon: {
     name: "Horizon", desc: "Deep and wide, a slow cinematic swell",
     timing: { start: 560, gap: 220 }, root: 110, notes: [0, 7, 12, 16, 23],
     formant: 0.9, wave: "sawtooth", voice: 1.1, breath: 0.4, bell: 0.16, bellAt: 8,
-    sub: 0.55, riser: 0.35, hold: 2, release: 3.2, reverb: { len: 4.5, wet: 0.55 }, spread: 0.9,
+    sub: 0.55, riser: 0.35, hold: 2, release: 3.2, reverb: { len: 4.5, wet: 0.55 }, spread: 0.9, studioGain: 1.35,
   },
 };
 export const DEFAULT_LAUNCH_SOUND = "horizon";
+/* How the versions are made: classic (below) or studio (audio/launch-studio.js: an ensemble of voices, a real room),
+   16 Dec, rendered side by side for the user to choose; classic stays the default until they do. */
+export const LAUNCH_ENGINES = ["classic", "studio"];
+export const DEFAULT_LAUNCH_ENGINE = "classic";
 
 /* When the launch sound plays. */
 export const LAUNCH_WHEN = {
@@ -113,9 +118,10 @@ const panner = (ctx, pan) => {
 export const WRONG_NOTES = [0, 6, 13.38, 17.27, 22.55];
 
 /* Schedule the launch sound. wrong: sung in WRONG_NOTES. Returns { start, letters, end } in context time (seconds). */
-export function scheduleLaunch(ctx, destination, key = DEFAULT_LAUNCH_SOUND, { at, volume = 1, wrong = false } = {}) {
+export function scheduleLaunch(ctx, destination, key = DEFAULT_LAUNCH_SOUND, { at, volume = 1, wrong = false, engine = DEFAULT_LAUNCH_ENGINE } = {}) {
   const s = pick(key), t0 = at ?? ctx.currentTime + 0.05;
   const T = letterTimes(key).map((x) => t0 + x), gap = s.timing.gap / 1000;
+  if (engine === "studio") return scheduleStudio(ctx, destination, s, T, { volume, wrong });
   const hold = T[4] + s.hold, stop = hold + s.release;
 
   // output: dry plus a generated room
