@@ -1,5 +1,5 @@
-/* Orion's voice, server side: the page posts a piece of an answer here; this asks ElevenLabs to say
- * it in your voice and sends back the sound with the time each word starts, so the caption and the
+/* Orion's voice, server side: the page posts a piece of an answer here; this asks Voicebox on this machine
+ * (config.voice.localUrl, private: nothing leaves the house) or else ElevenLabs to say it in your voice and sends back the sound with the time each word starts, so the caption and the
  * glowing word follow the voice. The ElevenLabs key is read here and never leaves this process, and
  * the text is never logged. Node built-ins only (fetch).
  *
@@ -30,8 +30,37 @@ export function voiceReason(status, body = "") {
   return "default";
 }
 
-/* Ask ElevenLabs for one piece of speech. Returns { audio, type, words } or throws { reason, status, detail }. */
+/* How long a WAV clip lasts, from its header (0 if it can't tell). */
+export function wavSeconds(buf) {
+  if (buf.length < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return 0;
+  let byteRate = 0, data = 0;
+  for (let p = 12; p + 8 <= buf.length;) {
+    const id = buf.toString("ascii", p, p + 4), size = buf.readUInt32LE(p + 4);
+    if (id === "fmt ") byteRate = buf.readUInt32LE(p + 16);
+    if (id === "data") { data = size === 0xffffffff || p + 8 + size > buf.length ? buf.length - p - 8 : size; break; }
+    p += 8 + size + (size & 1);
+  }
+  return byteRate ? data / byteRate : 0;
+}
+
+/* Ask Voicebox on this machine (OpenAI-style speech) for one piece. Words are spread over the clip's length. */
+export async function synthesizeLocal({ config, text, fetchImpl = globalThis.fetch, signal }) {
+  const body = { input: text, voice: config.voice.localVoice, response_format: "wav" };
+  if (config.voice.localModel) body.model = config.voice.localModel;
+  let res;
+  try { res = await fetchImpl(config.voice.localUrl.replace(/\/+$/, "") + "/audio/speech", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
+  catch (e) { throw { reason: e?.name === "AbortError" || e?.name === "TimeoutError" ? "timeout" : "offline" }; }
+  if (!res.ok) { const detail = (await res.text().catch(() => "")).slice(0, 300); throw { reason: voiceReason(res.status, detail), status: res.status, detail }; }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length) throw { reason: "default", status: res.status, detail: "No audio in the reply" };
+  const type = (res.headers.get("content-type") || "audio/wav").split(";")[0];
+  const secs = type.includes("wav") ? wavSeconds(buf) : buf.length / 16000; // mp3 at about 128 kbit/s
+  return { audio: buf.toString("base64"), type, words: wordTimes(text, { character_end_times_seconds: [secs] }) };
+}
+
+/* Ask for one piece of speech: Voicebox on this machine if set, else ElevenLabs. Returns { audio, type, words } or throws { reason, status, detail }. */
 export async function synthesize({ config, text, previous = "", next = "", fetchImpl = globalThis.fetch, signal }) {
+  if (config.voice.localUrl && config.voice.localVoice) return synthesizeLocal({ config, text, fetchImpl, signal });
   const key = config.secrets.elevenlabsApiKey, voiceId = config.voice.elevenlabsVoiceId;
   if (!key || !voiceId) throw { reason: "no-key" };
   const url = `${config.voice.elevenlabsBaseUrl.replace(/\/+$/, "")}/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`;
@@ -80,7 +109,7 @@ export function createVoiceHandler({ config, fetchImpl = globalThis.fetch, log =
     } catch (e) {
       if (ctl.signal.aborted) return;
       const reason = e?.reason || "default";
-      if (reason !== "no-key") log(`Orion voice: ElevenLabs ${e?.status || ""} ${reason}${e?.detail && (reason === "auth" || reason === "bad-request" || reason === "quota") ? `: ${e.detail}` : ""}`); // never the text
+      if (reason !== "no-key") log(`Orion voice: ${config.voice.localUrl ? "Voicebox" : "ElevenLabs"} ${e?.status || ""} ${reason}${e?.detail && (reason === "auth" || reason === "bad-request" || reason === "quota") ? `: ${e.detail}` : ""}`); // never the text
       json(res, reason === "no-key" ? 503 : reason === "auth" || reason === "quota" ? 401 : reason === "busy" ? 429 : 502, { reason });
     }
   };

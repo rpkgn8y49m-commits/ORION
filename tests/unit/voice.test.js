@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { start } from "../../scripts/serve.mjs";
-import { wordTimes, voiceReason } from "../../scripts/voice-proxy.mjs";
+import { wordTimes, voiceReason, synthesizeLocal, wavSeconds } from "../../scripts/voice-proxy.mjs";
 import { createCloudVoice } from "../../src/voice/speak.js";
 import { readyPiece, createLiveText } from "../../src/core/live-text.js";
 
@@ -141,4 +141,24 @@ test("the last answer spoken wholly in your voice can be saved; nothing before t
   const bad = createCloudVoice({ config, fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({ reason: "busy" }) }), makeAudio, raf });
   await new Promise((done) => bad.speak("Hello.", { onFail: done }));
   assert.equal(bad.lastRecording(), null);
+});
+
+test("your voice on this machine: Voicebox's OpenAI-style speech, words spread over the clip's length", async () => {
+  // a 1.5 s mono 16-bit 16 kHz WAV: byteRate 32000, 48000 bytes of sound
+  const head = Buffer.alloc(44); head.write("RIFF", 0); head.writeUInt32LE(36 + 48000, 4); head.write("WAVE", 8); head.write("fmt ", 12);
+  head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(16000, 24); head.writeUInt32LE(32000, 28);
+  head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write("data", 36); head.writeUInt32LE(48000, 40);
+  const wav = Buffer.concat([head, Buffer.alloc(48000)]);
+  assert.equal(wavSeconds(wav), 1.5);
+  assert.equal(wavSeconds(Buffer.from("not a wav")), 0);
+  let sent = null;
+  const config = { voice: { localUrl: "http://127.0.0.1:17493/v1/", localVoice: "Greg", localModel: "" } };
+  const out = await synthesizeLocal({ config, text: "Hello there Greg", fetchImpl: async (u, o) => { sent = [u, JSON.parse(o.body)];
+    return { ok: true, headers: new Map([["content-type", "audio/wav"]]), arrayBuffer: async () => wav }; } });
+  assert.equal(sent[0], "http://127.0.0.1:17493/v1/audio/speech");
+  assert.deepEqual(sent[1], { input: "Hello there Greg", voice: "Greg", response_format: "wav" });
+  assert.equal(out.type, "audio/wav");
+  assert.deepEqual(out.words.map((w) => w[0]), [0, 6, 12]);
+  assert.ok(out.words[2][1] > 1 && out.words[2][1] < 1.5, "the last word near the end of the clip");
+  await assert.rejects(synthesizeLocal({ config, text: "Hi", fetchImpl: async () => { throw new TypeError("refused"); } }), (e) => e.reason === "offline");
 });

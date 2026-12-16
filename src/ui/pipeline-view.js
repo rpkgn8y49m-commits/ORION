@@ -50,9 +50,11 @@ export function pipelineSteps({ P, config, ownReady, ownNow, deviceName }) {
       { v: "cloud", n: "Claude for everything", s: "With web search.", st: hasClaude ? ready : ["warn", "Claude not set up"], at: "Online · Claude", models: [["cloud", "Claude model", cloud]] }] },
     { id: "speak", k: "4 · Speaking", title: "Speaking", d: "Says the answer out loud.", time: "voice", tl: "first sound", pick: ownNow ? 1 : 0, ops: [
       { v: "device", n: "The computer's voice", s: "Fast and free.", st: ready, at: "here", models: [["device", "Voice", deviceName || "None found"]] },
-      { v: "own", n: "Your voice · ElevenLabs", s: "Your own voice, made online. Never used on Local.", st: !ownReady ? ["", "Not set up"] : P.brain === "local" ? ["warn", "Not on Local"] : ready,
-        at: "Online · ElevenLabs", off: !ownReady },
-      { n: "Your voice on this computer", s: "Made from your recording: private and unlimited.", st: later, at: "here", off: true, empty: true }] },
+      ...(config.voice.private
+        ? [{ v: "own", n: "Your voice on this computer", s: "Made from your recording by Voicebox: private and unlimited, Local too.", st: !ownReady ? ["", "Not set up"] : ready, at: "here" }]
+        : [{ v: "own", n: "Your voice · ElevenLabs", s: "Your own voice, made online. Never used on Local.", st: !ownReady ? ["", "Not set up"] : P.brain === "local" ? ["warn", "Not on Local"] : ready,
+            at: "Online · ElevenLabs", off: !ownReady },
+          { n: "Your voice on this computer", s: "Made from your recording: private and unlimited.", st: later, at: "here", off: true, empty: true }])] },
   ];
 }
 
@@ -100,7 +102,7 @@ export function createPipelineView({ $, esc = escDefault, config, settings, save
   function render() {
     const box = $("pipe");
     if (!box) return;
-    const p = P(), steps = pipelineSteps({ P: p, config, ownReady: ownReady(), ownNow: ownReady() && p.ownVoice && p.brain !== "local", deviceName: deviceNow() });
+    const p = P(), steps = pipelineSteps({ P: p, config, ownReady: ownReady(), ownNow: ownReady() && p.ownVoice && (p.brain !== "local" || !!config.voice.private), deviceName: deviceNow() });
     const t = timings(), L = lastLines({ last: last(), timings: t, P: p, config });
     const flow = steps.map((s, i) => {
       const o = s.ops[s.pick], names = (o.models || []).map((m) => m[2]).join(" + ");
@@ -155,7 +157,7 @@ export function createPipelineView({ $, esc = escDefault, config, settings, save
           + `<p class="pl-add">A different Claude model is used from your next conversation (Clear in Settings → Privacy starts one).</p>`;
       } else if (k === "device") {
         const l = deviceVoices(), now = l.find((v) => v.id === p.voice)?.id || l[0]?.id;
-        body += `<h4>Voices on this computer</h4>` + (l.length ? l.map((v) => row(v.name, v.desc, v.id === now && !(ownReady() && p.ownVoice && p.brain !== "local"), `data-use="device" data-n="${esc(v.id)}"`, v.id)).join("") : `<div class="pl-empty">This browser has no voices of its own.</div>`)
+        body += `<h4>Voices on this computer</h4>` + (l.length ? l.map((v) => row(v.name, v.desc, v.id === now && !(ownReady() && p.ownVoice && (p.brain !== "local" || !!config.voice.private)), `data-use="device" data-n="${esc(v.id)}"`, v.id)).join("") : `<div class="pl-empty">This browser has no voices of its own.</div>`)
           + `<p class="pl-add">The full list of voices is in Settings → Voice.</p>`;
       }
     }

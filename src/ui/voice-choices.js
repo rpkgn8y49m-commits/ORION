@@ -6,7 +6,7 @@
 import { curateVoices, shortName } from "../voice/device-voice.js";
 export function createVoiceChoices({$,esc,config,settings,dvoice,ownVoice,save}){
 const hasOwn=()=>config.voice.backend==="cloud";
-function voiceChoices(){const out=hasOwn()?[{id:"own",name:"Your voice",desc:"Made with ElevenLabs. Never used on Local"}]:[];
+function voiceChoices(){const out=hasOwn()?[{id:"own",name:"Your voice",desc:config.voice.private?"Made on this computer. Works on Local too":"Made with ElevenLabs. Never used on Local"}]:[];
   const vs=curateVoices(dvoice.voices||[]);const cur=settings().voice&&(dvoice.voices||[]).find(v=>v.name===settings().voice);if(cur&&!vs.includes(cur))vs.push(cur);
   vs.forEach(v=>out.push({id:v.name,name:shortName(v.name),desc:(/^en[-_]GB/i.test(v.lang)?"British":/^en[-_]US/i.test(v.lang)?"American":v.lang)+(v.localService?", on this computer":", online: the text goes to the voice's maker")}));return out}
 const voiceNow=()=>ownVoice()?"own":(settings().voice||$("voice").value);

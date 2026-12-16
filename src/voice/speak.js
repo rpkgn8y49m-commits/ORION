@@ -107,7 +107,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
           cur = j;
         }
         waiting = false;
-        last = new Blob(got, { type: "audio/mpeg" });
+        last = new Blob(got, { type: got[0]?.type || "audio/mpeg" });
         onEnd();
       } catch (e) {
         if (me !== run) return;
