@@ -40,8 +40,9 @@ Done on 16 Dec:
     `uvx hf auth login --token <Read token>` (the device-code login could not open the locked model).
   - The recording is at `C:\Users\Greg\Voice\greg.wav` (never in the repo).
   - Pocket TTS runs in its own PowerShell window: `uvx --with "tokenizers==0.22.1" pocket-tts serve --default-voice
-    "$HOME\Voice\greg.wav"` (tokenizers pinned: the newest breaks it). **It must be running for your voice**; not yet
-    started automatically (next: start it from start-orion.ps1).
+    "$HOME\Voice\greg.wav"` (tokenizers pinned: the newest breaks it). **It must be running for your voice.** Since 16 Dec
+    the Orion shortcut starts it hidden when `.env` has `ORION_VOICE_LOCAL_SAMPLE=C:\Users\Greg\Voice\greg.wav`
+    (log %LOCALAPPDATA%\Orion\voice.log); Stop Orion stops it.
   - `.env`: `ORION_VOICE_LOCAL_URL=http://127.0.0.1:8000`. Settings → Voice → Your voice.
 - Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 

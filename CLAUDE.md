@@ -158,7 +158,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   asks before the Startup shortcut and powercfg). start-orion.ps1 starts serve.mjs hidden through cmd
   (log in %LOCALAPPDATA%\Orion) unless Orion already answers, then Edge (else Chrome) with --app,
   --start-fullscreen and its own profile (%LOCALAPPDATA%\Orion\browser) so the mic permission sticks
-  and the launch sound may autoplay. stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
+  and the launch sound may autoplay. With ORION_VOICE_LOCAL_URL and ORION_VOICE_LOCAL_SAMPLE in .env it also starts Pocket TTS
+  hidden (uvx, tokenizers pinned to 0.22.1; log voice.log) unless its /health answers; stop-orion.ps1 stops it by that port.
+  stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
   (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
   Tested on a cloud Windows machine (12 Dec): branch `wintest` runs .github/wintest/run.ps1 on GitHub Actions (install,
   shortcuts, start/stop/update, safety, npm test, Edge); results land on branch `wintest-results` (latest/summary.md). 31 checks pass.
@@ -457,7 +459,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   Private voice on the mini PC (agreed 16 Dec; the user has no ElevenLabs credit): with ORION_VOICE_LOCAL_URL set, the
   Orion server asks the program on this machine instead of ElevenLabs (voice-proxy synthesizeLocal; words spread over the
   clip's length). Pocket TTS by default (ORION_VOICE_LOCAL_ENGINE=pocket; Kyutai, CPU, about 1.5 s a sentence on the mini
-  PC): `pocket-tts serve --default-voice <the user's recording>`, Orion posts only the text to /tts. Voicebox (engine
+  PC): `pocket-tts serve --default-voice <the user's recording>` (started by the Windows shortcut from ORION_VOICE_LOCAL_SAMPLE),
+  Orion posts only the text to /tts. Voicebox (engine
   voicebox, with ORION_VOICE_LOCAL_VOICE = the profile) was tried first: 15 to 35 s a sentence on the CPU, too slow.
   Nothing leaves the machine, so your voice may speak on Local too (config voice.private, set by serve.mjs).
 - Starting early (voice typing, natural conversation): when you pause for a moment, what you have said so far may go

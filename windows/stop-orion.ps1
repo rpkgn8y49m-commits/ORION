@@ -6,6 +6,16 @@ if (Test-Path $envFile) {
   $m = Select-String -Path $envFile -Pattern '^\s*ORION_PORT\s*=\s*(\d+)' | Select-Object -First 1
   if ($m) { $port = [int]$m.Matches[0].Groups[1].Value }
 }
+# your voice (Pocket TTS), if Orion started it: whatever listens on ORION_VOICE_LOCAL_URL's port
+$voicePort = 0
+if (Test-Path $envFile) {
+  $v = Select-String -Path $envFile -Pattern '^\s*ORION_VOICE_LOCAL_URL\s*=\s*http://(127\.0\.0\.1|localhost):(\d+)' | Select-Object -Last 1
+  if ($v) { $voicePort = [int]$v.Matches[0].Groups[2].Value }
+}
+if ($voicePort) {
+  Get-NetTCPConnection -LocalPort $voicePort -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+}
 Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 $profileDir = Join-Path $env:LOCALAPPDATA "Orion\browser"

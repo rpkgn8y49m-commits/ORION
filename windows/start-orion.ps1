@@ -25,6 +25,31 @@ if (-not (Up)) {
   for ($i = 0; $i -lt 40 -and -not (Up); $i++) { Start-Sleep -Milliseconds 500 }
 }
 
+# Your voice made on this computer (Pocket TTS): start it hidden too, if .env says where it is and it is not running.
+# .env: ORION_VOICE_LOCAL_URL=http://127.0.0.1:8000 and ORION_VOICE_LOCAL_SAMPLE=C:\Users\you\Voice\you.wav
+function EnvValue($name) {
+  if (-not (Test-Path $envFile)) { return "" }
+  $m = Select-String -Path $envFile -Pattern ('^\s*' + $name + '\s*=\s*(.*)$') | Select-Object -Last 1
+  if (-not $m) { return "" }
+  return $m.Matches[0].Groups[1].Value.Trim().Trim('"').Trim("'")
+}
+$voiceUrl = EnvValue "ORION_VOICE_LOCAL_URL"
+$voiceEngine = EnvValue "ORION_VOICE_LOCAL_ENGINE"
+$sample = [Environment]::ExpandEnvironmentVariables((EnvValue "ORION_VOICE_LOCAL_SAMPLE"))
+if ($voiceUrl -and $sample -and $voiceEngine -ne "voicebox" -and (Test-Path $sample)) {
+  $voiceUp = $false
+  try { $r = Invoke-WebRequest -Uri ($voiceUrl.TrimEnd('/') + "/health") -UseBasicParsing -TimeoutSec 2; $voiceUp = ($r.StatusCode -eq 200) } catch { }
+  $uvx = (Get-Command uvx -ErrorAction SilentlyContinue).Source
+  if (-not $uvx) { $uvx = Join-Path $env:USERPROFILE ".local\bin\uvx.exe" }
+  if (-not $voiceUp -and (Test-Path $uvx)) {
+    $voicePort = 8000
+    try { $voicePort = ([Uri]$voiceUrl).Port } catch { }
+    $voiceLog = Join-Path $data "voice.log"
+    $voiceArgs = "--with tokenizers==0.22.1 pocket-tts serve --port $voicePort --default-voice `"$sample`""
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$uvx`" $voiceArgs > `"$voiceLog`" 2>&1`"" -WorkingDirectory $data -WindowStyle Hidden
+  }
+}
+
 # Orion in its own window: Edge (always on Windows 11), or Chrome. Its own profile keeps the mic
 # permission and Orion's settings, and lets the launch sound play without a click.
 $browser = @(
