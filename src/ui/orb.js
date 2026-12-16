@@ -96,7 +96,12 @@ function eclipse(x,R,k,t){
   x.fillStyle=ry;x.fillRect(-R*.45,-.6,R*.9,1.2);                                                           // one fine ray
   x.fillStyle=`rgba(255,250,240,${k})`;x.beginPath();x.arc(0,0,Math.max(1.6,R*.014),0,6.283);x.fill();x.restore()}
 const SPLIT={a:-1.5708,ph:0,last:0,peak:0,flashT:-1};
+/* How Orion waits (16 Dec, option C chosen from the mock-up): "moons": the ring stays whole and still while you pause
+   and while Orion thinks or works; only the three moons move, spreading out evenly and circling the ring. "split" is
+   the old way (the pause line, then the ring splitting into two turning arcs), kept for comparison. */
+const RING_WAIT="moons";
 function splitRing(x,R,cur,t,c,LT){
+  if(RING_WAIT!=="split")return false;
   const sp=Math.min(1,Math.max(0,cur.think+Math.min(1,cur.work))),dt=Math.min(.05,Math.max(0,t-SPLIT.last));SPLIT.last=t;
   if(sp>SPLIT.peak)SPLIT.peak=sp;
   if(sp<.04){if(SPLIT.peak>.6){SPLIT.flashT=t;SPLIT.peak=0}SPLIT.ph=0;return false}
@@ -107,15 +112,22 @@ function splitRing(x,R,cur,t,c,LT){
  * Resting: a slow drift at three speeds. Listening: they gather at the top and swell with the voice. Thinking: they
  * chase round. Working: faster on a tighter track (faster still working harder). Speaking: they pulse with the words.
  * Waiting for your OK: they stop together at the top. Asleep: side by side, still and dim. */
-const MOON={a:[1.9,3.6,5.2],last:0,g:0,spd:1,rad:1,al:1};
+const MOON={a:[1.9,3.6,5.2],last:0,g:0,spd:1,rad:1,al:1,ev:0,lead:0};
 function moons(x,R,ar,S,cur,a,t,B,LT,c){
   const dt=Math.min(.05,Math.max(0,t-MOON.last));MOON.last=t;
-  const st={idle:[1,0,1,1],listening:[1,1,1,1],thinking:[1.6,0,1,.8],working:[2.2,0,1,.8],working_harder:[2.8,0,1,.8],speaking:[2.2,0,1,1],confirm:[0,1,1,1],sleeping:[0,1,1,.35],error:[1,0,1,1]}[S]||[1,0,1,1];
+  const st={idle:[1,0,1,1],listening:[1,1,1,1],thinking:[1.6,0,1,RING_WAIT==="moons"?1:.8],working:[2.2,0,1,.8],working_harder:[2.8,0,1,.8],speaking:[2.2,0,1,1],confirm:[0,1,1,1],sleeping:[0,1,1,.35],error:[1,0,1,1]}[S]||[1,0,1,1];
   const k=1-Math.exp(-dt*3);MOON.spd+=(st[0]-MOON.spd)*k;MOON.g+=(st[1]-MOON.g)*k;MOON.rad+=(st[2]-MOON.rad)*k;MOON.al+=(st[3]-MOON.al)*k;
   const base=[.05,.08,.12],home=S==="sleeping"?[-2.5,-2.38,-2.26]:[-1.75,-1.57,-1.39];
   const lw=Math.max(1.2,R*.008);x.lineWidth=lw;
+  /* waiting (RING_WAIT "moons"): thinking or working, they spread out a third of the way round from each other and
+     circle the ring together, faster the harder Orion works */
+  const busy=RING_WAIT==="moons"&&(S==="thinking"||S==="working"||S==="working_harder"),orbit={thinking:1.25,working:1.8,working_harder:2.4}[S]||0;
+  MOON.ev+=((busy?1:0)-MOON.ev)*k;
+  if(busy&&MOON.ev<.05)MOON.lead=MOON.a[0];
+  MOON.lead+=orbit*dt;
   for(let i=0;i<3;i++){
-    MOON.a[i]+=base[i]*MOON.spd*dt;
+    MOON.a[i]+=base[i]*MOON.spd*dt*(1-MOON.ev);
+    if(MOON.ev>.01){let d=MOON.lead+i*2.0944-MOON.a[i];d=Math.atan2(Math.sin(d),Math.cos(d));MOON.a[i]+=d*Math.min(1,dt*3)*MOON.ev+orbit*dt*MOON.ev}
     if(MOON.g>.01){let d=home[i]-MOON.a[i];d=Math.atan2(Math.sin(d),Math.cos(d));MOON.a[i]+=d*Math.min(1,dt*2.4)*MOON.g}
     const an=MOON.a[i],r=ar*MOON.rad,px=Math.cos(an)*r,py=Math.sin(an)*r;
     const swell=S==="listening"?.35*(cur.heard||0)+.15*(1-(cur.pz||0))*Math.sin(t*3+i):S==="speaking"?.6*a*(.6+.4*Math.sin(t*9+i*2)):0;
@@ -249,7 +261,7 @@ function orbNormal(o,R,t,small,cf){
   {const ek=small||LT?0:(cur.name||0)*B*B;if(ek>.01)eclipse(x,R,ek,t)}
   /* the pause line: the moment you pause, a faint line travels round just inside the ring over the end pause (cur.pz, 0 to 1),
      so you can see the answer is coming; it pulls back if you carry on (agreed from the mock-up, 9 Dec) */
-  if(!small&&cur.pz>.005&&cur.pzA>.01){const al=cur.pzA,end=-1.5708+cur.pz*6.283,rr=R*.9;x.save();x.globalCompositeOperation=LC;x.lineCap="round";
+  if(!small&&RING_WAIT==="split"&&cur.pz>.005&&cur.pzA>.01){const al=cur.pzA,end=-1.5708+cur.pz*6.283,rr=R*.9;x.save();x.globalCompositeOperation=LC;x.lineCap="round";
     x.strokeStyle=LT?rgba(c.map(v=>v*.55),.55*al):`rgba(255,252,244,${.62*al})`;x.lineWidth=Math.max(1.2,R*.013);x.shadowColor=LT?"rgba(0,0,0,0)":rgba(c,.8*al);x.shadowBlur=LT?0:R*.04;
     x.beginPath();x.arc(0,0,rr,-1.5708,end);x.stroke();
     x.fillStyle=LT?rgba(c.map(v=>v*.5),.8*al):`rgba(255,255,255,${.85*al})`;x.beginPath();x.arc(Math.cos(end)*rr,Math.sin(end)*rr,Math.max(1.5,R*.014),0,6.283);x.fill();x.restore()}
@@ -259,11 +271,12 @@ function orbNormal(o,R,t,small,cf){
   x.globalCompositeOperation=LC;
   x.save();x.translate(pl.inner[0],pl.inner[1]);
   x.lineWidth=Math.max(1,R*.014);x.strokeStyle=rgba(c,(.45+.3*cur.think)*B*cur.gm*sg.innerAlpha*(1-(cur.name||0)));
-  if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=-t*R*1.2}
+  const still=RING_WAIT==="moons"; // option C: nothing turns while Orion waits but the moons
+  if(cur.think>.02){x.setLineDash([R*.22,R*.12]);x.lineDashOffset=still?0:-t*R*1.2}
   x.beginPath();x.arc(0,0,R*.8*sg.inner,0,6.283);x.stroke();x.setLineDash([]);
-  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think*sg.innerAlpha);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=t*R*.8;x.beginPath();x.arc(0,0,R*.68*sg.inner,0,6.283);x.stroke();x.setLineDash([])}
+  if(cur.think>.02){x.strokeStyle=rgba(c,.35*cur.think*sg.innerAlpha);x.setLineDash([R*.06,R*.1]);x.lineDashOffset=still?0:t*R*.8;x.beginPath();x.arc(0,0,R*.68*sg.inner,0,6.283);x.stroke();x.setLineDash([])}
   x.restore();
-  if(wk>.02){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
+  if(wk>.02&&RING_WAIT==="split"){const k=wk>1.5?3:2,tr=R*1.13;x.strokeStyle=rgba(c,.18*Math.min(wk,1));x.lineWidth=Math.max(1,R*.01);x.beginPath();x.arc(0,0,tr,0,6.283);x.stroke();
     x.strokeStyle=rgba([255,255,255],.8*Math.min(wk,1));x.lineWidth=Math.max(1.2,R*(.025+.01*wk));x.lineCap="round";
     for(let i=0;i<k;i++){const a0=t*(1.4+wk*1.3)+i*6.283/k,len=.5+.25*Math.sin(t*2+i);x.beginPath();x.arc(0,0,tr,a0,a0+len);x.stroke()}x.lineCap="butt"}
   /* the light that travels round the ring: a soft pulse (chosen over the angled bar, which showed every frame's jump on

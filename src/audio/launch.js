@@ -43,7 +43,7 @@ export const DEFAULT_LAUNCH_SOUND = "horizon";
 /* How the versions are made: classic (below) or studio (audio/launch-studio.js: an ensemble of voices, a real room),
    16 Dec, rendered side by side for the user to choose; classic stays the default until they do. */
 export const LAUNCH_ENGINES = ["classic", "studio"];
-export const DEFAULT_LAUNCH_ENGINE = "classic";
+export const DEFAULT_LAUNCH_ENGINE = "studio"; // chosen by the user from the samples, 16 Dec
 
 /* When the launch sound plays. */
 export const LAUNCH_WHEN = {

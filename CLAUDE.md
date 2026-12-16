@@ -86,7 +86,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Crystal or Horizon) sings the name, one note per letter; both use the version's timing.
   Studio engine (audio/launch-studio.js, 16 Dec, for the user to compare: an ensemble of voice-like waves, five
   resonances, a real room, master EQ and glue; studioGain matches the classic loudness): scheduleLaunch(..., { engine:
-  "studio" }). DEFAULT_LAUNCH_ENGINE stays "classic" until the user picks. Chimes gained four studio styles played
+  "studio" }). DEFAULT_LAUNCH_ENGINE is "studio" (the user liked the samples, 16 Dec); "classic" stays available. Chimes gained four studio styles played
   through a better room (sounds.js hall: Singing bowl, Celesta, Felt piano, Glass harmonica); the default stays Soft chimes.
   Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
   start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
@@ -179,7 +179,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   answered, reply_to), so the question reads "Send to Jordan Hale (jordan@…)" or "Reply to …"; no
   address found means it stops before asking. ui.sendMail sends only after Approve. Texts stay preview.
   tests/unit/outlook.test.js runs it all against a stand-in Microsoft.
-- Pause line (orb.js, agreed from the mock-up 9 Dec): while listening, the moment you pause (after 0.25 s) a faint line
+- Waiting (16 Dec, option C chosen from the samples page; orb.js RING_WAIT = "moons"): while you pause and while Orion
+  thinks or works, the ring stays whole and still and nothing turns (the inner dashed rings stand still, no working arcs);
+  only the three moons move, spreading a third of the way round from each other and circling together (faster working,
+  faster still working harder). The pause line and the split ring below are kept behind RING_WAIT = "split", off.
+- Pause line (orb.js, agreed from the mock-up 9 Dec; off since 16 Dec, see Waiting): while listening, the moment you pause (after 0.25 s) a faint line
   travels round just inside the ring, from the top, over the end pause (app-legacy cur.pz); it pulls straight back when
   you carry on, completes and fades as Orion starts thinking; the moons' sway calms as it goes. Same colours as the ring
   (deep ink on light themes).
@@ -216,7 +220,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
   every event one note (the user's rule): short sour bips (dbip) at their own pitches, a single low growl (dread) for error and sleep; also a choice in Settings → Sounds) unless sounds are off. The name is sung in a key that sounds wrong (launch.js WRONG_NOTES, wrong: true) when Orion starts or wakes compromised. Sounds at the Sounds volume; the
   tone at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
-- Split ring (orb.js splitRing()): only while thinking or working, the ring parts into two arcs (one
+- Split ring (orb.js splitRing(); off since 16 Dec, see Waiting): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.
 - The time and date are in the middle of the O (ui/clock-face.js: seven-segment digits sized to the
