@@ -50,9 +50,12 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   const warn = (p, v) => console.warn(`Orion config: ignored invalid ${p} = ${v}`);
   const server = buildConfig(overridesFromEnv(env, { scope: "server" }), { scope: "server", onInvalid: warn });
   const publicOverrides = overridesFromEnv(env, { scope: "public" }); // never includes server-only or secret entries
-  if (server.secrets.anthropicApiKey && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "cloud";
-  if (server.local.url && publicOverrides["ai.hasLocal"] === undefined) publicOverrides["ai.hasLocal"] = "true";
-  if (server.local.url && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "local"; // no Claude key: the local model alone
+  // .env copied from .env.example spells out the defaults (preview, false); those must not hide a key or a local model.
+  // With a Claude key the page is "cloud", which with a local model is Hybrid (the brain itself is chosen in Settings).
+  const unset = (k, dflt) => publicOverrides[k] === undefined || publicOverrides[k] === dflt;
+  if (server.secrets.anthropicApiKey && (unset("ai.backend", "preview") || publicOverrides["ai.backend"] === "local")) publicOverrides["ai.backend"] = "cloud";
+  if (server.local.url && unset("ai.hasLocal", "false")) publicOverrides["ai.hasLocal"] = "true";
+  if (server.local.url && unset("ai.backend", "preview")) publicOverrides["ai.backend"] = "local"; // no Claude key: the local model alone
   // .env copied from .env.example says ORION_PUBLIC_VOICE_BACKEND=device (the default), which must not stop your voice
   const autoVoice = publicOverrides["voice.backend"] === undefined || publicOverrides["voice.backend"] === "device";
   if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && autoVoice) publicOverrides["voice.backend"] = "cloud";
