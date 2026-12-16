@@ -118,9 +118,11 @@ const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=
 /* Orion's voice follows the volume (0 to 10, tools/control.js voiceGain): up to 6 the audio's own volume, above that through a
    gain on the shared audio (with a limiter), so 7 to 10 really are louder. Until the audio has started (a click), it tops out at 6. */
 let VG=null;
-function voiceRoute(a){const c=sounds.ctx;if(!c||c.state!=="running")return a;try{if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;VG.connect(lim).connect(c.destination)}
-  c.createMediaElementSource(a).connect(VG)}catch{/* left as it is: its own volume still works */}return a}
-const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(VG)VG.gain.value=Math.max(1,g);return Math.min(1,g)};
+function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;VG.connect(lim).connect(c.destination)}return VG}
+function voiceRoute(a){try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(g)}catch{/* left as it is: its own volume still works */}return a}
+/* With the voice routed through the gain, the whole level is set there (16 Dec: 1 and 3 sounded the same on the mini PC,
+   where Edge ignores an audio element's own volume once it is routed); otherwise the element's own volume, up to 6. */
+const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensureVG()){VG.gain.value=g;return 1}return Math.min(1,g)};
 const cloudVoice=createCloudVoice({config,makeAudio:()=>voiceRoute(new Audio())});
 /* "Save what Orion just said" (Settings, Voice): the last answer spoken wholly in your voice, downloaded as an MP3 on this computer */
 $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc").textContent="Nothing to save yet: ask Orion something with \u201cYour voice\u201d chosen, let it finish speaking, then press Save.";return}

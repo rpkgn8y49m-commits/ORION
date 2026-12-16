@@ -352,7 +352,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   stop it; "snooze", "snooze for 15 minutes", "five more minutes" snooze it (10 minutes unless said). Typed works too.
   Volume: 0 to 10 (P.vol in tenths; Settings, Sounds shows the level). By voice: "louder" / "quieter" one level,
   "much louder" three, "volume 7", "max volume", "mute". Orion's own voice follows it (tools/control.js voiceGain):
-  6 sounds as before, 7 to 10 go louder through a gain and limiter on the shared audio (app-legacy voiceRoute); the
+  once the audio has started, your voice's whole level is set on a gain and limiter on the shared audio (app-legacy
+  ensureVG/voiceRoute; 16 Dec: Edge ignored the element's own volume once routed, so 1 and 3 sounded the same), before that the
+  element's own volume up to 6; the
   browser's voices top out at 6. The user found "louder" did nothing above 6 before. Alarms keep their own volume.
   Calculator (Option B, approved; core/calculator.js, tools/calculator.js, #calcwin): a plain sum ("12 times 7", "15% of
   80", "square root of 144") is answered at once in the app, no brain needed; while it's open, "add 10", "divide that
