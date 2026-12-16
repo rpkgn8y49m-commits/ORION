@@ -1,6 +1,7 @@
 /* The start-up launch (agreed from the launch mock-ups, D6): full screen, over everything, while the start-up music
- * plays. Close on the first O: a point of light appears on the first heartbeat at its top and pulses with each beat;
- * on the big hit it blooms and the ring shines into existence there, drawing itself round as the view pulls back;
+ * plays. Close on the first O: a point of light appears on the first heartbeat on Orion's ring beside it, just above the
+ * name, and pulses with each beat; on the big hit it blooms and the ring shines into existence there, drawing itself
+ * round as the view pulls back (the Halo name lies across the ring: R, I and O inside, the first O and the N outside);
  * each letter rises on its sung note; a white bar crosses the letters on a slight diagonal (with the glass tap,
  * audio/glass-tap.js); then the picture fades away, leaving Orion's own ring and name exactly where they were drawn.
  * Drawing only: the caller plays the sounds at the times in cineTimeline() and runs the normal launch underneath.
@@ -11,6 +12,7 @@
  *   geometry() → { cx, cy, R, word: DOMRect, letters: [x of each letter's middle, in the wordmark's 420 units] } */
 
 import { BOOT_MUSIC } from "../audio/boot-music.js";
+import { CAP, RING_START } from "./wordmark.js";
 
 const cl = (u) => (u < 0 ? 0 : u > 1 ? 1 : u), io = (u) => { u = cl(u); return u * u * (3 - 2 * u); };
 const out = (u, k = 3) => 1 - Math.pow(1 - cl(u), k);
@@ -45,12 +47,12 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
 
     // the name, in the wordmark's own units, placed over Orion's own name (G.word) relative to the ring's centre
     const u = G.word.width / 420, wx = G.word.left - G.cx, wy = G.word.top - G.cy;
-    const capU = 72, oX = wx + G.letters[0] * u, oY = wy + (82 - capU / 2) * u, capPx = capU * u;
+    const capU = CAP, BASE = 80.66, oX = wx + G.letters[0] * u, oY = wy + (BASE - capU / 2) * u, capPx = capU * u;
     const word = el.querySelector(".cword");
     Object.assign(word.style, { left: wx + "px", top: wy + "px", width: G.word.width + "px", height: G.word.height + "px" });
     const bm = document.createElement("canvas"); bm.width = 512; bm.height = 256; const b = bm.getContext("2d");
     for (let y = 0; y < 256; y++) for (let k = 0; k < 6; k++) { const a = rnd() * 0.16; b.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a})`; b.fillRect(rnd() * 512 - 100, y, 60 + rnd() * 360, 1); }
-    const txt = (i, fill, extra = "") => `<text x="${G.letters[i].toFixed(2)}" y="82" text-anchor="middle" font-family="Tomorrow,Inter,sans-serif" font-style="italic" font-weight="800" font-size="100" fill="${fill}" ${extra}>${WORD[i]}</text>`;
+    const txt = (i, fill, extra = "") => `<text x="${G.letters[i].toFixed(2)}" y="${BASE}" text-anchor="middle" font-family="Sora,Inter,sans-serif" font-weight="200" font-size="84" fill="${fill}" ${extra}>${WORD[i]}</text>`;
     word.innerHTML = `<defs>
       <linearGradient id="cnM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf7"/><stop offset=".45" stop-color="#f1e8d6"/><stop offset=".55" stop-color="#bfa77c"/><stop offset="1" stop-color="#f4ead6"/></linearGradient>
       <linearGradient id="cnD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a342a"/><stop offset=".5" stop-color="#15120d"/><stop offset="1" stop-color="#2a251c"/></linearGradient>
@@ -58,10 +60,10 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       <linearGradient id="cnB" gradientUnits="userSpaceOnUse" x1="-30" y1="0" x2="30" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff8ea" stop-opacity=".4"/><stop offset=".36" stop-color="#fff"/><stop offset=".64" stop-color="#fff"/><stop offset=".78" stop-color="#fff8ea" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <linearGradient id="cnE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#e8d8b4" stop-opacity=".7"/></linearGradient>
       <pattern id="cnR" patternUnits="userSpaceOnUse" width="210" height="105"><image href="${bm.toDataURL()}" width="210" height="105" preserveAspectRatio="none"/></pattern></defs>
-      <g mask="url(#mB)">${[0, 1, 2, 3, 4].map((i) => `<g class="L">
+      <g>${[0, 1, 2, 3, 4].map((i) => `<g class="L">
         <g class="lm">${txt(i, "url(#cnM)")}</g><g class="lb" style="mix-blend-mode:overlay">${txt(i, "url(#cnR)")}</g><g class="ld">${txt(i, "url(#cnD)")}</g>
         <g class="ls" style="mix-blend-mode:screen">${txt(i, "url(#cnS)")}</g><g class="lg">${txt(i, "url(#cnB)")}</g>
-        <g class="le">${txt(i, "none", 'stroke="url(#cnE)" stroke-width="0.9" stroke-linejoin="round"')}</g></g>`).join("")}</g>`;
+        <g class="le">${txt(i, "none", 'stroke="url(#cnE)" stroke-width="0.5" stroke-linejoin="round"')}</g></g>`).join("")}</g>`;
     const Ls = [...word.querySelectorAll(".L")].map((L) => ({ L, m: L.querySelector(".lm"), b: L.querySelector(".lb"), d: L.querySelector(".ld"), s: L.querySelector(".ls"), g: L.querySelector(".lg"), e: L.querySelector(".le") }));
     const setLetter = (i, { a = 1, dy = 0, metal = 1, brush = 0.5, dark = 0, glow = 0, spec = 0, bar = 0 }, big) => {
       const l = Ls[i]; l.L.style.opacity = a; l.L.style.transform = `translate(0px,${dy.toFixed(2)}px)`;
@@ -69,8 +71,8 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       l.L.style.filter = !big && glow > 0.02 ? `drop-shadow(0 0 ${(3 + 12 * glow).toFixed(1)}px rgba(255,220,170,${(0.85 * glow).toFixed(2)}))` : "";
     };
 
-    // the ring: drawn in px about the ring's centre; it starts small, over the top of the first O, and opens out to
-    // Orion's own ring as it draws round
+    // the ring: drawn in px about the ring's centre; it starts on Orion's own ring beside the first O, just above the
+    // name (wordmark.js RING_START), and draws round from there
     const ring = el.querySelector(".cring"), RB = G.R * 1.3;
     Object.assign(ring.style, { left: -RB + "px", top: -RB + "px", width: 2 * RB + "px", height: 2 * RB + "px" });
     ring.setAttribute("viewBox", `${-RB} ${-RB} ${2 * RB} ${2 * RB}`);
@@ -80,8 +82,8 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       <path class="re" fill="none" stroke="#5c4b31" stroke-width="${2.9 * sw}" stroke-linecap="round"/>
       <path class="rm" fill="none" stroke="url(#cnG)" stroke-width="${2.1 * sw}" stroke-linecap="round"/>`;
     const rp = [...ring.querySelectorAll("path")];
-    const P1 = { x: oX, y: -Math.sqrt(Math.max(0, G.R * G.R - oX * oX)) };          // above the first O on Orion's ring
-    const P0 = { x: oX, y: oY - capPx * 0.5 - capPx * 0.55 };                         // just above the top of the O
+    const P1 = { x: G.R * Math.cos(RING_START), y: G.R * Math.sin(RING_START) };     // on Orion's ring, beside the first O
+    const P0 = P1;
     const r0 = Math.hypot(P0.x, P0.y), a0 = Math.atan2(P0.y, P0.x), a1 = Math.atan2(P1.y, P1.x);
     const arc = (r, a, sweep) => {
       if (sweep <= 0.0005) return "";
@@ -93,7 +95,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
     // the camera: scale s about point F (ring space), drawn at screen point C
     const cam = el.querySelector(".cam"), CAM = { s: 1, F: { x: 0, y: 0 }, C: { x: G.cx, y: G.cy } };
     const toScreen = (x, y) => ({ x: CAM.C.x + (x - CAM.F.x) * CAM.s, y: CAM.C.y + (y - CAM.F.y) * CAM.s });
-    const s0 = (0.58 * H) / capPx, F0 = { x: oX, y: oY - capPx * 0.6 };
+    const s0 = (0.58 * H) / capPx, F0 = { x: (oX + P1.x) / 2, y: oY - capPx * 0.6 }; // the first O and the point of light, both in view
 
     const stars = [...Array(Math.round(260 + W * H / 4000))].map(() => ({ x: rnd() * 2 - 1, y: rnd() * 2 - 1, z: rnd(), tw: rnd() * 6.28 }));
     const dust = [...Array(140)].map(() => ({ x: (rnd() - 0.5) * W * 1.6, y: (rnd() - 0.5) * H * 1.6, z: 0.2 + rnd() * 0.8, ph: rnd() * 6.28 }));
@@ -140,7 +142,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
         BG.fillStyle = `rgba(255,246,230,${(starA * (0.15 + 0.6 * s.z) * (0.65 + 0.35 * Math.sin(s.tw + t * 1.7))).toFixed(3)})`; BG.fillRect(x, y, 0.6 + s.z * 0.9, 0.6 + s.z * 0.9); }
       cam.style.transform = `translate(${(CAM.C.x - CAM.F.x * CAM.s).toFixed(2)}px,${(CAM.C.y - CAM.F.y * CAM.s).toFixed(2)}px) scale(${CAM.s.toFixed(4)})`;
       const big = CAM.s > 2.2; // filters on a big close-up are far too slow to draw: the canvas light carries it there
-      // the ring, opening out from over the O to Orion's own as it draws
+      // the ring, drawing round from beside the first O
       const rr = mix(r0, G.R, io(dr)), ra = mix(a0, a1, io(dr)), d = arc(rr, ra, dr);
       rp.forEach((p) => p.setAttribute("d", d)); rp[0].style.display = big ? "none" : "";
       // the letters

@@ -24,7 +24,7 @@ body.light.cool .ask b{color:#1d4fae}
 body.light.cool .steps i{border-color:rgba(30,60,110,.3)}
 body.light.cool .wmb{filter:drop-shadow(0 2px 5px rgba(20,45,90,.22))}
 /* the logo's ring on Ivory: a deeper gold, like the lettering */
-body.light:not(.cool) .wring{stroke:color-mix(in srgb,rgb(var(--st)) 30%,#4a2f06);stroke-width:8.5;filter:none}
+body.light:not(.cool) .wring{stroke:color-mix(in srgb,rgb(var(--st)) 30%,#4a2f06);stroke-width:6;filter:none}
 /* the clock on Ivory: a deeper gold, so it reads on the light satin */
 body.light:not(.cool).lay .face{color:color-mix(in srgb,rgb(var(--st)) 30%,#4a2f06)}
 body.light:not(.cool).lay .face .off{opacity:.09}

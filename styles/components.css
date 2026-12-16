@@ -339,8 +339,8 @@ body.greeting #sugg,body.greeting .note{opacity:0!important;pointer-events:none;
 .pcard{border-color:rgba(var(--st),.35)}
 .sw[aria-checked="true"]{box-shadow:0 0 14px rgba(var(--st),.25)}
 
-/* the logo: the ORION wordmark with Orion's ring, in the state colour, passing behind it through the middle of
-   the first O and the N (drawn inside #wms by wordmark.js, with a thin gap round the letters).
+/* the logo: the ORION wordmark (Halo) with Orion's ring, in the state colour, running through the gaps either side of
+   R I O, so the first O and the N sit outside it (drawn inside #wms by wordmark.js).
    Top left of the assistant page, above the time; no top bar. */
 .logo{position:relative;display:grid;place-items:center;width:112px;height:74px;margin:0 0 6px -4px;pointer-events:auto}
 .logo .wms{position:relative;height:23px;width:96px;overflow:visible}

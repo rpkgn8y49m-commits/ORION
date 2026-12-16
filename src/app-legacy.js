@@ -36,7 +36,7 @@ import { createTasksView } from "./ui/tasks-view.js";
 import { createNotesView } from "./ui/notes-view.js";
 import { createDefaultTools } from "./tools/index.js";
 import { createAssistant } from "./core/assistant.js";
-import { WORDMARKS, createWordmark, FIRST_O } from "./ui/wordmark.js";
+import { WORDMARKS, createWordmark, RING_START, LETTERS } from "./ui/wordmark.js";
 import { metal, applyMetal } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 import { scheduleBootMusic } from "./audio/boot-music.js";
@@ -146,7 +146,7 @@ const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
 let breath=0;/* how much Orion is speaking, followed slowly: the backdrop and the travelling light use it */
-const cur={pz:0,pzA:0,c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,mic:0,heard:0,work:0,conf:0,err:0,gm:1,face:0};
+const cur={pz:0,pzA:0,name:0,c:[...ST.idle.colour],spin:.15,amp:0,think:0,listen:0,mic:0,heard:0,work:0,conf:0,err:0,gm:1,face:0};
 const lab=s=>statusText(s,{wake:P.wake,reason:M.reason});
 /* "rested": Orion has been idle for a moment. The clock waits for it, so a quick pass through idle (Keep
  * listening reopening the mic after an answer) does not flash the time up before the mic. */
@@ -739,10 +739,8 @@ $("mode").onclick=()=>{const k=Object.keys(DEPTHS);P.depth=k[(k.indexOf(P.depth)
 /* ---------- boot, sleep, wake ---------- */
 const greet=()=>{const h=new Date().getHours();return (h<5?"Good evening":h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(P.callme?`, ${P.callme}`:"")};
 let launchT=0,nameGoT=0;const NAME_FADE_MS=520; /* the name's quick fade (styles: .namegoing) before the clock */
-/* the launch ring starts on Orion's ring straight above the first O of the name (about 10 o'clock) */
-function bootStartAngle(){const w=$("wmb").getBoundingClientRect(),st=$("stage"),sr=st.getBoundingClientRect(),cs=getComputedStyle(st);
-  const R=parseFloat(cs.getPropertyValue("--orb-r")),cx=sr.left+sr.width/2;if(!R||!w.width)return null; /* not laid out yet: the frame loop asks again */
-  const dx=Math.max(-R*.9,Math.min(R*.9,w.left+w.width*FIRST_O-cx));return Math.atan2(-Math.sqrt(R*R-dx*dx),dx)}
+/* the launch ring starts on Orion's ring just above the name, beside the first O (wordmark.js RING_START) */
+function bootStartAngle(){return RING_START}
 let bootStart=null;
 /* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
@@ -770,7 +768,7 @@ let starting=false;
 const cine=createCineLaunch({geometry(){const st=$("stage"),sr=st.getBoundingClientRect(),cs=getComputedStyle(st),w=$("wmb").getBoundingClientRect();
   const R=parseFloat(cs.getPropertyValue("--orb-r"))||Math.min(innerWidth,innerHeight)*.22,cy=parseFloat(st.style.getPropertyValue("--orb-cy"));
   const xs=[...$("wmb").querySelectorAll(".wl text")].slice(0,5).map(t=>+t.getAttribute("x"));
-  return {cx:sr.left+sr.width/2,cy:Number.isFinite(cy)?sr.top+cy:w.top+w.height/2,R,word:w,letters:xs.length===5&&xs.every(Number.isFinite)?xs:[51,128,193,264,355]}}});
+  return {cx:sr.left+sr.width/2,cy:Number.isFinite(cy)?sr.top+cy:w.top+w.height/2,R,word:w,letters:xs.length===5&&xs.every(Number.isFinite)?xs:LETTERS.map(l=>l.x)}}});
 function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot(false,{launch:true});return}
   if(V!=="assistant")show("assistant"); /* the opening lands on Orion's own ring: opened on another page (a refresh in Settings) it would stay black */
   starting=true;document.body.classList.add("waking","booting");setState("idle");
@@ -930,7 +928,7 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   {const E=config.voice.endPauseMs,G=250,q=S==="listening"&&heardAt>listenAt?Math.max(0,Math.min(1,(now-heardAt-G)/(E-G))):0;
    if(S==="listening"){cur.pzA=1;cur.pz=lerp(cur.pz,q,1-Math.exp(-dt*(q>cur.pz?14:10)))}
    else{if(cur.pz>.02)cur.pz=lerp(cur.pz,1,1-Math.exp(-dt*12));cur.pzA=lerp(cur.pzA,0,1-Math.exp(-dt*5));if(cur.pzA<.02)cur.pz=0}}
-  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")&&!document.body.classList.contains("namegoing")?1:0,k*1.5);cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
+  cur.work=lerp(cur.work,S==="working"?1:S==="working_harder"?2:0,k);cur.conf=lerp(cur.conf,S==="confirm"?1:0,k);cur.err=lerp(cur.err,S==="error"?1:0,k);cur.face=lerp(cur.face,P.faceClock&&S==="idle"&&document.body.classList.contains("rested")&&!document.body.classList.contains("launching")&&!document.body.classList.contains("namegoing")?1:0,k*1.5);cur.name=lerp(cur.name||0,document.body.classList.contains("launching")||document.body.classList.contains("cinename")?1:0,k*1.5); /* the name lies across the ring: the inner ring steps back */cur.gm=lerp(cur.gm,S==="sleeping"?.25*(1+(reduce.matches?.08:.5)*sleepPulse(now/1000)):1,k*.7);
   if(now-driftAt>2000&&orbSm.r){driftAt=now;const d=reduce.matches?{x:0,y:0}:clockDrift(now/1000,orbSm.r),fs=$("face").style;fs.setProperty("--fdx",d.x.toFixed(2)+"px");fs.setProperty("--fdy",d.y.toFixed(2)+"px")}
   dvoice.decay(dt);let aT=0;if(S==="speaking")aT=ext!=null?ext:dvoice.speaking?Math.min(1,.08+.92*dvoice.level*(.55+.45*Math.abs(Math.sin(now/1000*13)))):speechLike(now/1000);
   else if(S==="listening")aT=.25+.2*Math.sin(now/260);else if(S==="working_harder")aT=.15+.1*Math.sin(now/90);else if(S==="working"||S==="thinking")aT=.08;

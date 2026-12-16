@@ -16,7 +16,7 @@ Done: styles in styles/, state machine in src/state/, backdrop in src/ui/backdro
 with dev/theme-gallery.html), AI client and prompts in src/ai/ (backends: preview, and cloud =
 Claude Haiku 5.5 through the server proxy scripts/ai-proxy.mjs; local comes with the mini PC),
 tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
-src/ui/wordmark.js, the launch sound in src/audio/launch.js and voice typing in src/voice/listen.js
+src/ui/wordmark.js (Halo lettering), the launch sound in src/audio/launch.js and voice typing in src/voice/listen.js
 (browser speech recognition; the wake word comes with the desktop app).
 Also moved: settings (src/settings.js), the chimes and interface sounds (src/audio/sounds.js), the
 computer's voices (src/voice/device-voice.js), drawing the O (src/ui/orb.js), the waveform
@@ -85,9 +85,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
   start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
   (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up music turns it off).
-  Close on the first O: a point of light appears at its top on the first heartbeat (never before) and pulses with each
-  beat; on the hit it blooms (no sparks) and the ring shines into existence there, drawing itself round as the view pulls
-  back and opening out to Orion's own ring; each letter rises on its note as Orion sings its name (the launch sound, when
+  Close on the first O: a point of light appears on Orion's ring beside it, just above the name (RING_START), on the
+  first heartbeat (never before) and pulses with each beat; on the hit it blooms (no sparks) and the ring shines into
+  existence there, drawing itself round as the view pulls back; each letter rises on its note as Orion sings its name (the launch sound, when
   the music has finished); then a white bar crosses the letters on a slight diagonal, seen only on the letters, with a
   crystal-glass tap (audio/glass-tap.js: the launch sound's fifth high up, a high E for Horizon, short and a touch
   muffled); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
@@ -102,12 +102,20 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Without the start-up screen the sound plays on the first launch of the day by default (Play the launch sound).
   Browsers hold sound back until a click or key press, so while sound is held back and will play, a start screen
   ("Click anywhere to begin") takes that click first; on the hub, Edge may play sound at once and skips it.
-- No top bar. Top left: the logo (the ORION wordmark with Orion's ring, in the state colour, passing
-  behind the word through the middle of the first O and the N, with a thin gap round the letters).
-- Lettering: Frontier Blade only (Tomorrow ExtraBold Italic, one slanted cut through each O, mask mB in
-  index.html), in the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes).
-  It replaced the Russo One / Audiowide styles because they looked too like a film studio's mark: do not bring those back.
-  The app icon is the cut O (assets/icon-*.png, rendered from the font).
+- No top bar. Top left: the logo (the ORION wordmark with Orion's ring, in the state colour, running through the
+  gaps beside R I O, so the first O and the N sit outside it).
+- Lettering: Halo only (agreed from the mock-ups, 16 Dec): Sora Light (200), widely spaced, self-hosted in assets/fonts
+  (OFL; Sora 600 for the takeover's ERROR), laid across Orion's ring like an eclipse: R, I and O inside the ring, the first
+  O and the N outside, the ring through the gaps either side with the same clear gap (wordmark.js LETTERS and RING, worked
+  out from the font's metrics; tests/unit/launch.test.js checks the gaps). The big name is WIDTH_PER_R (3.385) times the
+  ring's radius wide (layouts.css; on a narrow phone it may shrink to 96% of the width), and the inner ring fades while
+  the name shows (cur.name). In the metal (dark themes), a deeper metal (Ivory) or deep ink (cool bright themes). It
+  replaced Frontier Blade (Tomorrow ExtraBold Italic with cut O's), which replaced Russo One / Audiowide (too like a film
+  studio's mark): bring none of them back.
+  The app icon is the eclipse (agreed from the mock-ups, 16 Dec): a fine white-gold ring round a dark moon with a faint
+  cool rim, a soft corona and a warm flare at the top right, on a faint night-blue glow. Sources assets/icon.svg,
+  icon-small.svg (taskbar and tab sizes: bolder ring, no ray) and icon-square.svg (full bleed: 180, 512); the PNGs and
+  windows/orion.ico are rendered from them in headless Chrome.
 - Metal (Settings → Look → Ring colour; ui/metal.js): White gold (default, the brand), Champagne, Platinum or Yellow gold.
   It changes only Orion's ring at rest (and the clock, which follows the ring); the lettering, --acc and --mt always stay
   White gold's, and the lettering always follows the theme (the Lettering choice is hidden): the user's decision.
@@ -115,14 +123,14 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   lettering's gradients (#wgB, #wgD), --acc and --mt, the travelling light and the theme thumbnails. The small logo
   has its own paler gradient (#wgL: warm silver for White gold, which looked too golden at that size).
 - Launch: the ring draws on in 1.1 s with round ends, a clean flash where it starts and where it joins
-  (no electric sparks: they looked cheap); the name inside the ring is nearly as wide as the inner ring (1.62 × R).
+  (no electric sparks: they looked cheap); the name lies across the ring (see Lettering).
   The travelling light is a soft pulse (chosen from mock-ups over the angled bar, whose jumps showed at low frame
   rates): it fades in, drifts about 50 degrees and fades out every 4.6 s, somewhere new each time.
   On every theme the glint is kept on the ring itself (clipped to its band: no fuzzy ball past its edges, the user's choice).
   Dark themes have the same deeper turning shading as the light ones, its darker bands in the ring's own colour (option A).
   Light themes have no travelling light (it could only show as a dark smudge on a pale ring): instead the ring's slowly
   turning shading is deeper, with near-white highlights (LIGHT_TONES peak, peak2; option 3, chosen from mock-ups).
-  The ring starts straight above the first O of the name (wordmark.js FIRST_O) and draws round to meet itself.
+  The ring starts on itself just above the name, beside the first O (wordmark.js RING_START), and draws round to meet itself.
 - Moons (orb.js moons()): three tiny rings replace the old dots, each at its own speed. Per state: drift round
   the top at rest; gather at the top and swell with your words while listening; calmer while thinking
   or working; pulse with the voice while speaking; hold still at the top for your OK; gather aside and dim asleep.
