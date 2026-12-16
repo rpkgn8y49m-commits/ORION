@@ -191,9 +191,11 @@ function wakeSync(){let want=false;try{want=wakeWanted()}catch{/* still starting
   if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint}),
     onWake:rest=>{if(!wakeWanted())return;wakeL.stop();if(S==="sleeping")wakeUp(true);convo=true;
       if(rest.length>1){$("q").value="";send(rest,{voice:true})}else listenStart()},
-    onError:r=>{wakeL?.stop();wakeErr=Date.now()+(r==="blocked"||r==="no-mic"?60000:15000);setTimeout(wakeSync,r==="blocked"||r==="no-mic"?60500:15500)}});wakeL.start()}
+    onHearing:on=>$("wakemark").classList.toggle("hear",on),
+    onHeard:(said,ok)=>{if(!P.wakeTest)return;const w=$("wakeheard");w.textContent=said?(ok?"Heard “Orion”: ":"Heard: ")+"“"+said+"”":"Heard talking, but no words";w.hidden=false;clearTimeout(w._t);w._t=setTimeout(()=>{w.hidden=true},5000)},
+    onError:r=>{if(P.wakeTest){const w=$("wakeheard");w.textContent="Couldn't turn it into words ("+r+")";w.hidden=false}wakeL?.stop();wakeErr=Date.now()+(r==="blocked"||r==="no-mic"?60000:15000);setTimeout(wakeSync,r==="blocked"||r==="no-mic"?60500:15500)}});wakeL.start()}
   else if(!want&&wakeL?.active)wakeL.stop();
-  $("wakemark").hidden=!(want&&wakeL?.active)}
+  $("wakemark").hidden=!(want&&wakeL?.active);if(!(want&&wakeL?.active))$("wakemark").classList.remove("hear")}
 document.addEventListener("visibilitychange",()=>wakeSync());
 /* Go to sleep when idle (Settings → General; 10, 20 or 30 minutes, or never; 30 by default, the user's wish 16 Dec):
  * only resting on the assistant page, with nothing ringing or being said; any touch, key or change of state counts. */
