@@ -122,8 +122,8 @@ export function serverTranscribe({ endpoint, fetchImpl = globalThis.fetch, timeo
   return async (wav) => {
     let res;
     try { res = await fetchImpl(endpoint, { method: "POST", headers: { "content-type": "audio/wav" }, body: wav, signal: AbortSignal.timeout(timeoutMs) }); }
-    catch { throw { reason: "network" }; }
-    if (!res.ok) throw { reason: res.status === 503 ? "network" : "failed" };
+    catch { throw { reason: "no-server" }; } // the Orion server isn't answering
+    if (!res.ok) throw { reason: res.status === 502 || res.status === 503 ? "private-down" : "failed" }; // Whisper isn't answering
     const data = await res.json().catch(() => ({}));
     return typeof data.text === "string" ? data.text : "";
   };

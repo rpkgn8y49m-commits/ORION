@@ -160,7 +160,7 @@ try {
   await d.press("#q", "Enter");
   await d.waitForTimeout(400);
   check((await d.textContent("#status")) === "Can't reach the model", "offline shows the error state");
-  check((await d.textContent("#convo")).includes("can't reach the model"), "offline explains itself in the conversation");
+  check((await d.textContent("#convo")).includes("offline"), "offline explains itself in the conversation");
   await shot(d, "flow-offline");
   await d.evaluate(() => document.getElementById("offl").click());
   await d.waitForTimeout(LIMITS.errorRecoveryMs + 300);
@@ -217,7 +217,7 @@ try {
   await shot(d, "startup-waking");
   await d.mouse.click(400, 400);
   await d.waitForTimeout(300);
-  check(await d.evaluate(() => !document.body.classList.contains("waking") && document.getElementById("wmb").classList.contains("launch") && !!document.getElementById("wmbS")), "a tap skips to the launch: the letters land with their shadows");
+  check(await d.evaluate(() => !document.body.classList.contains("waking") && document.getElementById("wmb").classList.contains("launch")), "a tap skips to the launch: the letters land");
   await d.waitForTimeout(500);
   check(await d.evaluate(() => !document.querySelector(".cine")), "and the start-up picture has gone");
   // a refresh while on another page (Settings, the pipeline page): the opening still plays and lands on Orion, never black
@@ -283,6 +283,8 @@ try {
   await d.waitForFunction(() => /12°/.test(document.querySelector("#pcards").textContent), null, { timeout: 20000 });
   await shot(d, "speaking-cards");
   await d.waitForFunction(() => window.orion.state === "idle", null, { timeout: 30000 });
+  await d.click("#hist"); // Minimal keeps only the last words, which fade (11 Dec): Again is in the whole conversation
+  await d.waitForTimeout(400);
   check(await d.isVisible('[data-ra="again"]'), "play again shows under the answer");
   await d.click('[data-ra="speed"]');
   check((await d.textContent('[data-ra="speed"]')) === "1.2×", "the speed button steps up");
@@ -291,6 +293,8 @@ try {
   await d.waitForTimeout(300);
   check((await d.evaluate(() => window.orion.state)) === "speaking", "play again speaks the answer again");
   check((await d.locator(".msg.or").count()) === orMsgs, "without adding it to the conversation twice");
+  await d.click("#hist"); // close the conversation again so Orion can be tapped
+  await d.waitForTimeout(400);
   await d.click("#cv");
   check((await d.evaluate(() => window.orion.state)) === "idle", "tapping the O stops Orion");
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createAssistant, CUES } from "../../src/core/assistant.js";
+import { createAssistant, CUES, FALLBACK_NOTE } from "../../src/core/assistant.js";
 import { createStateMachine } from "../../src/state/machine.js";
 import { createAIClient } from "../../src/ai/client.js";
 import { createPreviewBackend } from "../../src/ai/backends/preview.js";
@@ -22,7 +22,7 @@ function fakeUI() {
   return ui;
 }
 function setup({ overrides = {}, settings = {}, backends, online = true, instant = null } = {}) {
-  const config = buildConfig({ "ai.previewPace": "0", "timeouts.afterSpeakingMs": "0", ...overrides });
+  const config = buildConfig({ "ai.previewPace": "0", "timeouts.afterSpeakingMs": "0", "ai.retryAfterMs": "0", ...overrides });
   const machine = createStateMachine({ config, report: () => {} });
   const states = [];
   machine.on((c) => states.push(c.to));
@@ -93,7 +93,7 @@ test("offline: an error message, the error state, then idle by itself", async ()
   await a.send("hello");
   assert.equal(machine.state, "error");
   assert.equal(machine.reason, "offline");
-  assert.match(ui.log.find(([k]) => k === "orion")[1], /can't reach the model/);
+  assert.match(ui.log.find(([k]) => k === "orion")[1], /offline/);
   await until(() => machine.state === "idle");
 });
 
@@ -235,4 +235,78 @@ test("a short cue fills a long wait in a spoken conversation, never when typed",
   await a.send("and the night before?", { voice: true });
   assert.equal(cues.length, 2);
   assert.notEqual(cues[1], cues[0], "never the same twice running");
+});
+
+/* Reliability (roadmap 6b): one quiet retry, then the model on this machine, then a plain message. */
+const says = (text) => ({ name: "x", needsNetwork: false, ask: async function* () { yield { type: "text", text }; yield { type: "done" }; } });
+const failing = (reason, count = { n: 0 }) => ({ name: "x", needsNetwork: false, count, ask: async function* () { count.n++; yield { type: "error", reason }; } });
+const flaky = () => { let n = 0; return { name: "x", needsNetwork: false, ask: async function* () { if (n++ === 0) { yield { type: "error", reason: "busy" }; return; } yield { type: "text", text: "Second time lucky." }; yield { type: "done" }; } }; };
+const RELIABLE = { "ai.backend": "cloud", "ai.hasLocal": "true", "timeouts.errorRecoveryMs": "50" };
+
+test("Claude busy once: a quiet second try answers, with no error shown", async () => {
+  const { a, ui, machine } = setup({ overrides: RELIABLE, settings: { brain: "cloud" }, backends: { cloud: flaky(), local: says("unused") } });
+  await a.send("hello");
+  assert.ok(ui.log.some(([k, t]) => k === "speak" && t === "Second time lucky."));
+  assert.ok(!ui.log.some(([k]) => k === "orion"));
+  assert.notEqual(machine.state, "error");
+});
+
+test("Claude can't answer: the model on this machine does, and says so first", async () => {
+  const c = { n: 0 };
+  const { a, ui } = setup({ overrides: RELIABLE, settings: { brain: "hybrid" }, backends: { hybrid: failing("busy", c), local: says("It's 4pm.") } });
+  await a.send("what time is it");
+  assert.equal(c.n, 2, "Claude was tried twice");
+  const spoken = ui.log.find(([k]) => k === "speak")[1];
+  assert.equal(spoken, FALLBACK_NOTE + " It's 4pm.");
+  assert.equal(a.history.at(-1).content, spoken);
+});
+
+test("no credit left (bad-request): the model on this machine answers at once, no retry", async () => {
+  const c = { n: 0 };
+  const { a, ui } = setup({ overrides: RELIABLE, settings: { brain: "cloud" }, backends: { cloud: failing("bad-request", c), local: says("Hello.") } });
+  await a.send("hi");
+  assert.equal(c.n, 1);
+  assert.match(ui.log.find(([k]) => k === "speak")[1], /model on this machine/);
+});
+
+test("Claude and this machine both down: one plain message, then idle", async () => {
+  const { a, ui, machine } = setup({ overrides: RELIABLE, settings: { brain: "cloud" }, backends: { cloud: failing("offline"), local: failing("no-local") } });
+  await a.send("hi");
+  assert.match(ui.log.find(([k]) => k === "orion")[1], /Claude or the model on this machine/);
+  await until(() => machine.state === "idle");
+});
+
+test("Local never falls back to Claude", async () => {
+  const c = { n: 0 };
+  const { a, ui } = setup({ overrides: RELIABLE, settings: { brain: "local" }, backends: { cloud: failing("busy", c), local: failing("no-local") } });
+  await a.send("hi");
+  assert.equal(c.n, 0);
+  assert.match(ui.log.find(([k]) => k === "orion")[1], /model on this machine/);
+});
+
+test("without a local model, Claude's error is said plainly after one retry", async () => {
+  const c = { n: 0 };
+  const { a, ui } = setup({ overrides: { ...RELIABLE, "ai.hasLocal": "false" }, settings: { brain: "cloud" }, backends: { cloud: failing("busy", c) } });
+  await a.send("hi");
+  assert.equal(c.n, 2);
+  assert.match(ui.log.find(([k]) => k === "orion")[1], /busy/);
+});
+
+test("a refusal is never retried or passed on", async () => {
+  const c = { n: 0 };
+  const { a, ui } = setup({ overrides: RELIABLE, settings: { brain: "cloud" }, backends: { cloud: failing("refusal", c), local: says("unused") } });
+  await a.send("hi");
+  assert.equal(c.n, 1);
+  assert.match(ui.log.find(([k]) => k === "orion")[1], /can't help/);
+});
+
+test("a spoken question that fails gets a spoken answer, and a stuck one says it stopped", async () => {
+  const { a, ui } = setup({ overrides: { ...RELIABLE, "ai.hasLocal": "false" }, settings: { brain: "cloud" }, backends: { cloud: failing("offline") } });
+  await a.send("hi", { voice: true });
+  assert.match(ui.log.find(([k]) => k === "speak")[1], /offline/);
+  const hung = { name: "hung", needsNetwork: false, ask: async function* (o) { await new Promise((r) => o.signal.addEventListener("abort", r)); } };
+  const t = setup({ backends: { preview: hung }, overrides: { "timeouts.thinkingMs": "1000", "timeouts.errorRecoveryMs": "50", "ai.requestTimeoutMs": "5000" } });
+  await t.a.send("hello");
+  await until(() => t.ui.log.some(([k]) => k === "orion"), 3000);
+  assert.match(t.ui.log.find(([k]) => k === "orion")[1], /taking too long/);
 });

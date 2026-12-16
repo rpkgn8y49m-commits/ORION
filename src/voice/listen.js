@@ -73,4 +73,6 @@ export const LISTEN_MESSAGES = {
   nothing: "I didn't catch anything. Tap the mic and try again.",
   closed: "Mic closed. Tap the mic to talk again.",
   failed: "Voice typing stopped unexpectedly. Try again.",
+  "private-down": "I can't hear you right now: the speech-to-text on this machine isn't answering. Type instead, or restart Orion with its shortcut.",
+  "no-server": "I can't reach the Orion server, so I can't hear you. Restart Orion with its shortcut.",
 };

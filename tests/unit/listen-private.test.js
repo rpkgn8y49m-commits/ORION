@@ -108,3 +108,11 @@ test("the server passes the recording to whisper-server and never logs the words
     await new Promise((ok) => fake.close(ok));
   } finally { await new Promise((ok) => whisper.close(ok)); }
 });
+
+test("serverTranscribe says which part isn't answering: the Orion server, or Whisper", async () => {
+  const { serverTranscribe } = await import("../../src/voice/listen-private.js");
+  const down = serverTranscribe({ endpoint: "/api/listen", fetchImpl: async () => { throw new TypeError("fetch failed"); } });
+  await assert.rejects(down(new Uint8Array(44)), { reason: "no-server" });
+  const whisper = serverTranscribe({ endpoint: "/api/listen", fetchImpl: async () => ({ ok: false, status: 502 }) });
+  await assert.rejects(whisper(new Uint8Array(44)), { reason: "private-down" });
+});

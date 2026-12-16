@@ -822,7 +822,7 @@ const {WX,paintWeather,paintForecast,wxUI,weatherFor}=createWeatherView({$,esc,c
 createOutlookPanel({$,OL,mailOpen:()=>setOpen==="mail",closeMail:()=>closeSet(),onChange:()=>render()});
 const clock=()=>{const d=new Date();momentNow=MOMENT_ASKED||datedMoment(d);paintWeather(d);if(activeTheme(P,d)!==curTheme)sync();$("clock").textContent=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});paintFace(d);const on=navigator.onLine&&!offline;
   $("rNet").innerHTML=`<span class="dot${on?"":" off"}"></span>${on?"Online":"Offline"}`;$("rBrain").textContent={local:"Local brain",hybrid:"Hybrid brain",cloud:"Cloud brain"}[P.brain]};
-clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",clock);addEventListener("offline",clock);
+clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=perfText()},5000);addEventListener("online",()=>{clock();notice("Back online.")});addEventListener("offline",()=>{clock();notice(P.brain==="local"?"This machine is offline. Local still works.":"This machine is offline. Timers, notes, tasks and the Local brain still work; Claude needs the internet.")});
 
 /* ---------- settings ---------- */
 /* Settings → General → Brain: what leaves this computer with the brain chosen */

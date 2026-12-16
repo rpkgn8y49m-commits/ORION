@@ -39,19 +39,25 @@ function buffered(events) {
 }
 
 const ERROR_MESSAGES = {
-  offline: "I can't reach the model right now. Check your connection, or switch the brain to Local in Settings.",
-  timeout: "That took too long, so I stopped. Try again, or ask for a quicker answer.",
-  "no-local": "I can't reach the model on this machine. Check that Ollama or LM Studio is running, then try again.",
+  offline: "I'm offline, so I can't reach Claude. Timers, notes, tasks and the Local brain still work on this machine.",
+  timeout: "That was taking too long, so I stopped. Try again, or ask it a simpler way.",
+  "no-local": "I can't reach the model on this machine. Check that LM Studio is running (restarting Orion starts it), then try again.",
   "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in Settings to use Claude.",
-  "no-server": "I can't reach the Orion server. Start it with npm run dev, then try again.",
-  "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart the server.",
+  "no-server": "I can't reach the Orion server. Restart Orion with its shortcut, then try again.",
+  "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart Orion.",
   auth: "Claude didn't accept the API key. Check ANTHROPIC_API_KEY in the .env file.",
-  busy: "Claude is busy right now. Give it a moment and try again.",
+  busy: "Claude is busy and didn't answer when I tried again. Give it a minute.",
   refusal: "I can't help with that one.",
-  "bad-request": "Claude turned that request down. If it keeps happening, check the account has credit; the server window has the details.",
-  setup: "The Claude connection isn't installed. Run npm install, then restart the server.",
-  default: "Something went wrong on my side. Try again.",
+  "bad-request": "Claude turned that request down. If it keeps happening, check the account still has credit; the server window has the details.",
+  setup: "The Claude connection isn't installed. Run npm install, then restart Orion.",
+  "both-down": "I can't reach Claude or the model on this machine right now. Try again in a minute; if it keeps happening, restart Orion.",
+  default: "Something went wrong, and trying again didn't help. Try once more in a moment.",
 };
+/* Said first when Claude can't be reached and the model on this machine answers instead (never the other way round:
+ * falling back to this machine only keeps more private). */
+export const FALLBACK_NOTE = "I can't reach Claude right now, so this answer is from the model on this machine.";
+const RETRY = new Set(["busy", "default"]); // worth one quiet second try
+const FALL_BACK = new Set(["offline", "busy", "default", "no-key", "auth", "bad-request", "setup"]); // Claude's problems, not the question's
 export const errorMessage = (reason) => ERROR_MESSAGES[reason] || ERROR_MESSAGES.default;
 
 const ENDS_RUN = /^(timeout|default|.*-timeout)$/; // machine reasons that end the work in progress
@@ -79,7 +85,20 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     return cloud && local ? "hybrid" : cloud ? "cloud" : "local";
   };
 
-  machine.on(({ reason }) => { if (run && ENDS_RUN.test(reason || "")) abort(reason === "confirm-timeout" ? "Not now" : null); });
+  machine.on(({ reason }) => {
+    if (!run || !ENDS_RUN.test(reason || "")) return;
+    const me = run;
+    abort(reason === "confirm-timeout" ? "Not now" : null);
+    if (reason === "timeout") tell(me, errorMessage("timeout")); // never leave the ring stuck or silent
+  });
+
+  /* An error, said plainly: spoken in a spoken conversation (the voice adds it to the conversation), shown otherwise. */
+  function tell(me, text) {
+    if (me?.voice && ui.speak) return Promise.resolve(ui.speak(text, { mode: getSettings().depth })).catch(() => {});
+    ui.addOrion(text);
+  }
+  /* Whether the model on this machine may answer when Claude can't. Only for Hybrid and Cloud, and only if one is set up. */
+  const canLocal = (s) => !!config.ai.hasLocal && s.brain !== "local" && ["cloud", "hybrid"].includes(backendFor(s));
 
   function drop() { if (draft) { draft.ctl.abort(); draft = null; } }
 
@@ -186,7 +205,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     try {
       await converse(me, head?.events);
     } catch (e) {
-      if (!me.ctl.signal.aborted) { report(`Orion: ${e?.message || e}`); ui.clearSteps(); ui.addOrion(errorMessage("default")); machine.fail("default"); }
+      if (!me.ctl.signal.aborted) { report(`Orion: ${e?.message || e}`); ui.clearSteps(); machine.fail("default"); await tell(me, errorMessage("default")); }
     } finally {
       if (run === me) { run = null; ui.setBusy(false); }
     }
@@ -224,7 +243,10 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     for (let round = 0; round < config.ai.maxToolRounds; round++) {
       let text = "", live = null, speaking = null, raw = null, failed = null;
       const calls = [];
-      const events = round === 0 && first ? first : ai.ask(askArgs(s, history, signal));
+      const args = me.local // Claude couldn't be reached: the model on this machine answers the rest of this turn
+        ? { ...askArgs(s, history, signal), backend: "local", offlineOK: true, web: s.localWeb === true && s.abil?.browser !== false }
+        : askArgs(s, history, signal);
+      const events = round === 0 && first && !me.retried && !me.local ? first : ai.ask(args);
       try {
         for await (const ev of events) {
           if (signal.aborted) return;
@@ -238,8 +260,9 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
             else if (n > 3 && ev.at >= Math.ceil(n / 2)) machine.go("working_harder");
             else if (machine.state === "thinking") machine.go("working");
           } else if (ev.type === "text") {
-            text += ev.text;
             if (!live) { live = createLiveText(); speaking = startSpeaking(me, live, s); }
+            if (me.note) { const n = me.note + " "; me.note = null; text += n; live.push(n); }
+            text += ev.text;
             live.push(ev.text);
           } else if (ev.type === "tool_call") calls.push(ev);
           else if (ev.type === "done") raw = ev.raw || null;
@@ -251,9 +274,26 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
         }
       } finally { live?.end(); }
       if (signal.aborted) return;
+      if (failed && !text && !calls.length) {
+        if (RETRY.has(failed) && !me.retried && !me.local) { // one quiet second try
+          me.retried = true;
+          ui.showSteps(["Trying again"], 0);
+          await new Promise((r) => timers.setTimeout(r, config.ai.retryAfterMs ?? 1500));
+          if (signal.aborted) return;
+          round--; continue;
+        }
+        if (FALL_BACK.has(failed) && !me.local && canLocal(s)) { // Claude can't answer: this machine does
+          me.local = true; me.claudeFailed = failed; me.note = FALLBACK_NOTE; who.local = true;
+          ui.showSteps(["Thinking on this machine"], 0);
+          round--; continue;
+        }
+        if (me.local && me.claudeFailed) failed = "both-down";
+      }
       if (failed) {
         if (speaking) { await speaking; if (signal.aborted) return; }
-        ui.clearSteps(); ui.addOrion(errorMessage(failed)); machine.fail(failed);
+        ui.clearSteps(); machine.fail(failed);
+        if (me.local && me.claudeFailed && failed !== "both-down" && !text) failed = "both-down";
+        await tell(me, errorMessage(failed));
         ui.answered?.({ ...who, ok: false, reason: failed });
         return;
       }
