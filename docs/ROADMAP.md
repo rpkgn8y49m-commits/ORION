@@ -31,7 +31,7 @@ The numbered lists further down hold the details; this is the order to do them i
 
 **Phase 2: onto the hub (11 December)**
 6. Install on the mini PC; make it recover by itself; check Claude and ElevenLabs spend limits.
-6b. **Reliability when things go wrong** (added 7 Dec, goes with 6): no internet, a slow or failed
+6b. **Reliability when things go wrong** (built 16 Dec, see CLAUDE.md Reliability) (added 7 Dec, goes with 6): no internet, a slow or failed
    answer, a misheard word: Orion says plainly what happened and what it will do (retry, wait, or use
    the Local brain), never freezes or goes silent. Details: Jarvis 16.
 6c. **Reach Orion from anywhere: phone, work, holiday** (asked 9 Dec): the mini PC stays the one Orion (your history,
@@ -54,7 +54,8 @@ The numbered lists further down hold the details; this is the order to do them i
    notification even when Orion isn't open there. Mock-up first.
 6h. **Private listening from the phone** (after 6c and 7c): instead of Apple's speech service, the phone sends your
    voice over the private connection to the mini PC, whose own speech-to-text turns it into text. Privacy rules first.
-7. "Orion" wake word (needs the real mic in the real room).
+7. "Orion" wake word: built 16 Dec (voice/wake.js, through Whisper on the mini PC; Settings → Voice). To tune in the real room
+   (false wakes from the TV, missed wakes).
 7b. Connect Orion's Local brain to the local AI you install yourself on the mini PC (built 7 Dec: put
    ORION_LOCAL_URL=http://127.0.0.1:11434/v1 and ORION_PUBLIC_MODEL_LOCAL in .env). Hybrid now means local first,
    then a web search from the mini PC, then Claude only if needed. On the day: `npm run models:test -- --model a,b,c`

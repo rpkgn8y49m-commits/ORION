@@ -467,3 +467,10 @@ body.light .calcwin .keys button.op{background:rgba(201,164,92,.16);border-color
 body.calcing #sugg{opacity:0;pointer-events:none}
 @media(max-width:600px){.calcwin{right:auto;left:50%;top:auto;bottom:170px;transform:translateX(-50%);width:min(282px,86vw)}}
 @media(prefers-reduced-motion:reduce){.calcwin{animation:none}}
+
+/* The wake word is listening (voice/wake.js): a tiny dim mic, bottom left (agreed 16 Dec) */
+#wakemark{position:fixed;left:16px;bottom:14px;width:14px;height:14px;opacity:.32;color:var(--mt,#d8cfb8);pointer-events:none;z-index:5;transition:opacity .6s}
+#wakemark[hidden]{display:block;opacity:0}
+#wakemark svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+body.light #wakemark{color:#3a3f4a;opacity:.38}
+body.asleep #wakemark{opacity:.18}

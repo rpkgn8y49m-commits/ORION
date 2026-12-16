@@ -35,9 +35,11 @@ export function pipelineSteps({ P, config, ownReady, ownNow, deviceName }) {
   const hasLocal = !!config.ai.hasLocal, hasClaude = config.ai.backend === "cloud", local = P.localModel || config.ai.models.local, cloud = modelName(P.cloudModel || config.ai.models.cloud);
   const ready = ["ok", "Ready"], later = ["later", "With the mini PC"];
   return [
-    { id: "wake", k: "1 · Waking", title: "Waking Orion", d: "How Orion knows you're talking to it.", pick: 0, ops: [
-      { n: "Tap the mic", s: "Or hold the space bar.", st: ready, at: "here" },
-      { n: "Say “Orion”", s: "A tiny model that listens only for its name.", st: later, at: "here", off: true, empty: true }] },
+    { id: "wake", k: "1 · Waking", title: "Waking Orion", d: "How Orion knows you're talking to it.", pick: config.listen?.private && P.wakeOn ? 1 : 0, ops: [
+      { n: "Tap the mic", s: "Or hold the space bar.", st: ready, at: "here", v: "tap" },
+      config.listen?.private
+        ? { n: "Say “Orion”", s: "Listens on this computer for its name (Whisper), even while it sleeps. Nothing is recorded or sent.", st: P.wakeOn ? ready : ["", "Off"], at: "here", v: "word" }
+        : { n: "Say “Orion”", s: "Needs speech-to-text on this computer first (Whisper).", st: later, at: "here", off: true }] },
     { id: "listen", k: "2 · Listening", title: "Listening", d: "Turns what you say into words.", pick: config.listen?.private ? 1 : 0, time: "pause", tl: "your pause", ops: [
       { n: "The browser's speech service", s: "Your browser sends your voice to its maker (Google in Chrome, Apple in Safari) to be turned into words.",
         st: config.listen?.private ? ["", "Not used"] : P.brain === "local" ? ["warn", "Off on Local"] : P.voiceOK ? ready : ["", "Asks before the first use"], at: "Online · the browser's maker", off: !!config.listen?.private },
@@ -128,6 +130,7 @@ export function createPipelineView({ $, esc = escDefault, config, settings, save
   function pick(step, v) {
     const p = P();
     if (step === "think" && p.brain !== v) { p.brain = v; save(); sync(); }
+    if (step === "wake" && p.wakeOn !== (v === "word")) { p.wakeOn = v === "word"; save(); sync(); }
     if (step === "speak") { if (v === "own") voices.choose("own"); else { const l = deviceVoices(); voices.choose(l.find((x) => x.id === p.voice)?.id || l[0]?.id || ""); } }
     render();
   }

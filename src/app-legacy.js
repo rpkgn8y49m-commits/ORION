@@ -14,6 +14,7 @@ import { createPreviewBackend, sleepIntent, closeIntent, lastMessageIntent, endI
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
+import { createWakeListener } from "./voice/wake.js";
 import { createPrivateListener, serverTranscribe } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -180,7 +181,27 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
   if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
   if(from==="speaking"&&to==="idle"&&ringing)setTimeout(listenForRing,config.voice.keepListeningDelayMs);
-  if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0)}); // still waiting for your OK
+  if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0); // still waiting for your OK
+  wakeSync()});
+/* The "Orion" wake word (voice/wake.js; Settings → Voice, off by default; needs Whisper on this machine): it listens only
+ * while Orion is resting or asleep, on the assistant page or Settings, and stops while the mic is open for you. */
+let wakeL=null,wakeErr=0;
+const wakeWanted=()=>P.wakeOn&&PRIV&&(S==="idle"||S==="sleeping")&&!busy&&!ringing&&!document.hidden&&!TK?.running&&Date.now()>wakeErr;
+function wakeSync(){let want=false;try{want=wakeWanted()}catch{/* still starting up */}if(!$("wakemark"))return;
+  if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint}),
+    onWake:rest=>{if(!wakeWanted())return;wakeL.stop();if(S==="sleeping")wakeUp(true);convo=true;
+      if(rest.length>1){$("q").value="";send(rest,{voice:true})}else listenStart()},
+    onError:r=>{wakeL?.stop();wakeErr=Date.now()+(r==="blocked"||r==="no-mic"?60000:15000);setTimeout(wakeSync,r==="blocked"||r==="no-mic"?60500:15500)}});wakeL.start()}
+  else if(!want&&wakeL?.active)wakeL.stop();
+  $("wakemark").hidden=!(want&&wakeL?.active)}
+document.addEventListener("visibilitychange",()=>wakeSync());
+/* Go to sleep when idle (Settings → General; 10, 20 or 30 minutes, or never; 30 by default, the user's wish 16 Dec):
+ * only resting on the assistant page, with nothing ringing or being said; any touch, key or change of state counts. */
+let lastActive=Date.now();const active=()=>{lastActive=Date.now()};
+["pointerdown","pointermove","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,active,{passive:true}));
+M.on(({to})=>{if(to!=="idle"&&to!=="sleeping")active()});
+setInterval(()=>{const m=+P.sleepAfter||0;if(!m||S!=="idle"||busy||ringing||TK?.running||V!=="assistant")return;
+  if(Date.now()-lastActive>=m*60000){active();goSleep(true)}},20000);
 /* While something rings, the mic opens now and then for "stop" or "snooze" (the ring holds its sound meanwhile) */
 function listenForRing(){if(!ringing||S!=="idle"||busy||!canHear())return;
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say stop, or snooze.";else autoHeard=false}
@@ -518,7 +539,7 @@ const ui={
   mailbox:(kind,action,q)=>mailbox(kind,action,q),
   prepareSend:i=>prepareSend(i),
   sendMail:i=>sendMail(i),
-  setBusy(b){busy=b;renderState();if(!b&&sleepAfter&&M.state==="idle"){sleepAfter=false;setTimeout(()=>{if(M.state==="idle")goSleep()},600)}},/* the answer can end (idle) before busy clears */
+  setBusy(b){busy=b;renderState();wakeSync();if(!b&&sleepAfter&&M.state==="idle"){sleepAfter=false;setTimeout(()=>{if(M.state==="idle")goSleep()},600)}},/* the answer can end (idle) before busy clears */
   wake(){wakeUp(true)},
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
@@ -565,7 +586,7 @@ function ringOut(it){if(ringing){setTimeout(()=>ringOut(it),4000);return}ringing
   const chime=()=>{if(ringing!==it)return;if(S==="listening"){ringT=setTimeout(chime,800);return} // quiet while it listens for "stop" or "snooze"
     const a=ac(),gap=tone&&a?playAlarm(a,sounds.out,tone,{volume:alarmSwell(n,P.alarmVol)}):0;if(!gap)sfx("confirm");
     if(++n===2)core.say(said);else if(n>2&&n%3===0)setTimeout(listenForRing,(gap||2)*1000);if(Date.now()<ringEnd&&(it.kind==="alarm"||n<4))ringT=setTimeout(chime,gap?gap*1000+(n===2?2500:400):it.kind==="alarm"?3000:2200);else if(Date.now()>=ringEnd)stopRing()};chime()}
-function stopRing(snooze,mins=10){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");if(core.busy())core.stop();
+function stopRing(snooze,mins=10){const it=ringing;if(!it)return;clearTimeout(ringT);ringing=null;$("ring").hidden=true;document.body.classList.remove("ringing");setTimeout(wakeSync,0);if(core.busy())core.stop();
   if(snooze){REM.snooze(it,mins);paintReminders();notice(`Snoozed for ${mins} minute${mins===1?"":"s"}.`)}else if(it.kind==="alarm"&&it.briefing){panels(true);setTimeout(()=>core.say("Here's your day."),400)}}
 $("ringstop").onclick=()=>stopRing(false);$("ringsnooze").onclick=()=>stopRing(true);
 addEventListener("keydown",e=>{if(ringing&&e.key==="Escape")stopRing(false)});
@@ -761,7 +782,7 @@ function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>{/* the name fades first, then the clock comes in */document.body.classList.add("namegoing");document.body.classList.remove("launching");clearTimeout(nameGoT);nameGoT=setTimeout(()=>document.body.classList.remove("namegoing"),NAME_FADE_MS)},(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
-function goSleep(){stop();LB.close();sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
+function goSleep(quiet){stop();LB.close();if(!quiet)sfx("sleep");closeSet();if(panelsOpen)panels(false);setState("sleeping");$("hint").textContent=""}
 /* Waking from sleep: Orion sings its name at its usual speed (Settings → Sounds → Sing when waking), but not when the mic
    woke it (quiet), since the mic would hear the song */
 function wakeUp(quiet){runBoot(quiet,!quiet&&P.wakeSing?{launch:true,force:P.launch.when!=="never"}:{})}
@@ -832,7 +853,7 @@ const brainLeaves=()=>{const web=P.abil?.browser!==false;
     :"Your conversation goes to Claude with every question."};
 fillSettingsChoices({$,esc}); /* ui/settings-choices.js */
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
-function sync(){
+function sync(){wakeSync();$("sleepafter").value=String(P.sleepAfter??30);if(!PRIV){$("wakenote").textContent="Needs speech-to-text on this computer (Whisper, set up on the mini PC) so it can listen privately.";$("wakerow").querySelector(".sw").disabled=true}
   applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion's ring at rest. The lettering always stays the same";
   document.querySelectorAll("#brain [data-b]").forEach(b=>{const on=b.dataset.b===P.brain;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});$("localweb").hidden=P.brain!=="local";$("bleaves").textContent=brainLeaves();
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;
@@ -852,7 +873,7 @@ function sync(){
   document.querySelectorAll("[data-sd]").forEach(b=>b.classList.toggle("on",b.dataset.sd===P.sound));
   document.querySelectorAll("[data-ls]").forEach(b=>b.classList.toggle("on",b.dataset.ls===P.launch.sound));document.querySelectorAll("[data-al]").forEach(b=>b.classList.toggle("on",b.dataset.al===P.alarmSound));document.querySelectorAll("[data-av]").forEach(b=>b.classList.toggle("on",b.dataset.av===P.alarmVol));$("alvdesc").textContent=(ALARM_VOLUMES[P.alarmVol]||ALARM_VOLUMES.everyday).desc;$("lwhen").value=P.launch.when;
   $("wave").style.display=P.wave==="off"?"none":"";
-  $("wake").value=P.wake;$("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
+  $("wsize").value=P.wsize;$("wsizev").textContent=P.wsize;$("wop").value=P.wop;$("wopv").textContent=(+P.wop).toFixed(2);$("corner").value=P.corner;
   renderVoices();
   $("rate").value=P.rate;$("ratev").textContent=(+P.rate).toFixed(2);$("pitch").value=P.pitch;$("pitchv").textContent=(+P.pitch).toFixed(2);
   $("vol").value=P.vol;$("volv").textContent=String(Math.round(P.vol*10));
@@ -882,10 +903,10 @@ $("lwhen").onchange=e=>{P.launch.when=e.target.value;save()};
 document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.dataset.try;ac();setTimeout(()=>{sfx("wake",k);setTimeout(()=>sfx("done",k),900)},60)});
 document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
 $("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
+$("sleepafter").onchange=e=>{P.sleepAfter=+e.target.value;save()};
 $("callme").oninput=e=>{P.callme=e.target.value.slice(0,40);save()};
 $("rogname").oninput=e=>{P.rogueName=e.target.value.slice(0,40);save()}; /* empty = Clarice */
 $("bday").onchange=e=>{P.birthday=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.target.value:"";save()};
-$("wake").oninput=e=>{P.wake=e.target.value;save();renderState()};
 $("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
 $("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
 $("vol").oninput=e=>{P.vol=Math.round(+e.target.value*10)/10;sync();save()};

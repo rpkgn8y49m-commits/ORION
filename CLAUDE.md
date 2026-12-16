@@ -17,7 +17,7 @@ with dev/theme-gallery.html), AI client and prompts in src/ai/ (backends: previe
 Claude Haiku 5.5 through the server proxy scripts/ai-proxy.mjs; local comes with the mini PC),
 tools in src/tools/, the conversation logic in src/core/assistant.js, the wordmark in
 src/ui/wordmark.js (Halo lettering), the launch sound in src/audio/launch.js and voice typing in src/voice/listen.js
-(browser speech recognition; the wake word comes with the desktop app).
+(browser speech recognition; the wake word: voice/wake.js, through Whisper on this machine).
 Also moved: settings (src/settings.js), the chimes and interface sounds (src/audio/sounds.js), the
 computer's voices (src/voice/device-voice.js), drawing the O (src/ui/orb.js), the waveform
 (src/ui/waveform.js), the Settings menu (src/ui/settings-menu.js) and small helpers (ui/dom.js, ui/draw.js).
@@ -183,6 +183,18 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   answered, reply_to), so the question reads "Send to Jordan Hale (jordan@…)" or "Reply to …"; no
   address found means it stops before asking. ui.sendMail sends only after Approve. Texts stay preview.
   tests/unit/outlook.test.js runs it all against a stand-in Microsoft.
+- Reliability (roadmap 6b, 16 Dec; core/assistant.js): an answer that fails before any words (Claude busy, or something
+  went wrong) is quietly tried once more (config ai.retryAfterMs) with the step "Trying again"; if Claude still can't (offline,
+  busy, no key, refused for credit), on Hybrid and Cloud the model on this machine answers the rest of the turn and says first
+  FALLBACK_NOTE ("I can't reach Claude right now, so this answer is from the model on this machine."); Local never goes to
+  Claude. Both down: one plain message ("both-down"). Errors are spoken in a spoken conversation (tell), and a stuck answer
+  (the state's time limit) says "That was taking too long, so I stopped". Private listening tells Whisper not answering
+  ("private-down") from the server down. Going offline or back online shows a short notice. In Hybrid, a local reply that only
+  says it couldn't search or look something up goes to Claude (local-proxy CANT), and such earlier replies are left out of
+  what the local model sees (it copied them).
+- Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
+  Never, P.sleepAfter): resting on the assistant page with no touch, key or state change for that long, Orion sleeps quietly
+  (no chime). Say "Orion" (wake word) or tap to wake.
 - Waiting (16 Dec, option C chosen from the samples page; orb.js RING_WAIT = "moons"): while you pause and while Orion
   thinks or works, the ring stays whole and still and nothing turns (the inner dashed rings stand still, no working arcs);
   only the three moons move, spreading a third of the way round from each other and circling together (faster working,
@@ -487,6 +499,14 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   Orion posts only the text to /tts. Voicebox (engine
   voicebox, with ORION_VOICE_LOCAL_VOICE = the profile) was tried first: 15 to 35 s a sentence on the CPU, too slow.
   Nothing leaves the machine, so your voice may speak on Local too (config voice.private, set by serve.mjs).
+- Wake word "Orion" (agreed 16 Dec; voice/wake.js; Settings → Voice → Wake word, off until you turn it on; needs
+  private listening, i.e. Whisper on this machine): while it is on and Orion is resting or asleep, the mic listens on this
+  machine only. When someone talks, the short snippet (at most 4 s) goes to Whisper on this machine through the Orion server;
+  if it starts with "Orion", Orion wakes and listens (or answers what followed: "Orion, what's the time?"); anything else is
+  dropped at once. Nothing is recorded, kept, logged or sent anywhere: never to Claude, the internet or the browser's speech
+  service. It pauses while the mic is open for you, while Orion thinks or speaks, while something rings and when the page is
+  hidden. A tiny dim mic mark (#wakemark, bottom left) shows whenever it is listening. Never changed by voice (Settings by
+  voice opens it and says it needs a tap).
 - Starting early (voice typing, natural conversation): when you pause for a moment, what you have said so far may go
   to the brain before the mic has closed, so the answer is ready sooner. It goes where the finished question would go
   (on Hybrid or Cloud possibly Claude), only if it is something the brain would be asked; if you carry on talking it is
