@@ -457,8 +457,16 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   needs; nothing copied into memory; anything that sends, books, buys or deletes asks first.
 - Voice typing in the browser uses the browser's speech service (Apple in Safari, Google in
   Chrome), so the audio goes there. Orion explains this and asks before the first use (Settings →
-  Voice typing turns it off), and never uses it on Local. Private speech-to-text comes with the
-  mini PC.
+  Voice typing turns it off), and never uses it on Local.
+  Private listening (16 Dec; voice/listen-private.js page side, scripts/listen-proxy.mjs server side): with
+  ORION_LISTEN_LOCAL_URL set (whisper.cpp's whisper-server on this machine; config listen.private), the browser's service is
+  not used at all: the page records the mic only while listening, notices on this device when you start and stop talking
+  (loudness only), and sends that recording to the Orion server, which passes it to Whisper on this machine and returns the
+  words. Nothing leaves the machine, so the mic works on Local too and no consent question is needed. The recording and the
+  words are never stored or logged; Whisper's phantom words in silence ("Thank you.", [BLANK_AUDIO]) count as nothing.
+  No words appear while you talk (they come when you stop); at the early pause what you said so far is turned into words for
+  Natural conversation, and if you stay quiet that same text is sent, with no second wait. The Windows shortcut starts
+  whisper-server hidden when .env has ORION_LISTEN_SERVER and ORION_LISTEN_MODEL (log listen.log); Stop Orion stops it.
 - Your voice (Settings → Voice → Your voice, available once ELEVENLABS_API_KEY and
   ORION_ELEVENLABS_VOICE_ID are in .env): Orion speaks in the user's own voice, which they made in
   their ElevenLabs account from their own recording. Each answer's text goes to ElevenLabs through

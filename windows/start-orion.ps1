@@ -66,6 +66,23 @@ if ($voiceUrl -and $sample -and $voiceEngine -ne "voicebox" -and (Test-Path $sam
   }
 }
 
+# Private listening (Whisper on this machine): start whisper-server hidden too, if .env says where it and its model are.
+# .env: ORION_LISTEN_LOCAL_URL=http://127.0.0.1:8178, ORION_LISTEN_SERVER=C:\...\whisper-server.exe, ORION_LISTEN_MODEL=C:\...\ggml-base.en.bin
+$listenUrl = EnvValue "ORION_LISTEN_LOCAL_URL"
+$whisper = [Environment]::ExpandEnvironmentVariables((EnvValue "ORION_LISTEN_SERVER"))
+$whisperModel = [Environment]::ExpandEnvironmentVariables((EnvValue "ORION_LISTEN_MODEL"))
+if ($listenUrl -and $whisper -and $whisperModel -and (Test-Path $whisper) -and (Test-Path $whisperModel)) {
+  $listenUp = $false
+  try { $r = Invoke-WebRequest -Uri $listenUrl -UseBasicParsing -TimeoutSec 2; $listenUp = ($r.StatusCode -lt 500) } catch { }
+  if (-not $listenUp) {
+    $listenPort = 8178
+    try { $listenPort = ([Uri]$listenUrl).Port } catch { }
+    $threads = [Math]::Max(2, [Environment]::ProcessorCount - 2)
+    $listenLog = Join-Path $data "listen.log"
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$whisper`" -m `"$whisperModel`" --host 127.0.0.1 --port $listenPort -t $threads > `"$listenLog`" 2>&1`"" -WorkingDirectory (Split-Path -Parent $whisper) -WindowStyle Hidden
+  }
+}
+
 # Orion in its own window: Edge (always on Windows 11), or Chrome. Its own profile keeps the mic
 # permission and Orion's settings, and lets the launch sound play without a click.
 $browser = @(

@@ -38,10 +38,10 @@ export function pipelineSteps({ P, config, ownReady, ownNow, deviceName }) {
     { id: "wake", k: "1 · Waking", title: "Waking Orion", d: "How Orion knows you're talking to it.", pick: 0, ops: [
       { n: "Tap the mic", s: "Or hold the space bar.", st: ready, at: "here" },
       { n: "Say “Orion”", s: "A tiny model that listens only for its name.", st: later, at: "here", off: true, empty: true }] },
-    { id: "listen", k: "2 · Listening", title: "Listening", d: "Turns what you say into words.", pick: 0, time: "pause", tl: "your pause", ops: [
+    { id: "listen", k: "2 · Listening", title: "Listening", d: "Turns what you say into words.", pick: config.listen?.private ? 1 : 0, time: "pause", tl: "your pause", ops: [
       { n: "The browser's speech service", s: "Your browser sends your voice to its maker (Google in Chrome, Apple in Safari) to be turned into words.",
-        st: P.brain === "local" ? ["warn", "Off on Local"] : P.voiceOK ? ready : ["", "Asks before the first use"], at: "Online · the browser's maker" },
-      { n: "Speech-to-text on this computer", s: "Private listening: your voice stays at home.", st: later, at: "here", off: true, empty: true }] },
+        st: config.listen?.private ? ["", "Not used"] : P.brain === "local" ? ["warn", "Off on Local"] : P.voiceOK ? ready : ["", "Asks before the first use"], at: "Online · the browser's maker", off: !!config.listen?.private },
+      { n: "Speech-to-text on this computer", s: "Private listening (Whisper): your voice stays at home, on Local too.", st: config.listen?.private ? ready : later, at: "here", off: !config.listen?.private, empty: !config.listen?.private }] },
     { id: "think", k: "3 · Thinking", title: "Thinking", d: "Works out the answer.", time: "brain", tl: "first words",
       pick: { local: 0, hybrid: 1, cloud: 2 }[P.brain] ?? 1, ops: [
       { v: "local", n: "On this computer only", s: "Nothing leaves the house.", st: hasLocal ? ready : ["warn", "No local model set up yet"], at: "here", models: [["local", "Local model", local]] },

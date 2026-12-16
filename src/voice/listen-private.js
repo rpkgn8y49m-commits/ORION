@@ -1,0 +1,130 @@
+/* Private voice typing: what you say becomes text on this machine (Whisper on the mini PC, through the Orion server),
+ * so nothing goes to Apple or Google and it works on Local too. Same interface as voice/listen.js createListener.
+ *
+ * createPrivateListener({ transcribe(wav: Blob) → Promise<text>, capture, pauseMs, earlyMs, maxMs, noSpeechMs,
+ *   onInterim(text), onPause(text), onFinal(text), onEnd(reason), onError(reason), timers, now })
+ *   → { start(), finish(), cancel(), active }
+ * It listens to the mic's loudness on this device to notice when you start and stop talking (no words until you stop:
+ * onInterim("") marks that you are talking). After earlyMs of quiet what you said so far is turned into text and given
+ * to onPause, so the answer can start (core/assistant.js prepare); if you stay quiet until pauseMs, that same text is
+ * the final one (no second wait). Talking again drops it. Nothing is kept: the recording lives only until it is text.
+ * capture({ onAudio(float32, sampleRate) }) → Promise<{ stop() }> (default: the microphone through Web Audio).
+ * Exactly one of onFinal, onEnd("nothing") or onError(reason) follows each start(), unless cancelled. */
+
+export const SAMPLE_RATE = 16000;
+
+/* Mono float audio at any rate → 16 kHz 16-bit WAV bytes. */
+export function encodeWav(chunks, rate) {
+  const total = chunks.reduce((n, c) => n + c.length, 0), step = rate / SAMPLE_RATE, n = Math.floor(total / step);
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SAMPLE_RATE, true); v.setUint32(28, SAMPLE_RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  const all = new Float32Array(total); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+  for (let i = 0; i < n; i++) { // average over each output sample's span (a simple low-pass as it shrinks)
+    const a = Math.floor(i * step), b = Math.max(a + 1, Math.floor((i + 1) * step)); let s = 0; for (let j = a; j < b; j++) s += all[j]; s /= b - a;
+    v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true);
+  }
+  return new Uint8Array(buf);
+}
+
+/* What Whisper sometimes "hears" in silence or noise: treated as nothing said. */
+const PHANTOM = /^(\[.*\]|\(.*\)|thank you\.?|thanks for watching!?|you|\.+|bye\.?)$/i;
+export const cleanText = (t) => { const s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); return PHANTOM.test(s) ? "" : s; };
+
+/* The microphone through Web Audio (echo cancellation on, so Orion's own voice is not heard as yours). */
+export async function micCapture({ onAudio }) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
+  sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+  return { stop() { try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); } };
+}
+
+const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };
+
+export function createPrivateListener({ transcribe, capture = micCapture, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
+  onInterim = () => {}, onPause = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis, now = () => performance.now() } = {}) {
+  let run = 0, active = false, mic = null, chunks = [], rate = 48000, floor = null, talking = false, spoke = false, speechMs = 0,
+    lastLoud = 0, startedAt = 0, pre = [], early = null, earlyGen = 0, gen = 0, lastInterim = 0, tick = 0;
+
+  const stopMic = () => { timers.clearInterval(tick); tick = 0; if (mic) { mic.stop(); mic = null; } };
+  const done = (me, f) => { if (me !== run) return; active = false; stopMic(); f(); };
+
+  function onAudio(me, x, r) {
+    if (me !== run || !active) return;
+    rate = r; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length), t = now(), ms = (x.length / r) * 1000;
+    if (floor == null) floor = 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
+    const loud = rms > Math.max(0.012, floor * 3.2);
+    if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
+    if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started
+    if (loud) {
+      if (!spoke) { spoke = true; chunks = pre.slice(); pre = []; }
+      if (!talking) { talking = true; gen++; if (early) { early = null; } } // talking again: what was ready is out of date
+      lastLoud = t; speechMs += ms;
+      if (t - lastInterim > 250) { lastInterim = t; onInterim(""); }
+    } else if (talking && t - lastLoud > 120) talking = false;
+    if (spoke) chunks.push(x);
+  }
+
+  async function toText(me, list) {
+    const wav = new Blob([encodeWav(list, rate)], { type: "audio/wav" });
+    return cleanText(await transcribe(wav));
+  }
+
+  function check(me) {
+    if (me !== run || !active) return;
+    const t = now(), quiet = t - lastLoud;
+    if (!spoke) { if (t - startedAt > noSpeechMs) done(me, () => onEnd("nothing")); return; }
+    if (t - startedAt > maxMs) return finishNow(me);
+    if (talking) return;
+    if (earlyMs > 0 && earlyMs < pauseMs && quiet >= earlyMs && !early) { // what you said so far, while the mic waits out the end pause
+      const g = gen, list = chunks.slice();
+      early = { gen: g, text: toText(me, list).catch(() => null) };
+      early.text.then((txt) => { if (me === run && active && early && early.gen === gen && txt) onPause(txt); });
+    }
+    if (quiet >= pauseMs) finishNow(me);
+  }
+
+  async function finishNow(me) {
+    if (me !== run || !active) return;
+    stopMic();
+    if (!spoke || speechMs < 150) return done(me, () => onEnd("nothing"));
+    let txt = null;
+    if (early && early.gen === gen) txt = await early.text; // nothing new since: the text made at the early pause
+    if (me !== run) return;
+    if (txt == null) { try { txt = await toText(me, chunks); } catch (e) { return done(me, () => onError(e?.reason || "network")); } }
+    if (me !== run) return;
+    done(me, () => (txt ? onFinal(txt) : onEnd("nothing")));
+  }
+
+  function start() {
+    if (active) return false;
+    const me = ++run; active = true; chunks = []; pre = []; floor = null; talking = spoke = false; speechMs = 0; early = null; gen = 0; lastInterim = 0;
+    startedAt = lastLoud = now();
+    Promise.resolve().then(() => capture({ onAudio: (x, r) => onAudio(me, x, r) })).then((m) => {
+      if (me !== run || !active) { m.stop(); return; }
+      mic = m; tick = timers.setInterval(() => check(me), 50);
+    }).catch((e) => done(me, () => onError(MIC_REASONS[e?.name] || "no-mic")));
+    return true;
+  }
+
+  return {
+    start,
+    finish() { if (active) finishNow(run); },
+    cancel() { if (!active) return; run++; active = false; stopMic(); },
+    get active() { return active; },
+  };
+}
+
+/* The page's way to the Orion server's listening route: the recording in, the words out. */
+export function serverTranscribe({ endpoint, fetchImpl = globalThis.fetch, timeoutMs = 20000 }) {
+  return async (wav) => {
+    let res;
+    try { res = await fetchImpl(endpoint, { method: "POST", headers: { "content-type": "audio/wav" }, body: wav, signal: AbortSignal.timeout(timeoutMs) }); }
+    catch { throw { reason: "network" }; }
+    if (!res.ok) throw { reason: res.status === 503 ? "network" : "failed" };
+    const data = await res.json().catch(() => ({}));
+    return typeof data.text === "string" ? data.text : "";
+  };
+}

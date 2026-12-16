@@ -12,6 +12,12 @@ if (Test-Path $envFile) {
   $v = Select-String -Path $envFile -Pattern '^\s*ORION_VOICE_LOCAL_URL\s*=\s*http://(127\.0\.0\.1|localhost):(\d+)' | Select-Object -Last 1
   if ($v) { $voicePort = [int]$v.Matches[0].Groups[2].Value }
 }
+# private listening (whisper-server), if Orion started it
+if (Test-Path $envFile) {
+  $w = Select-String -Path $envFile -Pattern '^\s*ORION_LISTEN_LOCAL_URL\s*=\s*http://(127\.0\.0\.1|localhost):(\d+)' | Select-Object -Last 1
+  if ($w) { Get-NetTCPConnection -LocalPort ([int]$w.Matches[0].Groups[2].Value) -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }
+}
 if ($voicePort) {
   Get-NetTCPConnection -LocalPort $voicePort -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }

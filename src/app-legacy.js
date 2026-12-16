@@ -14,6 +14,7 @@ import { createPreviewBackend, sleepIntent, closeIntent, lastMessageIntent, endI
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
+import { createPrivateListener, serverTranscribe } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
@@ -141,6 +142,11 @@ const sayDevice=(text,onWord,onEnd,onStart)=>dvoice.say(text,onWord,onEnd,{trans
 
 /* ---------- states ---------- */
 let listener=null,noticeT=0,prog=null,convo=false,autoHeard=false;
+const REC=findRecognition(window);
+/* Private listening (Whisper on this machine, voice/listen-private.js): no browser service, so no consent question,
+   and it works on Local too. Otherwise the browser's voice typing: asked first, never on Local. */
+const PRIV=!!config.listen.private;
+function canHear(){return PRIV||(P.brain!=="local"&&!!REC&&P.voiceOK)}
 const ST=STATES;
 const M=createStateMachine({config});
 let S=M.state,ext=null,statusOverride=null,busy=false;
@@ -168,23 +174,23 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
   if(to==="listening"&&!autoHeard)sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
-  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&P.voiceOK)barge.start();
+  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&(P.voiceOK||PRIV))barge.start();
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
   if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
   if(from==="speaking"&&to==="idle"&&ringing)setTimeout(listenForRing,config.voice.keepListeningDelayMs);
   if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0)}); // still waiting for your OK
 /* While something rings, the mic opens now and then for "stop" or "snooze" (the ring holds its sound meanwhile) */
-function listenForRing(){if(!ringing||S!=="idle"||busy||P.brain==="local"||!REC||!P.voiceOK)return;
+function listenForRing(){if(!ringing||S!=="idle"||busy||!canHear())return;
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say stop, or snooze.";else autoHeard=false}
 /* In a spoken conversation, the mic opens for your answer when something needs your OK ("yes", "send it", "no") */
-function listenForOK(){if(!convo||S!=="confirm"||!core.awaiting||P.brain==="local"||!REC||!P.voiceOK||document.hidden)return;
+function listenForOK(){if(!convo||S!=="confirm"||!core.awaiting||!canHear()||document.hidden)return;
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say yes to approve, or no.";else autoHeard=false}
 /* Keep listening: once you have spoken to Orion, the mic opens again after each answer, until you go quiet, type, or stop. */
-function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||P.brain==="local"||!REC||!P.voiceOK||document.hidden){convo=false;return}
+function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||!canHear()||document.hidden){convo=false;return}
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap Orion to finish.";else autoHeard=false}
 /* Interrupt by talking: Orion stops, then listens (voice typing; on Local it only stops). */
 const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
-  if(P.brain!=="local"&&REC&&P.voiceOK)listenStart();else notice("Stopped. Go ahead and type.")}});
+  if(canHear())listenStart();else notice("Stopped. Go ahead and type.")}});
 
 // anything that throws while Orion is busy ends in error, then idle
 addEventListener("error",()=>{if(S!=="idle"&&S!=="sleeping")M.fail()});
@@ -656,7 +662,7 @@ const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTy
    opens again by itself, silently: a chime after every answer was irritating); one "done" chime when it is over
    ("that's all", "goodbye", or Orion's own goodbye), and the mic stays closed. */
 let ending=false,lastBye="";
-const willListen=()=>convo&&P.keepListening&&P.brain!=="local"&&!!REC&&P.voiceOK&&!document.hidden;
+const willListen=()=>convo&&P.keepListening&&canHear()&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
@@ -678,7 +684,7 @@ document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textCo
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)answerAsk(b.dataset.act==="yes")});
 $("stage").addEventListener("click",e=>{if(e.target===$("stage")||e.target===$("cv"))stageTap()});function stageTap(){if(rogueOn()&&S==="idle"&&!busy&&!TK.running&&Date.now()-touchSaid>20000){touchSaid=Date.now();core.say(named(ROGUE_LINES.touch[Math.floor(Math.random()*ROGUE_LINES.touch.length)],rogueName()));return}if(S==="sleeping")wakeUp();else if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}};
 /* ---------- voice typing (voice/listen.js; asks first, never on Local) ---------- */
-const REC=findRecognition(window);
+
 /* A short line under the message box; with actions it stays until answered. */
 function notice(text,actions=""){clearTimeout(noticeT);$("hint").innerHTML=esc(text)+actions;
   if(text&&!actions)noticeT=setTimeout(()=>{$("hint").textContent=""},config.timeouts.noticeMs)}
@@ -686,9 +692,10 @@ const heardNothing=r=>{core.drop();$("q").value="";const quiet=autoHeard&&r==="n
   notice(quiet?LISTEN_MESSAGES.closed:LISTEN_MESSAGES[r]||LISTEN_MESSAGES.failed)};
 function listenStart(){
   if((busy||S==="speaking")&&S!=="confirm")stop(); // while a card waits for your OK, listening must not cancel it
-  listener=listener||createListener({Recognition:REC,lang:navigator.language||"en-GB",pauseMs:config.voice.endPauseMs,
+  const make=PRIV?o=>createPrivateListener({...o,transcribe:serverTranscribe({endpoint:config.listen.endpoint}),maxMs:config.listen.maxMs,noSpeechMs:config.listen.noSpeechMs}):createListener;
+  listener=listener||make({Recognition:REC,lang:navigator.language||"en-GB",pauseMs:config.voice.endPauseMs,
     earlyMs:config.voice.earlyStartMs,
-    onInterim:t=>{$("q").value=t;heardAt=performance.now();M.extend();if(core.drafting&&core.drafting!==t)core.drop()},
+    onInterim:t=>{if(t||!PRIV)$("q").value=t;heardAt=performance.now();M.extend();if(core.drafting&&core.drafting!==t)core.drop()},
     onPause:t=>{if(wouldAsk(t))core.prepare(t)}, /* the brain starts while the mic waits out the end pause (core/assistant.js) */
     onFinal:t=>{$("q").value="";autoHeard=false;send(t,{voice:true})},
     onEnd:heardNothing,onError:heardNothing});
@@ -704,6 +711,7 @@ $("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!==
 function micPress(){
   if(S==="sleeping")wakeUp(true);/* the mic wakes Orion and starts listening straight away */
   if(S==="listening"){if(listener&&listener.active)listener.finish();else setState("idle");return "finish"}
+  if(PRIV){listenStart();return S==="listening"?"start":"no"}
   if(!REC){notice(LISTEN_MESSAGES.unsupported);return "no"}
   if(P.brain==="local"){notice(LISTEN_MESSAGES.local);return "no"}
   if(!P.voiceOK){notice("Voice typing uses your browser's speech service (Apple in Safari, Google in Chrome): what you say is sent there to be turned into text. ",
