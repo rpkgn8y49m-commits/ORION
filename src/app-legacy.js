@@ -744,7 +744,7 @@ let bootStart=null;
 /* the start angle, measured once the page is laid out (on the first launch the first frame comes before that) */
 function bootAt(){if(bootStart==null&&performance.now()-bootT<RING_DRAW_MS)bootStart=bootStartAngle();return bootStart??-Math.PI/2}
 /* still: the ring and name are put in place already drawn, without their animation (under the start-up launch, which hands over to them) */
-function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false,ringLater=false}={}){bootT=ringLater?performance.now()+1e9:performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still&&!ringLater?1:0;if(!still){mark.launch(launchTiming());if(launch)letterShadows(launchTiming())}
+function runBoot(quiet,{launch=false,force=false,silent=false,hold=0,still=false,ringLater=false}={}){bootT=ringLater?performance.now()+1e9:performance.now()-(still?RING_DRAW_MS+60:0);bootStart=bootStartAngle();boot=still&&!ringLater?1:0;if(!still)mark.launch(launchTiming())
   if(launch)document.body.classList.add("launching");clearTimeout(launchT);launchT=setTimeout(()=>{/* the name fades first, then the clock comes in */document.body.classList.add("namegoing");document.body.classList.remove("launching");clearTimeout(nameGoT);nameGoT=setTimeout(()=>document.body.classList.remove("namegoing"),NAME_FADE_MS)},(letterTimes(P.launch.sound)[4]+config.timeouts.wordmarkHoldMs/1000)*1000+hold);
   statusOverride=quiet?null:greet();setState("idle");if(launch){if(!silent)playLaunch({force})}else sfx("wake");setTimeout(()=>{statusOverride=null;if(S==="idle")setState("idle")},2600)}
 /* Asleep, the screen keeps only Orion and the clock: what it last said fades (the history is kept), and any cards close. */
@@ -752,11 +752,6 @@ function goSleep(){stop();LB.close();sfx("sleep");closeSet();if(panelsOpen)panel
 /* Waking from sleep: Orion sings its name at its usual speed (Settings → Sounds → Sing when waking), but not when the mic
    woke it (quiet), since the mic would hear the song */
 function wakeUp(quiet){runBoot(quiet,!quiet&&P.wakeSing?{launch:true,force:P.launch.when!=="never"}:{})}
-/* The letters' shadows at launch: a copy of the name drawn as shadows (styles: .wsd), each letter's timed to land with it */
-function letterShadows({start,gap}){$("wmbS")?.remove();if(reduce.matches)return;const h=$("wmb"),c=h.cloneNode(true);
-  c.id="wmbS";c.classList.remove("launch","hov");c.classList.add("wsd");["role","aria-label"].forEach(a=>c.removeAttribute(a));c.setAttribute("aria-hidden","true");
-  c.querySelectorAll(".wsh,mask").forEach(e=>e.remove());c.querySelectorAll("[mask]").forEach(e=>e.removeAttribute("mask"));c.querySelectorAll("[id]").forEach(e=>e.removeAttribute("id"));
-  c.style.setProperty("--start",start+"ms");c.style.setProperty("--gap",gap+"ms");h.parentNode.insertBefore(c,h);setTimeout(()=>c.remove(),start+gap*4+1600)}
 /* The start-up (Settings → Sounds → Start-up screen; ui/cine-launch.js, agreed from the launch mock-ups): full screen,
    close on the first O, a point of light on the first heartbeat of the start-up music that pulses with each beat; on
    the hit the ring shines into existence and draws round as the view pulls back; each letter rises on its sung note; a

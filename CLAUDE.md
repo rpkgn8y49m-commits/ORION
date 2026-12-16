@@ -102,8 +102,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   TO BEGIN", Orion unseen behind it; the click fades only those. At the end the name stays and becomes Orion's own; the
   picture's ring goes and Orion's own ring draws itself on again, flashes and all; then the name fades out quickly and the
   clock fades in. ?handoff=fade shows the old crossfade.
-  Reduced motion skips it. At every launch each letter's shadow (letterShadows, .wsd) starts large and blurred, as if the letter
-  were above, on the watcher's side of the screen, and shrinks and sharpens until it lands under its letter.
+  Reduced motion skips it. At every launch (and waking) each letter appears from nothing on its note, grows a little past its
+  size and settles (components.css wl-pop, 16 Dec: nothing of the name shows before its note); the wordmark's svg draws
+  past its box (overflow visible) so the grown letter is never cut off. The letters' shadows were dropped (16 Dec).
   Waking from sleep sings the name again at its usual speed (Sing when waking), but not when the mic woke it.
   Without the start-up screen the sound plays on the first launch of the day by default (Play the launch sound).
   Browsers hold sound back until a click or key press, so while sound is held back and will play, a start screen
