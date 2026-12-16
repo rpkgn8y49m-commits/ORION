@@ -44,6 +44,9 @@ Done on 16 Dec:
     the Orion shortcut starts it hidden when `.env` has `ORION_VOICE_LOCAL_SAMPLE=C:\Users\Greg\Voice\greg.wav`
     (log %LOCALAPPDATA%\Orion\voice.log); Stop Orion stops it.
   - `.env`: `ORION_VOICE_LOCAL_URL=http://127.0.0.1:8000`. Settings → Voice → Your voice.
+- **Starts by itself (16 Dec, tested with a restart):** the Startup shortcut (Orion.lnk) runs start-orion.ps1 at sign-in,
+  which starts LM Studio's server (`lms server start --port 1235`), Orion and Pocket TTS. LM Studio 1.2.6 has no
+  start-on-login setting. Windows still needs signing in after a restart (no automatic sign-in set up).
 - Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
