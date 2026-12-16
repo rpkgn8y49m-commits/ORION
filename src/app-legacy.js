@@ -371,6 +371,9 @@ function show(v){if(!VIEWS[v])v="assistant";const was=V;V=v;if(was==="controls"&
  * in the desktop app; in a browser it is a preview, from the foot of Settings. */
 $("setb").onclick=()=>show("controls");$("setx").onclick=()=>show("assistant");$("deskprev").onclick=()=>show("desktop");
 $("pipeopen").onclick=()=>show("pipeline");$("pipex").onclick=()=>show("controls");
+/* The pipeline page saves each pick at once; this says so, and goes straight back to Orion (no need to pass through Settings). */
+let pipeSavedT=0;const pipeSaved=()=>{const e=$("pipesaved");e.textContent="Saved";e.classList.add("on");clearTimeout(pipeSavedT);pipeSavedT=setTimeout(()=>e.classList.remove("on"),2200)};
+$("pipedone").onclick=$("pipedone2").onclick=()=>{save();show("assistant")};
 addEventListener("hashchange",()=>show(location.hash.slice(1)));
 const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 
@@ -890,7 +893,7 @@ const VC=createVoiceChoices({$,esc,config,settings:()=>P,dvoice,ownVoice,save});
 const voiceChoices=()=>VC.list(),voiceNow=()=>VC.now(),chooseVoice=id=>VC.choose(id);
 function renderVoices(){VC.render();if(V==="pipeline")PV?.render()} /* the device voice asks for this when the computer's voices arrive */
 /* the pipeline page (ui/pipeline-view.js): Settings → How Orion hears, thinks and speaks */
-PV=createPipelineView({$,esc,config,settings:()=>P,save,sync,voices:VC,last:()=>PL,timings:()=>TM.last,
+PV=createPipelineView({$,esc,config,settings:()=>P,save:()=>{save();pipeSaved()},sync,voices:VC,last:()=>PL,timings:()=>TM.last,
   hear:id=>{ac();const sel=$("voice"),was=sel.value;sel.value=id;sayDevice("Hello, this is how I sound.",()=>{},()=>{});sel.value=was}});
 $("vopts").onclick=e=>{const b=e.target.closest("[data-vo]");if(!b)return;chooseVoice(b.dataset.vo);ac();if(S==="sleeping")wakeUp(true);say(greet()+". This is how I sound.",()=>{},()=>{if(S==="speaking")setState("idle")},true);setState("speaking")};
 $("rate").oninput=e=>{P.rate=+e.target.value;sync();save()};

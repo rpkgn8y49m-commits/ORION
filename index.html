@@ -127,12 +127,15 @@
 
   <section class="view" id="v-pipe" aria-label="How Orion hears, thinks and speaks">
     <div class="pl-wrap" id="pipe">
-      <button type="button" class="btn" id="pipex">← Settings</button>
+      <div class="pl-top"><button type="button" class="btn" id="pipex">← Settings</button>
+        <span class="pl-saved" id="pipesaved" aria-live="polite"></span>
+        <button type="button" class="btn pri" id="pipedone">Save and back to Orion</button></div>
       <h1>How Orion hears, thinks and speaks</h1>
       <p class="pl-lede">Four steps, each done by its own AI. Pick one way for each step, and Change picks the model it uses: the others stay as they are. The times are from your last answer.</p>
       <section class="pl-flow" id="plflow"></section>
       <section class="pl-grid" id="plgrid"></section>
       <p class="pl-foot"><b>Change</b> lists what is installed on this computer: download a model on the mini PC and it shows there to pick. <b>Runs on this computer</b> means nothing leaves the house; online steps follow Settings → Privacy. Green shows what your last answer really used; orange, where it had to fall back.</p>
+      <div class="pl-bottom"><button type="button" class="btn pri" id="pipedone2">Save and back to Orion</button></div>
     </div>
     <div id="plshade"><div id="plsheet" role="dialog" aria-label="Change"></div></div>
   </section>

@@ -3,6 +3,10 @@
 #v-pipe.on{display:block}
 body.light #v-pipe{--ok:#1f7a55;--warn:#9a5a00;--later:#3e52b8;background:var(--bg)}
 .pl-wrap{max-width:1180px;margin:0 auto;padding:28px 28px 48px}
+/* the top row: back to Settings, what was saved, and straight back to Orion (16 Dec, the user's wish) */
+.pl-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pl-top #pipedone{margin-left:auto}
+.pl-saved{font-size:13px;color:#7fd6a4;opacity:0;transition:opacity .3s}.pl-saved.on{opacity:1}
+.pl-bottom{display:flex;justify-content:flex-end;margin-top:18px}
 .pl-wrap h1{font-size:22px;font-weight:600;margin:18px 0 4px}
 .pl-lede{color:var(--mute);margin:0 0 22px;max-width:760px;font-size:15px}
 .pl-flow{display:grid;grid-template-columns:1fr 120px 1fr 120px 1fr 120px 1fr;align-items:start;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px}

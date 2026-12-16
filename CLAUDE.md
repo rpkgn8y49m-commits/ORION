@@ -203,6 +203,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   really used (assistant ui.answered: local, Claude or both; the voice that spoke); orange: where it fell back (your voice
   part-way to the computer's, with the reason) or didn't finish. Waking (the wake word), private listening and your voice on
   this computer show as "With the mini PC" until they arrive.
+  Every pick is saved at once and "Saved" shows briefly at the top; "Save and back to Orion" (top right and at the foot,
+  #pipedone, 16 Dec, the user's wish) goes straight to the assistant page, not through Settings.
 - Compromised (the fun last theme, agreed from the mock-up 10 Dec; core/rogue.js words and voices, ui/takeover.js the
   takeover and restore, ui/rogue-orb.js drawn in place of the ring, audio/rogue-sounds.js, styles/rogue.css, shader 9 comC):
   "Orion compromised" (or picking the theme; on every brain, app-legacy rogueCommand) plays the takeover: a short silent burst
