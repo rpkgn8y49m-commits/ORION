@@ -125,7 +125,7 @@ const cloudVoice=createCloudVoice({config,makeAudio:()=>voiceRoute(new Audio())}
 $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc").textContent="Nothing to save yet: ask Orion something with \u201cYour voice\u201d chosen, let it finish speaking, then press Save.";return}
   const u=URL.createObjectURL(b),a=document.createElement("a"),d=new Date(),pad=n=>String(n).padStart(2,"0");a.href=u;a.download=`Orion - last answer ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.mp3`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
   $("savedesc").textContent="Saved to your Downloads folder.";};
-const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&(P.brain!=="local"||config.voice.private); /* on Local only when it is made on this computer (Voicebox) */
+const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&(P.brain!=="local"||config.voice.private); /* on Local only when it is made on this computer (Pocket TTS or Voicebox) */
 /* shown: the answer as on screen, or a live text still arriving (core/live-text.js), spoken a sentence at a time as it comes.
    The voice says "9 degrees" where the caption shows 9°C (voice/spoken.js, per piece); onWord gets places in the shown text. */
 /* what the voice last did, for the pipeline page: { by: "own" | "device", voice, fell: reason when your voice had to hand over } */

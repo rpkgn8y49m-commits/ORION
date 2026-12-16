@@ -454,10 +454,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   "Save what Orion just said" (Settings → Voice) downloads the last answer spoken wholly in that voice as an MP3, on
   the user's request, for their own videos; it is kept in memory only (cloudVoice.lastRecording()), never stored or
   sent anywhere, and such clips never go in the repo.
-  Private voice on the mini PC (agreed 16 Dec; the user has no ElevenLabs credit): with ORION_VOICE_LOCAL_URL and
-  ORION_VOICE_LOCAL_VOICE set, the Orion server asks Voicebox on this machine (its OpenAI-style /audio/speech, a profile
-  made from the user's own recording) instead of ElevenLabs (voice-proxy synthesizeLocal; words spread over the clip's
-  length). Nothing leaves the machine, so your voice may speak on Local too (config voice.private, set by serve.mjs).
+  Private voice on the mini PC (agreed 16 Dec; the user has no ElevenLabs credit): with ORION_VOICE_LOCAL_URL set, the
+  Orion server asks the program on this machine instead of ElevenLabs (voice-proxy synthesizeLocal; words spread over the
+  clip's length). Pocket TTS by default (ORION_VOICE_LOCAL_ENGINE=pocket; Kyutai, CPU, about 1.5 s a sentence on the mini
+  PC): `pocket-tts serve --default-voice <the user's recording>`, Orion posts only the text to /tts. Voicebox (engine
+  voicebox, with ORION_VOICE_LOCAL_VOICE = the profile) was tried first: 15 to 35 s a sentence on the CPU, too slow.
+  Nothing leaves the machine, so your voice may speak on Local too (config voice.private, set by serve.mjs).
 - Starting early (voice typing, natural conversation): when you pause for a moment, what you have said so far may go
   to the brain before the mic has closed, so the answer is ready sooner. It goes where the finished question would go
   (on Hybrid or Cloud possibly Claude), only if it is something the brain would be asked; if you carry on talking it is

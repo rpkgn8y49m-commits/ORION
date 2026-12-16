@@ -37,18 +37,32 @@ export function wavSeconds(buf) {
   for (let p = 12; p + 8 <= buf.length;) {
     const id = buf.toString("ascii", p, p + 4), size = buf.readUInt32LE(p + 4);
     if (id === "fmt ") byteRate = buf.readUInt32LE(p + 16);
-    if (id === "data") { data = size === 0xffffffff || p + 8 + size > buf.length ? buf.length - p - 8 : size; break; }
+    if (id === "data") { data = size === 0xffffffff || size === 0 || p + 8 + size > buf.length ? buf.length - p - 8 : size; break; }
     p += 8 + size + (size & 1);
   }
   return byteRate ? data / byteRate : 0;
 }
 
-/* Ask Voicebox on this machine (OpenAI-style speech) for one piece. Words are spread over the clip's length. */
+/* Is your voice made on this machine? Pocket TTS needs only its address (the voice is the server's --default-voice);
+   Voicebox also needs the profile's name. */
+export const hasLocalVoice = (v) => !!v.localUrl && ((v.localEngine || "pocket") === "pocket" || !!v.localVoice);
+
+/* Ask the program on this machine for one piece. Pocket TTS: POST /tts (a form with the text, and voice_url if a voice is
+   named); Voicebox: OpenAI-style /audio/speech. Words are spread over the clip's length. */
 export async function synthesizeLocal({ config, text, fetchImpl = globalThis.fetch, signal }) {
-  const body = { input: text, voice: config.voice.localVoice, response_format: "wav" };
-  if (config.voice.localModel) body.model = config.voice.localModel;
+  const base = config.voice.localUrl.replace(/\/+$/, ""), pocket = (config.voice.localEngine || "pocket") === "pocket";
+  let url, init;
+  if (pocket) {
+    const form = new FormData(); form.append("text", text);
+    if (config.voice.localVoice) form.append("voice_url", config.voice.localVoice);
+    url = base + "/tts"; init = { method: "POST", body: form, signal };
+  } else {
+    const body = { input: text, voice: config.voice.localVoice, response_format: "wav" };
+    if (config.voice.localModel) body.model = config.voice.localModel;
+    url = base + "/audio/speech"; init = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal };
+  }
   let res;
-  try { res = await fetchImpl(config.voice.localUrl.replace(/\/+$/, "") + "/audio/speech", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
+  try { res = await fetchImpl(url, init); }
   catch (e) { throw { reason: e?.name === "AbortError" || e?.name === "TimeoutError" ? "timeout" : "offline" }; }
   if (!res.ok) { const detail = (await res.text().catch(() => "")).slice(0, 300); throw { reason: voiceReason(res.status, detail), status: res.status, detail }; }
   const buf = Buffer.from(await res.arrayBuffer());
@@ -58,9 +72,9 @@ export async function synthesizeLocal({ config, text, fetchImpl = globalThis.fet
   return { audio: buf.toString("base64"), type, words: wordTimes(text, { character_end_times_seconds: [secs] }) };
 }
 
-/* Ask for one piece of speech: Voicebox on this machine if set, else ElevenLabs. Returns { audio, type, words } or throws { reason, status, detail }. */
+/* Ask for one piece of speech: your voice made on this machine if set, else ElevenLabs. Returns { audio, type, words } or throws { reason, status, detail }. */
 export async function synthesize({ config, text, previous = "", next = "", fetchImpl = globalThis.fetch, signal }) {
-  if (config.voice.localUrl && config.voice.localVoice) return synthesizeLocal({ config, text, fetchImpl, signal });
+  if (hasLocalVoice(config.voice)) return synthesizeLocal({ config, text, fetchImpl, signal });
   const key = config.secrets.elevenlabsApiKey, voiceId = config.voice.elevenlabsVoiceId;
   if (!key || !voiceId) throw { reason: "no-key" };
   const url = `${config.voice.elevenlabsBaseUrl.replace(/\/+$/, "")}/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`;
@@ -109,7 +123,7 @@ export function createVoiceHandler({ config, fetchImpl = globalThis.fetch, log =
     } catch (e) {
       if (ctl.signal.aborted) return;
       const reason = e?.reason || "default";
-      if (reason !== "no-key") log(`Orion voice: ${config.voice.localUrl ? "Voicebox" : "ElevenLabs"} ${e?.status || ""} ${reason}${e?.detail && (reason === "auth" || reason === "bad-request" || reason === "quota") ? `: ${e.detail}` : ""}`); // never the text
+      if (reason !== "no-key") log(`Orion voice: ${hasLocalVoice(config.voice) ? ((config.voice.localEngine || "pocket") === "pocket" ? "Pocket TTS" : "Voicebox") : "ElevenLabs"} ${e?.status || ""} ${reason}${e?.detail && (reason === "auth" || reason === "bad-request" || reason === "quota") ? `: ${e.detail}` : ""}`); // never the text
       json(res, reason === "no-key" ? 503 : reason === "auth" || reason === "quota" ? 401 : reason === "busy" ? 429 : 502, { reason });
     }
   };

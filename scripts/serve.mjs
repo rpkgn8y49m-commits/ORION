@@ -54,7 +54,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   if (server.local.url && publicOverrides["ai.hasLocal"] === undefined) publicOverrides["ai.hasLocal"] = "true";
   if (server.local.url && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "local"; // no Claude key: the local model alone
   if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
-  if (server.voice.localUrl && server.voice.localVoice) { // your voice made on this machine (Voicebox): it may speak on Local
+  if (server.voice.localUrl && ((server.voice.localEngine || "pocket") === "pocket" || server.voice.localVoice)) { // (voice-proxy hasLocalVoice) your voice made on this machine (Pocket TTS or Voicebox): it may speak on Local
     if (publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
     if (publicOverrides["voice.private"] === undefined) publicOverrides["voice.private"] = "true";
   }

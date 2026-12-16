@@ -51,7 +51,7 @@ export function pipelineSteps({ P, config, ownReady, ownNow, deviceName }) {
     { id: "speak", k: "4 · Speaking", title: "Speaking", d: "Says the answer out loud.", time: "voice", tl: "first sound", pick: ownNow ? 1 : 0, ops: [
       { v: "device", n: "The computer's voice", s: "Fast and free.", st: ready, at: "here", models: [["device", "Voice", deviceName || "None found"]] },
       ...(config.voice.private
-        ? [{ v: "own", n: "Your voice on this computer", s: "Made from your recording by Voicebox: private and unlimited, Local too.", st: !ownReady ? ["", "Not set up"] : ready, at: "here" }]
+        ? [{ v: "own", n: "Your voice on this computer", s: "Made from your recording on this computer: private and unlimited, Local too.", st: !ownReady ? ["", "Not set up"] : ready, at: "here" }]
         : [{ v: "own", n: "Your voice · ElevenLabs", s: "Your own voice, made online. Never used on Local.", st: !ownReady ? ["", "Not set up"] : P.brain === "local" ? ["warn", "Not on Local"] : ready,
             at: "Online · ElevenLabs", off: !ownReady },
           { n: "Your voice on this computer", s: "Made from your recording: private and unlimited.", st: later, at: "here", off: true, empty: true }])] },

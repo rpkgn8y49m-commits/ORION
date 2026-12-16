@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { start } from "../../scripts/serve.mjs";
-import { wordTimes, voiceReason, synthesizeLocal, wavSeconds } from "../../scripts/voice-proxy.mjs";
+import { wordTimes, voiceReason, synthesizeLocal, wavSeconds, hasLocalVoice } from "../../scripts/voice-proxy.mjs";
 import { createCloudVoice } from "../../src/voice/speak.js";
 import { readyPiece, createLiveText } from "../../src/core/live-text.js";
 
@@ -152,7 +152,7 @@ test("your voice on this machine: Voicebox's OpenAI-style speech, words spread o
   assert.equal(wavSeconds(wav), 1.5);
   assert.equal(wavSeconds(Buffer.from("not a wav")), 0);
   let sent = null;
-  const config = { voice: { localUrl: "http://127.0.0.1:17493/v1/", localVoice: "Greg", localModel: "" } };
+  const config = { voice: { localUrl: "http://127.0.0.1:17493/v1/", localEngine: "voicebox", localVoice: "Greg", localModel: "" } };
   const out = await synthesizeLocal({ config, text: "Hello there Greg", fetchImpl: async (u, o) => { sent = [u, JSON.parse(o.body)];
     return { ok: true, headers: new Map([["content-type", "audio/wav"]]), arrayBuffer: async () => wav }; } });
   assert.equal(sent[0], "http://127.0.0.1:17493/v1/audio/speech");
@@ -161,4 +161,20 @@ test("your voice on this machine: Voicebox's OpenAI-style speech, words spread o
   assert.deepEqual(out.words.map((w) => w[0]), [0, 6, 12]);
   assert.ok(out.words[2][1] > 1 && out.words[2][1] < 1.5, "the last word near the end of the clip");
   await assert.rejects(synthesizeLocal({ config, text: "Hi", fetchImpl: async () => { throw new TypeError("refused"); } }), (e) => e.reason === "offline");
+});
+
+test("Pocket TTS: posts a form with only the text to /tts, the voice being the server's default", async () => {
+  const pcm = Buffer.alloc(48000); // one second at 24 kHz, 16-bit mono, streamed with a data size of 0
+  const head = Buffer.alloc(44); head.write("RIFF", 0); head.write("WAVE", 8); head.write("fmt ", 12); head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(24000, 24); head.writeUInt32LE(48000, 28); head.write("data", 36);
+  const config = { voice: { localUrl: "http://127.0.0.1:8000/", localEngine: "pocket", localVoice: "" } };
+  assert.ok(hasLocalVoice(config.voice));
+  assert.ok(!hasLocalVoice({ localUrl: "http://x", localEngine: "voicebox", localVoice: "" }));
+  let sent;
+  const out = await synthesizeLocal({ config, text: "Good evening", fetchImpl: async (u, o) => { sent = [u, o.body];
+    return { ok: true, headers: new Map([["content-type", "audio/wav"]]), arrayBuffer: async () => Buffer.concat([head, pcm]) }; } });
+  assert.equal(sent[0], "http://127.0.0.1:8000/tts");
+  assert.equal(sent[1].get("text"), "Good evening");
+  assert.equal(sent[1].get("voice_url"), null);
+  assert.ok(out.words[1][1] > 0.3 && out.words[1][1] < 0.6, "the second word part-way through the one second");
 });
