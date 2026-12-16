@@ -58,6 +58,16 @@ Done on 16 Dec:
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
 checks per step, Part 4 the whole thing). The pipeline page (Settings → How Orion hears, thinks and speaks) shows times.
 
+## 16 Dec, evening
+- Reliability (roadmap 6b) built: quiet retry, the local model answers when Claude can't, plain spoken errors.
+- Hybrid fix: the local model copied an earlier "couldn't search the web" reply; such replies now go to Claude.
+- Wake word built and working on the hub (the user: "works great for now"). Whisper hears "Orion" as "Brian" or
+  "or am I" about half the time without help; the wake snippets now carry a prompt with the name (listen-proxy
+  WAKE_PROMPT) and those words alone also wake it. Settings → Voice → "Show what the wake word hears" is a testing switch.
+  Still to watch: false wakes from the TV.
+- Go to sleep when idle (Settings → General, 30 minutes by default).
+- Next (the user's choice): web search for Local (SearXNG or Brave on the mini PC), phone access (6c), Outlook (8).
+
 ## Later (agreed, not now)
 - Errands (booking and buying), docs/ROADMAP.md Details 18: step 1 mock-up seen and fine for now.
 - TV mode: the mini PC is on HDMI 1.
