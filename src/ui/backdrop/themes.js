@@ -8,7 +8,7 @@
  */
 export const THEMES = {
   nebular: { id: 0, name: "Nebular", desc: "The flagship: a living nebula with glowing dust and newborn stars",
-    wordmark: "B", soft: 0.6, range: 4, swatch: "linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)" },
+    wordmark: "B", soft: 0.8, range: 4, swatch: "linear-gradient(135deg,#ff3a7a,#7a4dff 55%,#1fb8d8)" },
   aurora: { id: 1, name: "Aurora", desc: "Folding curtains of violet, blue and green over a mountain lake",
     wordmark: "B", soft: 1, range: 4, swatch: "linear-gradient(180deg,#b040ff,#3a7bff 50%,#20f0a0)" },
   ivory: { id: 3, name: "Ivory Gold", desc: "Ivory and champagne satin with a sweep of polished gold",

@@ -12,7 +12,7 @@ vec4 nebS(vec2 u,vec2 oc,float orR){
   vec2 dc=v-oc;
   float band=exp(-pow((v.y-oc.y*.5+.3*v.x)/.5,2.));
   float core=exp(-length(dc-vec2(.08,.02))*3.);
-  float em=pow(f,2.6)*(.3+1.6*band)+core*.9*f*f+pow(fil,6.)*1.4*band*f;
+  float em=pow(f,2.8)*(.28+1.6*band)+core*.9*f*f+pow(fil,8.)*1.9*band*f; /* finer, brighter filaments (16 Dec) */
   em*=1.+TK*.35*sin(length(dc)*45.-T*7.)*exp(-length(dc)*4.);
   vec3 rose=vec3(1.,.22,.42),teal=vec3(.12,.72,.86),vio=vec3(.48,.3,1.),gold=vec3(1.,.66,.32);
   vec3 tint=mix(vio,rose,smoothstep(.3,.68,q.x));
@@ -20,8 +20,8 @@ vec4 nebS(vec2 u,vec2 oc,float orR){
   tint=mix(tint,mix(gold,vec3(1.,.8,.9),.5),clamp(core*1.1,0.,.55));
   vec3 col=tint*em*1.15*(1.+E*.35);
   float dr=fbm4(vec3(v*2.6,9.)+vec3(r*1.5,t));
-  float dust=smoothstep(.4,.62,dr);
-  float rim=smoothstep(.37,.43,dr)*(1.-smoothstep(.43,.5,dr));
+  float dust=smoothstep(.42,.56,dr);
+  float rim=smoothstep(.39,.43,dr)*(1.-smoothstep(.43,.47,dr)); /* crisper dust lanes and rims (16 Dec) */
   col*=1.-dust*.93;
   col+=mix(gold,rose,.4)*rim*band*f*.9;
   float lu=dot(col,vec3(.3,.59,.11));col=max(mix(vec3(lu),col,1.35),0.);
@@ -39,10 +39,10 @@ vec3 aurora(vec2 u){
     float dy=u.y-base;
     if(dy<-.04)continue;
     float h=.15+.06*fi+.05*sin(x*1.3+t*.07+fi);
-    float fall=exp(-max(dy,0.)/h*2.1)*smoothstep(-.006,.002,dy);
-    float rx=x*60.+fold*110.+t*(.22+fi*.05);
-    float rays=.4+.6*pow(n3(vec3(rx,fi*7.,t*.4)),1.5);
-    rays*=.7+.3*n3(vec3(x*10.,fi,t*.25));
+    float fall=exp(-max(dy,0.)/h*2.4)*smoothstep(-.003,.001,dy); /* a sharper lower edge */
+    float rx=x*95.+fold*150.+t*(.22+fi*.05);
+    float rays=.25+.75*pow(n3(vec3(rx,fi*7.,t*.4)),2.4); /* finer, crisper rays (16 Dec) */
+    rays*=.72+.28*n3(vec3(x*14.,fi,t*.25));
     float pulse=.55+.45*pow(.5+.5*sin(x*2.6-t*.55+fi*2.),3.);
     vec3 lo=fi<.5?vec3(.1,1.,.62):(fi<1.5?vec3(.2,.55,1.):(fi<2.5?vec3(.55,.32,1.):(fi<3.5?vec3(.12,.85,.85):vec3(.85,.3,1.))));
     vec3 col=mix(lo,vec3(.32,.42,1.),smoothstep(0.,h*.7,dy));

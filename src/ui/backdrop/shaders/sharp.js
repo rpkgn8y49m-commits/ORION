@@ -17,12 +17,12 @@ vec3 starL(vec2 u,float sc,float dens,float seed,float big,float drift){
   float pd=sc*SK()/R.y,px=pd*DP;
   float b=pow(h2(id+9.1),5.)*big+.12;
   float tw=.7+.3*sin(T*(1.2+3.*h2(id+2.2))+r*60.);
-  float w2=max(px*px*(.28+b*.5),pd*pd*.55);
+  float w2=max(px*px*(.16+b*.3),pd*pd*.32); /* crisper points (16 Dec: tighter, sharper stars) */
   float core=exp(-l2/w2);
-  float halo=b*px*px*.35/(l2+px*px*.6)*(1.-smoothstep(.02,.2,l2));
+  float halo=b*px*px*.2/(l2+px*px*.5)*(1.-smoothstep(.015,.12,l2));
   float t=h2(id+5.5);
   vec3 col=t<.2?vec3(.66,.77,1.):(t<.33?vec3(1.,.82,.62):vec3(1.,.97,.93));
-  return col*(core*(.45+b)+halo)*tw;
+  return col*(core*(.6+b*1.15)+halo)*tw;
 }
 vec3 stars(vec2 u,float d){
   return starL(u+M*.003,120.,.16*d,0.,.4,.0012)*.85+starL(u+M*.006,60.,.2*d,11.,1.2,.0022)+starL(u+M*.01,26.,.24*d,23.,3.,.0035);
@@ -34,13 +34,13 @@ vec3 hero(vec2 u,float dens,float seed){
   float pd=sc*SK()/R.y,px=pd*DP,l=length(d);
   float b=.5+h2(id+8.8);
   float tw=.8+.2*sin(T*2.+h2(id)*30.);
-  float core=exp(-l*l/max(px*px*1.6,pd*pd));
-  float glow=px*px*3./(l*l+px*px*1.2);
-  float sw=max(px*.45,pd*.7);
+  float core=exp(-l*l/max(px*px*1.1,pd*pd*.7));
+  float glow=px*px*2./(l*l+px*px*1.1);
+  float sw=max(px*.3,pd*.5);
   float sp=exp(-abs(d.y)/sw)*max(0.,1.-abs(d.x)/.2)+exp(-abs(d.x)/sw)*max(0.,1.-abs(d.y)/.2);
   float fade=1.-smoothstep(.2,.48,l);
   vec3 col=h2(id+1.1)<.5?vec3(.78,.87,1.):vec3(1.,.92,.78);
-  return col*b*(core*2.+glow*.7+sp*.45)*fade*tw;
+  return col*b*(core*2.4+glow*.45+sp*.5)*fade*tw;
 }
 vec3 meteor(vec2 u,float per,float seed){
   float k=floor(T/per+seed),ph=fract(T/per+seed);
