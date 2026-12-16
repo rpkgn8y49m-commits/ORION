@@ -30,6 +30,8 @@ Done on 16 Dec:
 - Orion answers on Local. Its drawing juddered once while the model first loaded, then was smooth; Performance left on Automatic.
 - Next: copy the Claude and ElevenLabs keys from the MacBook's .env into this one, switch to Hybrid (mic and own voice back);
   then Whisper (private listening) so the mic works on Local. A full virus scan is still to run (the restart stopped it).
+- New look (16 Dec): Halo lettering (Sora Light across the ring, R I O inside) and the eclipse icon, built into everything
+  and pushed; on the mini PC run Update Orion. The desktop shortcut's icon may need a restart (Windows caches icons).
 - Strata: decided against (its AMD builds don't list the 760M; Orion already speaks OpenAI-style to LM Studio and Ollama).
 
 Then carry on with docs/friday-checklist.md (Part 2 onwards: step 12a is setting up Claude on this PC, Part 3 the speed
