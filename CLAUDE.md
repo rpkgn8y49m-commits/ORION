@@ -46,6 +46,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - local (ai/backends/local.js page side, scripts/local-proxy.mjs server side): the model on this machine, OpenAI-style
   (Ollama or LM Studio at ORION_LOCAL_URL; ORION_PUBLIC_MODEL_LOCAL names it, e.g. qwen3:14b). Setting ORION_LOCAL_URL tells
   the page (ai.hasLocal); with no Claude key the local model alone answers. Qwen's <think> text is never shown or spoken.
+  The Orion server wakes the model when it starts and every local.keepWarmMin (20) minutes with a one-word request
+  (local-proxy keepWarm), so after a restart the first question doesn't wait a minute while LM Studio loads it.
 - Hybrid = local first, Claude only when needed (the user's rule: it keeps Claude use and cost down and is quicker, since
   most requests never leave the machine). Each turn: 1. the local model answers or uses Orion's tools; 2. if it says it
   can't (it replies ESCALATE: <search words>, or "I can't access real-time…"), Orion searches the web from this machine

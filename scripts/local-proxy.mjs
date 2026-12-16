@@ -94,6 +94,20 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   return readReply(message, { canEscalate });
 }
 
+/* Keep the model on this machine loaded: ask it for one word now (it may take a minute to load after a restart, while
+ * nobody is waiting) and again every config.local.keepWarmMin minutes, so LM Studio or Ollama never unloads it. Nothing
+ * of yours is sent; any failure is ignored. Returns stop(). */
+export function keepWarm({ config, fetchImpl = globalThis.fetch, setTimer = setInterval, clearTimer = clearInterval } = {}) {
+  const url = config.local.url, min = config.local.keepWarmMin;
+  if (!url || !min) return () => {};
+  const ping = () => fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ model: config.ai.models.local, messages: [{ role: "user", content: "Hi" }], max_tokens: 1, stream: false }) })
+    .then((r) => r.body?.cancel?.()).catch(() => {});
+  ping();
+  const t = setTimer(ping, min * 60000); t?.unref?.();
+  return () => clearTimer(t);
+}
+
 /* The search, through SearXNG (your own, on this machine) or Brave. Only the words go out. */
 export async function webSearch({ config, q, fetchImpl = globalThis.fetch, signal }) {
   const words = String(q || "").trim().slice(0, 120), n = config.search.results;

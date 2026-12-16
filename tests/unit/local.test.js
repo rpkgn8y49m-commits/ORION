@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { start } from "../../scripts/serve.mjs";
-import { readReply, toLocalMessages, stripThinking } from "../../scripts/local-proxy.mjs";
+import { readReply, toLocalMessages, stripThinking, keepWarm } from "../../scripts/local-proxy.mjs";
 import { createLocalBackend, createHybridBackend, withResults } from "../../src/ai/backends/local.js";
 import { DEFAULTS } from "../../src/config.js";
 
@@ -187,4 +187,18 @@ test("the model test scores a model on Orion's everyday requests", async () => {
   assert.ok(r.score > 0 && r.score < 50);
   assert.ok(lines.some((l) => /Score \d+%/.test(l)));
   assert.equal(asked.at(-1).tools.length, 25); // Orion's real tools
+});
+
+test("keepWarm: wakes the local model at once and then every few minutes, one word, nothing of yours", async () => {
+  const calls = []; let every = null, cleared = false;
+  const config = { local: { url: "http://127.0.0.1:1235/v1/", keepWarmMin: 20 }, ai: { models: { local: "qwen3-14b" } } };
+  const stop = keepWarm({ config, fetchImpl: async (u, o) => { calls.push([u, JSON.parse(o.body)]); return { body: null }; },
+    setTimer: (fn, ms) => { every = ms; return { fn }; }, clearTimer: () => { cleared = true; } });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "http://127.0.0.1:1235/v1/chat/completions");
+  assert.deepEqual(calls[0][1], { model: "qwen3-14b", messages: [{ role: "user", content: "Hi" }], max_tokens: 1, stream: false });
+  assert.equal(every, 20 * 60000);
+  stop(); assert.ok(cleared);
+  assert.equal(typeof keepWarm({ config: { local: { url: "", keepWarmMin: 20 }, ai: { models: {} } } }), "function", "no local model: nothing to do");
+  await keepWarm({ config, fetchImpl: async () => { throw new Error("down"); }, setTimer: () => 0, clearTimer: () => {} }); // a failure is ignored
 });

@@ -96,7 +96,9 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   const a = srv.address();
   const url = `http://${a.address}:${a.port}/`;
   if (!quiet) console.log(`Orion running at ${url}  (Ctrl+C to stop)`);
-  return { url, close: () => new Promise((ok) => srv.close(ok)) };
+  // load the model on this machine now, so the first question after a restart doesn't wait for it (local-proxy keepWarm)
+  const cold = !quiet && server.local.url ? (await import("./local-proxy.mjs")).keepWarm({ config: server }) : () => {};
+  return { url, close: () => { cold(); return new Promise((ok) => srv.close(ok)); } };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
