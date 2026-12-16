@@ -165,6 +165,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   --start-fullscreen and its own profile (%LOCALAPPDATA%\Orion\browser) so the mic permission sticks
   and the launch sound may autoplay. With ORION_VOICE_LOCAL_URL and ORION_VOICE_LOCAL_SAMPLE in .env it also starts Pocket TTS
   hidden (uvx, tokenizers pinned to 0.22.1; log voice.log) unless its /health answers; stop-orion.ps1 stops it by that port.
+  Before the Orion server it starts the brain: if ORION_LOCAL_URL is on this machine and its /models does not answer, it runs
+  LM Studio's `lms server start --port <that port>` hidden (%USERPROFILE%\.lmstudio\bin\lms.exe; LM Studio 1.2 has no
+  start-on-login setting) and waits up to 30 s; the model loads when first asked (just-in-time loading, on).
   stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
   (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
   Tested on a cloud Windows machine (12 Dec): branch `wintest` runs .github/wintest/run.ps1 on GitHub Actions (install,

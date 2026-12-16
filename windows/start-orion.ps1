@@ -17,6 +17,22 @@ function Up {
   try { $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2; return ($r.StatusCode -eq 200) } catch { return $false }
 }
 
+# The brain (LM Studio) first, if .env points at it on this machine and it isn't answering: its "lms" command starts
+# LM Studio's server in the background (its window stays closed). Models load when Orion first asks (just in time).
+$brainUrl = ""
+if (Test-Path $envFile) {
+  $b = Select-String -Path $envFile -Pattern '^\s*ORION_LOCAL_URL\s*=\s*(http://(127\.0\.0\.1|localhost):(\d+)\S*)' | Select-Object -Last 1
+  if ($b) { $brainUrl = $b.Matches[0].Groups[1].Value.Trim(); $brainPort = [int]$b.Matches[0].Groups[3].Value }
+}
+$lms = Join-Path $env:USERPROFILE ".lmstudio\bin\lms.exe"
+if ($brainUrl -and (Test-Path $lms)) {
+  function BrainUp { try { $r = Invoke-WebRequest -Uri ($brainUrl.TrimEnd('/') + "/models") -UseBasicParsing -TimeoutSec 2; return ($r.StatusCode -eq 200) } catch { return $false } }
+  if (-not (BrainUp)) {
+    Start-Process -FilePath $lms -ArgumentList "server start --port $brainPort" -WindowStyle Hidden
+    for ($i = 0; $i -lt 60 -and -not (BrainUp); $i++) { Start-Sleep -Milliseconds 500 }
+  }
+}
+
 if (-not (Up)) {
   $node = (Get-Command node -ErrorAction SilentlyContinue).Source
   if (-not $node) { $node = Join-Path $env:ProgramFiles "nodejs\node.exe" }
