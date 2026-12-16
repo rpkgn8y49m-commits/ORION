@@ -40,7 +40,6 @@ import { WORDMARKS, createWordmark, RING_START, LETTERS } from "./ui/wordmark.js
 import { metal, applyMetal } from "./ui/metal.js";
 import { LAUNCH_SOUNDS, scheduleLaunch, shouldPlayLaunch, dayKey, letterTimes } from "./audio/launch.js";
 import { scheduleBootMusic } from "./audio/boot-music.js";
-import { scheduleGlassTap, glassNote } from "./audio/glass-tap.js";
 import { createCineLaunch, cineTimeline } from "./ui/cine-launch.js";
 import { createSounds } from "./audio/sounds.js";
 import { DEFAULT_SETTINGS, loadSettings, SPEAK_RINGS } from "./settings.js";
@@ -777,7 +776,7 @@ function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot
   if(a&&a.state==="running"&&(P.startMusic||sing)){const c=sounds.ctx,T0=c.currentTime+.06;bus=c.createGain();bus.connect(sounds.out);
     if(P.startMusic)scheduleBootMusic(c,bus,{at:T0,volume:P.vol});
     if(sing)scheduleLaunch(c,bus,key,{at:T0+TL.launch,volume:P.vol,wrong:rogueOn()});
-    scheduleGlassTap(c,bus,{at:T0+TL.tap,freq:glassNote(LAUNCH_SOUNDS[key].root),volume:P.vol});
+    /* no glass tap as the bar crosses the name: the user hated the ding (16 Dec); audio/glass-tap.js is kept for now */
     setTimeout(()=>bus.disconnect(),(TL.end+8)*1000)}
   const skip=e=>{if(e.type==="keydown"&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();e.stopPropagation();run.skip()};
   const hold=QS.get("handoff")!=="fade"; /* agreed: the name stays and becomes Orion's, and Orion's ring draws itself on again (?handoff=fade: the old crossfade) */

@@ -150,7 +150,8 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       const gu = io((t - GL) / 1.1), barOn = t > GL && t < GL + 1.15 ? Math.sin(Math.PI * cl((t - GL) / 1.1)) ** 0.5 : 0;
       word.querySelector("#cnB").setAttribute("gradientTransform", `translate(${mix(-40, 470, (cl((t - GL) / 1.1) + gu) / 2).toFixed(1)} 50) rotate(-20) translate(0 -50)`);
       word.querySelector("#cnS").setAttribute("cx", (t < DR0 ? mix(G.letters[0] - 110, G.letters[0] - 10, io(t / DR0)) : -300).toFixed(1));
-      setLetter(0, { metal: 0.3 + 0.7 * lit, dark: 0.6 * (1 - lit), brush: 0.9 - 0.5 * io((t - DR0) / 1.5),
+      // the first O isn't there at the start: it fades up out of the dark with the first heartbeat (the user's wish, 16 Dec)
+      setLetter(0, { a: io((t - beats[0] + 0.25) / 1.4), metal: 0.3 + 0.7 * lit, dark: 0.6 * (1 - lit), brush: 0.9 - 0.5 * io((t - DR0) / 1.5),
         spec: t < DR0 ? 0.55 * lit + 0.25 * Math.min(1, beat) : 0.9 * Math.exp(-Math.max(0, t - notes[0]) * 3) * (t >= notes[0] ? 1 : 0),
         glow: 0.5 * Math.exp(-Math.max(0, t - notes[0]) * 2.5) * (t >= notes[0] ? 1 : 0), bar: barOn }, big);
       for (let i = 1; i < 5; i++) { const v = note(i); setLetter(i, { a: cl(v * 2.2), dy: (1 - out(v, 4)) * capU * 0.6, brush: 0.4, glow: 0.55 * Math.exp(-Math.max(0, t - notes[i]) * 2.6) * cl(v * 3), bar: barOn }, big); }

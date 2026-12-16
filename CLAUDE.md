@@ -87,12 +87,12 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
   start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
   (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up music turns it off).
-  Close on the first O: a point of light appears on Orion's ring beside it, just above the name (RING_START), on the
+  Close on the first O, which isn't there at the start but fades up out of the dark with the first heartbeat (16 Dec):
+  a point of light appears on Orion's ring beside it, just above the name (RING_START), on the
   first heartbeat (never before) and pulses with each beat; on the hit it blooms (no sparks) and the ring shines into
   existence there, drawing itself round as the view pulls back; each letter rises on its note as Orion sings its name (the launch sound, when
-  the music has finished); then a white bar crosses the letters on a slight diagonal, seen only on the letters, with a
-  crystal-glass tap (audio/glass-tap.js: the launch sound's fifth high up, a high E for Horizon, short and a touch
-  muffled); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
+  the music has finished); then a white bar crosses the letters on a slight diagonal, seen only on the letters, in
+  silence (the crystal-glass tap, audio/glass-tap.js, was dropped 16 Dec: the user hated the ding); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
   faint "Tap to skip": a tap or any key goes to Orion's own launch at once (sung, unless the name is already being sung).
   Agreed since (mock-ups): the start screen is the opening's own black with a small breathing ring and "CLICK ANYWHERE
   TO BEGIN", Orion unseen behind it; the click fades only those. At the end the name stays and becomes Orion's own; the
