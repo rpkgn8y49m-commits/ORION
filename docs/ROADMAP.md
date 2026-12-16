@@ -252,6 +252,22 @@ Anything that sends, buys, books, posts or deletes still asks for Approve.
     words: a short spoken explanation and the next step; retries quietly once; offers Local when
     Claude cannot be reached; never leaves the ring stuck thinking.
 
+**Phase 9: Orion as the whole computer (the user's idea, 16 Dec)**: not a new operating system underneath (drivers,
+memory, disks stay Windows' job, or a slim Linux later), but the only thing you see and use, as ChromeOS and the Steam
+Deck do: the hardware's system hidden, one app on the whole screen. Orion is already shaped that way. In order:
+24. **Start straight into Orion**: the mini PC signs in and opens Orion as its whole shell (Windows' single-app shell),
+    the desktop never shows; a safe way out for maintenance (a key combination or "Orion, show the desktop", agreed first).
+25. **Opening other things and coming back**: "put on Netflix", YouTube, music, a game, a file; Orion launches it full
+    screen and returns when it closes. The media hub idea (streaming apps, a film library, YouTube on the TV) becomes
+    this part of Orion rather than a separate app. Mock-ups first.
+26. **Files and photos** in Orion's own look (ties to 21).
+27. **Looks after itself**: updates, a restart that recovers, backups of notes, tasks and settings, all without
+    PowerShell; Orion says plainly what it did.
+28. **Then decide** whether Windows underneath is still worth it, or a slim Linux that boots into Orion (faster, quieter,
+    but LM Studio, Pocket TTS and Whisper would need checking there first).
+Why it matters beyond the hub: an assistant-first "OS" running every day on a real machine is the user's strongest
+design showcase.
+
 **Phase 8: errands (the user's request, 13 Dec; after the mini PC is set up)**: 23. Orion books and buys for you
 (flights, restaurants, shopping), in three steps; see Details 18. Step 1 mock-up shown 13 Dec (flight cards on the desktop, restaurant
 tables on the phone, each with Open on site; nothing booked) and fine for now; it will use Orion's own ring and orbiting cards.
