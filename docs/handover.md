@@ -28,9 +28,10 @@ Done on 16 Dec:
 - `npm.cmd run models:test -- --model qwen3-14b`: **94% (30 of 32)**, failed advice and sleep; about 5 s an answer once loaded
   (the first answer after loading is slow). PowerShell blocks `npm` scripts: use `npm.cmd`.
 - Orion answers on Local. Its drawing juddered once while the model first loaded, then was smooth; Performance left on Automatic.
-- Private listening is built (16 Dec evening, untested on the mini PC): whisper.cpp's whisper-server (CPU build,
-  whisper-bin-x64.zip, model ggml-base.en.bin) in C:\\Users\\Greg\\Whisper; `.env` ORION_LISTEN_LOCAL_URL=http://127.0.0.1:8178,
-  ORION_LISTEN_SERVER and ORION_LISTEN_MODEL (full paths). Next: install it and test. A full virus scan is still to run (the restart stopped it).
+- **Private listening works (16 Dec evening, tested on Local):** whisper.cpp v1.9.2's whisper-bin-x64.zip (the newest
+  releases have no Windows build) in C:\\Users\\Greg\\Whisper (Release\\whisper-server.exe), model ggml-base.en.bin; `.env`
+  ORION_LISTEN_LOCAL_URL=http://127.0.0.1:8178, ORION_LISTEN_SERVER, ORION_LISTEN_MODEL. Started by the Orion shortcut.
+  Next ideas: a bigger model (small.en) if it mishears; live words while talking. A full virus scan is still to run (the restart stopped it).
 - New look (16 Dec): Halo lettering (Sora Light across the ring, R I O inside) and the eclipse icon, built into everything
   and pushed; on the mini PC run Update Orion. The desktop shortcut's icon may need a restart (Windows caches icons).
 - **Your voice, private, on the mini PC (16 Dec afternoon): works, Orion speaks about 2 s after answering.** Pocket TTS
