@@ -53,10 +53,12 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
   if (server.secrets.anthropicApiKey && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "cloud";
   if (server.local.url && publicOverrides["ai.hasLocal"] === undefined) publicOverrides["ai.hasLocal"] = "true";
   if (server.local.url && publicOverrides["ai.backend"] === undefined) publicOverrides["ai.backend"] = "local"; // no Claude key: the local model alone
-  if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
+  // .env copied from .env.example says ORION_PUBLIC_VOICE_BACKEND=device (the default), which must not stop your voice
+  const autoVoice = publicOverrides["voice.backend"] === undefined || publicOverrides["voice.backend"] === "device";
+  if (server.secrets.elevenlabsApiKey && server.voice.elevenlabsVoiceId && autoVoice) publicOverrides["voice.backend"] = "cloud";
   if (server.voice.localUrl && ((server.voice.localEngine || "pocket") === "pocket" || server.voice.localVoice)) { // (voice-proxy hasLocalVoice) your voice made on this machine (Pocket TTS or Voicebox): it may speak on Local
-    if (publicOverrides["voice.backend"] === undefined) publicOverrides["voice.backend"] = "cloud";
-    if (publicOverrides["voice.private"] === undefined) publicOverrides["voice.private"] = "true";
+    if (autoVoice) publicOverrides["voice.backend"] = "cloud";
+    if (publicOverrides["voice.private"] === undefined || publicOverrides["voice.private"] === "false") publicOverrides["voice.private"] = "true";
   }
   let ai = null, voice = null, weather = null, outlook = null, local = null, models = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
   const loadVoice = async () => (await import("./voice-proxy.mjs")).createVoiceHandler({ config: server });
