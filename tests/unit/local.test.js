@@ -211,3 +211,9 @@ test("a copied \"couldn't search the web\" goes to Claude, and earlier ones are 
   const msgs = toLocalMessages("sys", [{ role: "user", content: "news?" }, { role: "assistant", content: "I couldn't search the web from this machine." }, { role: "user", content: "news?" }]);
   assert.deepEqual(msgs.map((m) => m.role), ["system", "user", "user"]);
 });
+
+test("search words: BBC Sport only for sport questions", async () => {
+  const { searchWords } = await import("../../src/ai/backends/local.js");
+  assert.equal(searchWords("BBC Sport latest news today", [{ role: "user", content: "what's the latest news?" }]), "BBC News latest news today");
+  assert.equal(searchWords("BBC Sport Arsenal result", [{ role: "user", content: "how did Arsenal get on?" }]), "BBC Sport Arsenal result");
+});

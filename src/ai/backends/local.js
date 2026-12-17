@@ -17,6 +17,14 @@ const post = async (fetchImpl, url, body, signal) => {
   return r.json().catch(() => ({ reason: "default" }));
 };
 
+/* The local model sometimes adds "BBC Sport" to search words for news that isn't sport (17 Dec): keep it to sport. */
+const SPORT = /\b(sport|football|soccer|match|score|scores|result|results|fixture|fixtures|league|table|cup|goal|goals|rugby|cricket|tennis|golf|f1|formula|boxing|darts|snooker|nfl|nba|premier|champions|arsenal|chelsea|liverpool|united|city|spurs|tottenham|everton|villa|newcastle|wolves|celtic|rangers|england|scotland|wales|ireland)\b/i;
+export function searchWords(words, messages = []) {
+  const asked = String([...messages].reverse().find((m) => m.role === "user")?.content || "");
+  const text = typeof asked === "string" ? asked : "";
+  return SPORT.test(text) ? words : String(words).replace(/\bBBC Sport\b/gi, "BBC News").replace(/\bsport\b/gi, "").replace(/\s+/g, " ").trim();
+}
+
 /* The search results, given to the local model as a note on the question (this ask only: the history is unchanged). */
 export function withResults(messages, q, results) {
   const at = messages.map((m) => m.role).lastIndexOf("user");
@@ -51,7 +59,7 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
         const say = (k) => [{ type: "text", text: LOCAL_WEB_MESSAGES[k] }, { type: "done" }];
         if (!r.search) { yield* say("no-words"); return; }
         if (!isOnline()) { yield* say("offline"); return; }
-        const q = r.search; // only the local model's search words go out, never the conversation
+        const q = searchWords(r.search, messages); // only the local model's search words go out, never the conversation
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
         if (!found.results?.length) { yield* say(found.reason === "no-search" || found.reason === "no-server" ? "no-search" : "not-found"); return; }
@@ -88,7 +96,7 @@ export function createHybridBackend({ cloud, isOnline = () => true, fetchImpl = 
       let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...model, canEscalate: true }, signal);
       if (r.reason) { yield* toClaude(2); return; } // nothing answering here: Claude takes it
       if (r.escalate && r.search) {
-        const q = r.search; // only the local model's search words go out, never the conversation
+        const q = searchWords(r.search, messages); // only the local model's search words go out, never the conversation
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
         if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true }, signal);
