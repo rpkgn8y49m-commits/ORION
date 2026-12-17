@@ -74,6 +74,13 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - News from BBC News first, sport from BBC Sport (the user's wish).
 - Remote access: Chrome Remote Desktop on the mini PC ("Orion hub"), used from the Mac (remotedesktop.google.com/access).
   The user is away over Christmas and will work through it; voice from afar needs 6c (Tailscale).
+- Evening: promo reel (version B, the user's voice), tidy-up of app-legacy.js (8 parts into their own modules), the
+  "said it would check the weather, then didn't" fix (local-proxy PROMISE and ACT).
+- 23:25 the user reported Orion answering every request with the error tone. The code, tried with a stand-in LM Studio on
+  Hybrid and Local (wake word, private listening and voice on), answers normally, so most likely something on the mini PC
+  stopped (LM Studio's server, the Orion server, or Claude refusing). Done overnight: the server now restarts LM Studio's
+  server itself and logs why the local model failed; a clearer message when the model on this machine errors;
+  windows/check-orion.ps1 to find out. Morning: pull, restart Orion, run the check, read Desktop\Orion check.txt.
 
 ## Later (agreed, not now)
 - Errands (booking and buying), docs/ROADMAP.md Details 18: step 1 mock-up seen and fine for now.

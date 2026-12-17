@@ -179,6 +179,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   by windows/searxng-setup.sh (run once in Ubuntu: ~/searxng, settings.yml with JSON on, 127.0.0.1:8888, run.sh); with
   ORION_SEARCH=searxng and ORION_SEARCH_WSL=Ubuntu in .env the shortcut starts it hidden (log search.log) unless it answers,
   and stop-orion.ps1 stops it. .sh files are LF (.gitattributes).
+  If LM Studio's server stops while Orion runs, the Orion server starts it again itself (local-proxy reviveLocal: Windows
+  only, at most every 2 minutes, when a question or the keep-warm ping finds nothing answering; 17 Dec) and logs why the
+  local model didn't answer (never the conversation). windows/check-orion.ps1 checks every part (server, LM Studio and a
+  one-word question, Claude, Whisper, Pocket TTS, SearXNG, sound devices, the log's last lines) into Desktop\Orion check.txt.
   stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
   (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
   Tested on a cloud Windows machine (12 Dec): branch `wintest` runs .github/wintest/run.ps1 on GitHub Actions (install,

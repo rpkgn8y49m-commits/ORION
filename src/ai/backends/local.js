@@ -49,6 +49,9 @@ export const LOCAL_WEB_MESSAGES = {
   "no-words": "I couldn't work out what to search the web for. Could you ask it a little more directly?",
 };
 
+/* the model server answered with an error of its own (LM Studio stopped part-way, or the model failed to load) */
+const localReason = (reason) => (reason === "default" ? "local-error" : reason);
+
 export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a), isOnline = () => true } = {}) {
   return {
     name: "local",
@@ -59,7 +62,7 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
       const STEPS = web ? ["Thinking on this machine", "Searching the web"] : ["Thinking on this machine"];
       yield { type: "progress", steps: STEPS, at: 0 };
       let r = await post(fetchImpl, config.ai.endpoints.local, { system, messages, tools, ...model, ...(web ? { canEscalate: true, webOnly: true } : {}) }, signal);
-      if (r.reason) { yield { type: "error", reason: r.reason }; return; }
+      if (r.reason) { yield { type: "error", reason: localReason(r.reason) }; return; }
       if (web && r.escalate) {
         const say = (k) => [{ type: "text", text: LOCAL_WEB_MESSAGES[k] }, { type: "done" }];
         if (!r.search) { yield* say("no-words"); return; }
@@ -69,7 +72,7 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
         if (!found.results?.length) { yield* say(found.reason === "no-search" || found.reason === "no-server" ? "no-search" : "not-found"); return; }
         r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true, webOnly: true }, signal);
-        if (r.reason) { yield { type: "error", reason: r.reason }; return; }
+        if (r.reason) { yield { type: "error", reason: localReason(r.reason) }; return; }
         if (r.escalate) { yield* say("not-found"); return; }
       }
       if (r.text) yield { type: "text", text: r.text };

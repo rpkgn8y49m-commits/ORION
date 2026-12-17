@@ -43,6 +43,7 @@ const ERROR_MESSAGES = {
   timeout: "That was taking too long, so I stopped. Try again, or ask it a simpler way.",
   "no-local": "I can't reach the model on this machine. Check that LM Studio is running (restarting Orion starts it), then try again.",
   "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in Settings to use Claude.",
+  "local-error": "The model on this machine had a problem and didn't answer. Restarting Orion starts LM Studio again; then try once more.",
   "no-server": "I can't reach the Orion server. Restart Orion with its shortcut, then try again.",
   "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart Orion.",
   auth: "Claude didn't accept the API key. Check ANTHROPIC_API_KEY in the .env file.",

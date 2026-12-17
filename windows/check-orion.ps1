@@ -1,0 +1,82 @@
+# Check Orion: asks each part of Orion whether it is answering, and writes what it found to the Desktop
+# ("Orion check.txt") to send to Claude. Nothing you have said is read or sent; no key is ever shown.
+# Asking the model on this machine and Claude one word each costs at most a fraction of a penny.
+$root = Split-Path -Parent $PSScriptRoot
+$envFile = Join-Path $root ".env"
+$out = New-Object System.Collections.Generic.List[string]
+function Say($t) { Write-Host $t; $out.Add($t) }
+
+function EnvValue($name) {
+  if (-not (Test-Path $envFile)) { return "" }
+  $m = Select-String -Path $envFile -Pattern ("^\s*" + $name + "\s*=\s*(.*)$") | Select-Object -Last 1
+  if ($m) { return $m.Matches[0].Groups[1].Value.Trim().Trim('"') } else { return "" }
+}
+function Answers($u) {
+  try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 5; return "answers (" + $r.StatusCode + ")" }
+  catch {
+    if ($_.Exception.Response) { return "answers (" + [int]$_.Exception.Response.StatusCode + ")" }
+    return "NOT answering"
+  }
+}
+function Post($u, $json, $secs) {
+  try {
+    $r = Invoke-WebRequest -Uri $u -Method Post -ContentType "application/json" -Body $json -UseBasicParsing -TimeoutSec $secs
+    return $r.Content
+  } catch {
+    if ($_.Exception.Response) { return "HTTP " + [int]$_.Exception.Response.StatusCode }
+    return "no answer (" + $_.Exception.Message + ")"
+  }
+}
+
+Say ("Orion check, " + (Get-Date -Format "yyyy-MM-dd HH:mm"))
+Say ("Folder: " + $root)
+try { Push-Location $root; Say ("Version: " + (git log --oneline -1 2>$null)); Pop-Location } catch { }
+if (Test-Path $envFile) { Say ".env: found" } else { Say ".env: MISSING" }
+Say ("Claude key in .env: " + $(if (EnvValue "ANTHROPIC_API_KEY") { "yes" } else { "no" }))
+
+$port = EnvValue "ORION_PORT"; if (-not $port) { $port = "5173" }
+$base = "http://127.0.0.1:" + $port
+Say ""
+Say ("Orion server: " + (Answers ($base + "/")))
+
+$local = EnvValue "ORION_LOCAL_URL"
+if ($local) {
+  Say ("LM Studio (" + $local + "): " + (Answers ($local.TrimEnd('/') + "/models")))
+  $lms = Join-Path $env:USERPROFILE ".lmstudio\bin\lms.exe"
+  if (Test-Path $lms) {
+    $ps = (& $lms ps 2>&1 | Out-String).Trim()
+    Say "Models loaded in LM Studio:"; Say $ps
+  }
+  $q = '{"system":"Reply with one word.","messages":[{"role":"user","content":"Say OK"}]}'
+  Say ("The model on this machine, through Orion (may take a minute): " + (Post ($base + "/api/local") $q 120))
+} else { Say "LM Studio: not set in .env (ORION_LOCAL_URL)" }
+
+$q = '{"system":"Reply with one word.","messages":[{"role":"user","content":"Say OK"}]}'
+$c = Post ($base + "/api/ai") $q 60
+if ($c.Length -gt 600) { $c = $c.Substring(0, 600) }
+Say ("Claude, through Orion: " + $c)
+
+$listen = EnvValue "ORION_LISTEN_LOCAL_URL"
+if ($listen) { Say ("Whisper (" + $listen + "): " + (Answers $listen)) }
+$voice = EnvValue "ORION_VOICE_LOCAL_URL"
+if ($voice) { Say ("Pocket TTS (" + $voice + "): " + (Answers ($voice.TrimEnd('/') + "/health"))) }
+if ((EnvValue "ORION_SEARCH") -eq "searxng") {
+  $s = EnvValue "ORION_SEARCH_URL"; if (-not $s) { $s = "http://127.0.0.1:8888" }
+  Say ("SearXNG (" + $s + "): " + (Answers $s))
+}
+
+Say ""
+Say "Sound devices (Chrome Remote Desktop can change these):"
+try { Get-CimInstance Win32_SoundDevice | ForEach-Object { Say ("  " + $_.Name + " - " + $_.Status) } } catch { Say "  (could not list)" }
+
+$log = Join-Path $env:LOCALAPPDATA "Orion\orion.log"
+if (Test-Path $log) {
+  Say ""
+  Say "Last lines of the Orion server log (it never holds what you say):"
+  Get-Content $log -Tail 25 | ForEach-Object { Say ("  " + $_) }
+}
+
+$file = Join-Path ([Environment]::GetFolderPath("Desktop")) "Orion check.txt"
+$out | Set-Content -Path $file -Encoding UTF8
+Write-Host ""
+Write-Host ("Saved to " + $file + " - attach it in the chat with Claude.")

@@ -10,6 +10,28 @@
  *   Only the search words are sent, never the conversation (CLAUDE.md, Memory and privacy).
  */
 import { SAFE_MODEL } from "./models-proxy.mjs";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { spawn } from "node:child_process";
+
+/* 17 Dec: LM Studio's server can stop while Orion keeps running (it was only started with Orion), and then every answer
+ * fails. When the model on this machine doesn't answer at all, start LM Studio's server again with its own "lms" command,
+ * hidden, as the Windows shortcut does: at most once every two minutes, only on Windows, only for this machine's address.
+ * Returns true when it tried. */
+let revivedAt = 0;
+export function reviveLocal({ config, platform = process.platform, env = process.env, exists = existsSync, run = spawn, now = Date.now() } = {}) {
+  const m = /^https?:\/\/(127\.0\.0\.1|localhost):(\d+)/.exec(config?.local?.url || "");
+  if (!m || platform !== "win32" || now - revivedAt < 120000) return false;
+  const lms = join(env.USERPROFILE || "", ".lmstudio", "bin", "lms.exe");
+  if (!env.USERPROFILE || !exists(lms)) return false;
+  revivedAt = now;
+  try {
+    const child = run(lms, ["server", "start", "--port", m[2]], { detached: true, stdio: "ignore", windowsHide: true });
+    child.on?.("error", () => {}); child.unref?.();
+    console.log("Orion: the model on this machine wasn't answering, so LM Studio's server is being started again");
+  } catch { return false; }
+  return true;
+}
 
 /* 17 Dec: asked for the weather, the local model replied "I'll check the weather" and used no tool, so nothing happened */
 const ACT = "When one of your tools can do what was asked, call it straight away in this reply. Never answer only that you will do something (\"Let me check\", \"I'll look that up\"): do it.";
@@ -121,7 +143,7 @@ export function keepWarm({ config, fetchImpl = globalThis.fetch, setTimer = setI
   if (!url || !min) return () => {};
   const ping = () => fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: config.ai.models.local, messages: [{ role: "user", content: "Hi" }], max_tokens: 1, stream: false }) })
-    .then((r) => r.body?.cancel?.()).catch(() => {});
+    .then((r) => r.body?.cancel?.()).catch(() => { reviveLocal({ config }); });
   ping();
   const t = setTimer(ping, min * 60000); t?.unref?.();
   return () => clearTimer(t);
@@ -183,6 +205,9 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
       const out = path === config.ai.endpoints.search
         ? await webSearch({ config, q: body.q, fetchImpl, signal: ctl.signal })
         : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate || !!body.webOnly, webOnly: !!body.webOnly, ...(pickModel(body.model) ? { model: body.model } : {}), fetchImpl, signal: ctl.signal });
+      const isSearch = path === config.ai.endpoints.search;
+      if (!isSearch && out?.reason === "no-local" && config.local.url) reviveLocal({ config });
+      if (!isSearch && out?.reason) console.log(`Orion: the model on this machine didn't answer (${out.reason}${out.detail ? ": " + out.detail : ""})`); // never the conversation
       reply(200, out);
     } catch {
       if (!res.writableEnded) reply(200, { reason: ctl.signal.aborted ? "timeout" : "default" }); // no conversation in logs

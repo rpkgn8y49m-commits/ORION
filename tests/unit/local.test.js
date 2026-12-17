@@ -236,3 +236,18 @@ test("a reply that only promises to act is sent back once to do it; still a prom
   for (const t of ["Let me check the weather.", "One moment, I'll look that up.", "OK, I'll set a timer for ten minutes."]) assert.ok(PROMISE.test(t), t);
   for (const t of ["It's 12 degrees.", "I'll be here if you need me.", "Your timer is set for ten minutes."]) assert.ok(!PROMISE.test(t), t);
 });
+
+test("LM Studio's server is started again when the model on this machine stops answering (Windows only, at most every two minutes)", async () => {
+  const { reviveLocal } = await import("../../scripts/local-proxy.mjs");
+  const ran = [];
+  const run = (cmd, args) => { ran.push([cmd, ...args].join(" ")); return { on() {}, unref() {} }; };
+  const config = { local: { url: "http://127.0.0.1:1235/v1" } };
+  const env = { USERPROFILE: "C:\\Users\\Greg" };
+  assert.equal(reviveLocal({ config, platform: "linux", env, exists: () => true, run, now: 1e9 }), false);
+  assert.equal(reviveLocal({ config: { local: { url: "http://192.168.1.5:1235/v1" } }, platform: "win32", env, exists: () => true, run, now: 1e9 }), false);
+  assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => false, run, now: 1e9 }), false);
+  assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 }), true);
+  assert.match(ran[0], /lms\.exe server start --port 1235$/);
+  assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 60000 }), false);
+  assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 130000 }), true);
+});
