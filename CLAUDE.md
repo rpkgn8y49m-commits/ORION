@@ -61,8 +61,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Professor (agreed 9 Dec: an erudite university professor's vocabulary, still clear; richWords swaps the core
   "plain words" line for SPOKEN_RICH, and settingsNote says which rule wins when the tone changes mid-conversation;
   "esteemed" never aimed at the user, so the no-flattery rule holds). The device voice speaks it a touch slower and lower.
-- Sport: the system prompt tells Claude to look on BBC Sport first and say so (another reliable site if it isn't there);
-  the local model is told to put BBC Sport in its search words (agreed 9 Dec).
+- Sport and news: the system prompt tells Claude to look on BBC Sport first for sport (agreed 9 Dec) and BBC News first for
+  news (17 Dec), and say so (another reliable site if it isn't there); the local model puts BBC Sport or BBC News in its
+  search words, and local.js searchWords keeps BBC Sport to sport questions and adds BBC News to news ones.
 - Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 32 everyday Orion requests with the
   real system prompt and tools (scripts/model-test.mjs CASES) and scores them: the right tool with sensible details, a plain
   answer, or handing on what needs current information instead of making it up. Results in test-output/model-tests/.

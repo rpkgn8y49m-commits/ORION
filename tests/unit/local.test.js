@@ -216,4 +216,6 @@ test("search words: BBC Sport only for sport questions", async () => {
   const { searchWords } = await import("../../src/ai/backends/local.js");
   assert.equal(searchWords("BBC Sport latest news today", [{ role: "user", content: "what's the latest news?" }]), "BBC News latest news today");
   assert.equal(searchWords("BBC Sport Arsenal result", [{ role: "user", content: "how did Arsenal get on?" }]), "BBC Sport Arsenal result");
+  assert.equal(searchWords("UK headlines today", [{ role: "user", content: "what are today's headlines?" }]), "BBC News UK headlines today");
+  assert.equal(searchWords("Tesco opening times", [{ role: "user", content: "when does Tesco open?" }]), "Tesco opening times");
 });

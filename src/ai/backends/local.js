@@ -17,12 +17,17 @@ const post = async (fetchImpl, url, body, signal) => {
   return r.json().catch(() => ({ reason: "default" }));
 };
 
-/* The local model sometimes adds "BBC Sport" to search words for news that isn't sport (17 Dec): keep it to sport. */
+/* Sources (the user's wishes): sport from BBC Sport (9 Dec), news from BBC News (17 Dec). The local model sometimes added
+ * "BBC Sport" to news searches, so it is kept to sport questions, and a news search always names BBC News. */
 const SPORT = /\b(sport|football|soccer|match|score|scores|result|results|fixture|fixtures|league|table|cup|goal|goals|rugby|cricket|tennis|golf|f1|formula|boxing|darts|snooker|nfl|nba|premier|champions|arsenal|chelsea|liverpool|united|city|spurs|tottenham|everton|villa|newcastle|wolves|celtic|rangers|england|scotland|wales|ireland)\b/i;
+const NEWS = /\b(news|headlines?|happening|going on|latest)\b/i;
 export function searchWords(words, messages = []) {
-  const asked = String([...messages].reverse().find((m) => m.role === "user")?.content || "");
+  const asked = [...messages].reverse().find((m) => m.role === "user")?.content;
   const text = typeof asked === "string" ? asked : "";
-  return SPORT.test(text) ? words : String(words).replace(/\bBBC Sport\b/gi, "BBC News").replace(/\bsport\b/gi, "").replace(/\s+/g, " ").trim();
+  if (SPORT.test(text)) return words;
+  let w = String(words).replace(/\bBBC Sport\b/gi, "BBC News").replace(/\bsport\b/gi, "").replace(/\s+/g, " ").trim();
+  if (NEWS.test(text) && !/\bBBC\b/i.test(w)) w = ("BBC News " + w).slice(0, 120); // news: BBC News first (the user's wish, 17 Dec)
+  return w;
 }
 
 /* The search results, given to the local model as a note on the question (this ask only: the history is unchanged). */

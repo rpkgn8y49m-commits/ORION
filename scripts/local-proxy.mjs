@@ -16,7 +16,7 @@ export const LOCAL_NOTE = {
   hybrid: [
     "You are running on the user's own computer. You can hand a question on when you can't answer it well.",
     "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
-    "For news, search the topic and 'news today' (for example: UK news today). Only for sport (results, fixtures, tables), put BBC Sport in the search words.",
+    "For news, put BBC News in the search words (for example: BBC News UK today). For sport (results, fixtures, tables), put BBC Sport in the search words instead.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "If it needs more than you can do well (a long document, careful reasoning, a photo), reply with only: ESCALATE: none.",
     "Otherwise answer, or use a tool. Never pretend to know something current.",
@@ -25,7 +25,7 @@ export const LOCAL_NOTE = {
   web: [
     "You are running on the user's own computer. You can't browse, but Orion can search the web for you.",
     "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
-    "For news, search the topic and 'news today' (for example: UK news today). Only for sport (results, fixtures, tables), put BBC Sport in the search words.",
+    "For news, put BBC News in the search words (for example: BBC News UK today). For sport (results, fixtures, tables), put BBC Sport in the search words instead.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "Otherwise answer, or use a tool, as well as you can. Never pretend to know something current.",
   ].join(" "),
