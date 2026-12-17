@@ -14,7 +14,8 @@ import { createPreviewBackend, sleepIntent, closeIntent, lastMessageIntent, endI
 import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
-import { createWakeListener } from "./voice/wake.js";
+import { createWakeWord } from "./voice/wake-word.js";
+import { startSleepWhenIdle } from "./ui/sleep-when-idle.js";
 import { screenIntent } from "./core/screen-intent.js";
 import { createPrivateListener, serverTranscribe } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
@@ -183,27 +184,14 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="speaking"&&to==="idle"&&ringing)setTimeout(listenForRing,config.voice.keepListeningDelayMs);
   if(from==="listening"&&to==="idle"&&core.awaiting)setTimeout(()=>{if(S==="idle"&&core.awaiting)setState("confirm")},0); // still waiting for your OK
   wakeSync()});
-/* The "Orion" wake word (voice/wake.js; Settings → Voice, off by default; needs Whisper on this machine): it listens only
- * while Orion is resting or asleep, on the assistant page or Settings, and stops while the mic is open for you. */
-let wakeL=null,wakeErr=0;
-const wakeWanted=()=>P.wakeOn&&PRIV&&(S==="idle"||S==="sleeping")&&!busy&&!ringing&&!document.hidden&&!TK?.running&&Date.now()>wakeErr;
-function wakeSync(){let want=false;try{want=wakeWanted()}catch{/* still starting up */}if(!$("wakemark"))return;
-  if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint+"?for=wake"}),
-    onWake:rest=>{if(!wakeWanted())return;wakeL.stop();if(S==="sleeping")wakeUp(true);convo=true;
-      if(rest.length>1){$("q").value="";send(rest,{voice:true})}else listenStart()},
-    onHearing:on=>$("wakemark").classList.toggle("hear",on),
-    onHeard:(said,ok)=>{if(!P.wakeTest)return;const w=$("wakeheard");w.textContent=said?(ok?"Heard “Orion”: ":"Heard: ")+"“"+said+"”":"Heard talking, but no words";w.hidden=false;clearTimeout(w._t);w._t=setTimeout(()=>{w.hidden=true},5000)},
-    onError:r=>{if(P.wakeTest){const w=$("wakeheard");w.textContent="Couldn't turn it into words ("+r+")";w.hidden=false}wakeL?.stop();wakeErr=Date.now()+(r==="blocked"||r==="no-mic"?60000:15000);setTimeout(wakeSync,r==="blocked"||r==="no-mic"?60500:15500)}});wakeL.start()}
-  else if(!want&&wakeL?.active)wakeL.stop();
-  $("wakemark").hidden=!(want&&wakeL?.active);if(!(want&&wakeL?.active))$("wakemark").classList.remove("hear")}
+/* the "Orion" wake word: voice/wake-word.js */
+var WW; // var: wakeSync may be asked before it is made, early in start-up
+WW=createWakeWord({$,config,priv:PRIV,settings:()=>P,view:()=>({S,busy,ringing,takeover:!!TK?.running}),
+  onWake:rest=>{if(S==="sleeping")wakeUp(true);convo=true;if(rest.length>1){$("q").value="";send(rest,{voice:true})}else listenStart()}});
+function wakeSync(){WW?.sync()}
 document.addEventListener("visibilitychange",()=>wakeSync());
-/* Go to sleep when idle (Settings → General; 10, 20 or 30 minutes, or never; 30 by default, the user's wish 16 Dec):
- * only resting on the assistant page, with nothing ringing or being said; any touch, key or change of state counts. */
-let lastActive=Date.now();const active=()=>{lastActive=Date.now()};
-["pointerdown","pointermove","keydown","wheel","touchstart"].forEach(e=>addEventListener(e,active,{passive:true}));
-M.on(({to})=>{if(to!=="idle"&&to!=="sleeping")active()});
-setInterval(()=>{const m=+P.sleepAfter||0;if(!m||S!=="idle"||busy||ringing||TK?.running||V!=="assistant")return;
-  if(Date.now()-lastActive>=m*60000){active();goSleep(true)}},20000);
+/* go to sleep when idle: ui/sleep-when-idle.js */
+startSleepWhenIdle({machine:M,settings:()=>P,view:()=>({S,V,busy,ringing,takeover:!!TK?.running}),sleep:()=>goSleep(true)});
 /* While something rings, the mic opens now and then for "stop" or "snooze" (the ring holds its sound meanwhile) */
 function listenForRing(){if(!ringing||S!=="idle"||busy||!canHear())return;
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Say stop, or snooze.";else autoHeard=false}
