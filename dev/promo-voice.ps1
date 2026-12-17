@@ -23,6 +23,16 @@ $lines = @(
   @{ id = "08-ok";      a = "Always with your OK.";                           b = "Always with your say-so." },
   @{ id = "09-end";     a = "Orion. Private. Local. Yours.";                  b = "I'm Orion. And I'm yours." }
 )
+# round 2 (17 Dec): the long line wobbled, so it is split into three short ones, each for its own caption; more takes
+if ($Round -eq "2") {
+  $Takes = [Math]::Max($Takes, 4)
+  $lines = @(
+    @{ id = "07a-table";  a = "Soon, I'll book your table.";  b = "Soon, I'll book you a table." },
+    @{ id = "07b-flight"; a = "Your flights.";                b = "And your flights." },
+    @{ id = "07c-bills";  a = "And pay your bills.";          b = "And I'll pay your bills." },
+    @{ id = "09b-end";    a = "Private, local, and yours.";   b = "Orion. Private, local, and yours." }
+  )
+}
 $out = Join-Path ([Environment]::GetFolderPath("Desktop")) "Orion voice takes"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
