@@ -186,7 +186,7 @@ test("the model test scores a model on Orion's everyday requests", async () => {
   assert.ok(r.rows.find((x) => x.name === "knowledge").passed === 0);
   assert.ok(r.score > 0 && r.score < 50);
   assert.ok(lines.some((l) => /Score \d+%/.test(l)));
-  assert.equal(asked.at(-1).tools.length, 26); // Orion's real tools
+  assert.equal(asked.at(-1).tools.length, 27); // Orion's real tools
 });
 
 test("keepWarm: wakes the local model at once and then every few minutes, one word, nothing of yours", async () => {

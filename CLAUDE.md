@@ -380,6 +380,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   by 2", "half of that", "start again" and "close it" carry on. The keys can be tapped too. A small parser, never eval.
   Claude has a calculator tool for sums inside longer questions. Timers, reminders, volume, dates and clock times are
   never taken as sums.
+  The main page by voice (core/screen-intent.js, 17 Dec): "next one" / "go back one" move the cards round (while cards show),
+  "say that again", "show me the conversation", "open the pipeline", "let me type", and full screen (typed it toggles; spoken,
+  Orion says to press F11). Spoken, Orion answers in a few words so the conversation carries on; never left "listening".
   Up-to-date news: the system prompt tells Claude to search the web for anything current (needs Web search on and the
   Hybrid or Cloud brain; the Anthropic organisation must also allow web search in the Claude Console).
   The paperclip beside the mic adds photos and files (core/attachments.js has the rules,
@@ -442,6 +445,11 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 - One responsibility per module; keep modules small.
 - No new dependencies without asking. Node built-ins only in scripts/, except ai-proxy.mjs, which
   uses @anthropic-ai/sdk (pinned; agreed when Haiku was chosen).
+- Anything you can tap or see, you can say (the user's rule, 17 Dec): every new thing on screen gets a spoken command that
+  works on every brain without a model (checked in app-legacy send(), like core/screen-intent.js and closeIntent) and a tool
+  for the brain (tools/control.js close_screen, screen_action), so a model never only says it did something. Exceptions as
+  agreed: privacy settings, the brain and voice typing need a tap; adding a file needs the paperclip; full screen needs F11
+  (browsers refuse it without a tap). This only adds: what works by tap stays as it is.
 - Nothing that sends, buys, deletes or posts happens without the user's OK.
 - Memory and privacy rules (what Orion remembers and where) must be agreed and written
   here before any connector is wired up.

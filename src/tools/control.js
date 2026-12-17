@@ -5,7 +5,7 @@
  * deleting history and switching to or from the Local brain stay in Settings.
  *
  * Pure helpers (tested): findTheme(themes, words), applyControl(P, setting, value), pickVoice(choices, P, want), voiceGain(vol)
- * Tools: go_to_sleep, close_screen, set_theme, change_setting, set_voice. The screen does the changing (ctx.ui).
+ * Tools: go_to_sleep, close_screen, screen_action, set_theme, change_setting, set_voice. The screen does the changing (ctx.ui).
  */
 
 /* What can change by voice. Switches take on/off; ranges take up/down (or faster/slower, louder/quieter) or a number. */
@@ -161,4 +161,11 @@ export const closeScreen = {
   run: async (_, ctx) => ctx.ui?.closeScreen?.() ?? { closed: false },
 };
 
-export const CONTROL_TOOLS = [goToSleep, closeScreen, setTheme, changeSetting, setVoice, useSettings];
+export const screenAction = {
+  name: "screen_action",
+  description: "Do something on Orion's main page that the user could otherwise tap: next or previous (move the cards round one place), again (say the last answer again), history (open the whole conversation), pipeline (open the page showing how Orion hears, thinks and speaks), type (open the keyboard), fullscreen (only tells the user to press F11). Use instead of saying you did it.",
+  input: { type: "object", properties: { action: { type: "string", enum: ["next", "previous", "again", "history", "pipeline", "type", "fullscreen"] } }, required: ["action"], additionalProperties: false },
+  run: async ({ action }, ctx) => ctx.ui?.screenAction?.(action) ?? { done: false },
+};
+
+export const CONTROL_TOOLS = [goToSleep, closeScreen, screenAction, setTheme, changeSetting, setVoice, useSettings];

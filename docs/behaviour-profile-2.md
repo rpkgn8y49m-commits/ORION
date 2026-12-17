@@ -71,6 +71,10 @@ Where a number is given it is the agreed default (Orion's src/config.js holds th
   is a speed button.
 - What it mentions (weather, times, places) can appear as small cards beside it: only what was said,
   nothing looked up.
+- Anything you can tap or see, you can say (the user's rule, 17 Dec): "close the emails", "next one", "say that again",
+  "show me the conversation", "let me type". It does it, rather than only saying it has, and in a spoken conversation
+  answers in a word or two ("Done.", "Next one.") and keeps listening. Exceptions: privacy settings and the brain need a
+  tap, adding a file needs the paperclip, full screen needs F11.
 
 ## 4. Sounds and the end of a conversation
 - The mic's chime plays once, only when you open the mic yourself. When the mic reopens by itself during

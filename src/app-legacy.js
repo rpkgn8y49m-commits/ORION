@@ -15,6 +15,7 @@ import { createCloudBackend } from "./ai/backends/cloud.js";
 import { createLocalBackend, createHybridBackend } from "./ai/backends/local.js";
 import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen.js";
 import { createWakeListener } from "./voice/wake.js";
+import { screenIntent } from "./core/screen-intent.js";
 import { createPrivateListener, serverTranscribe } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -546,6 +547,7 @@ const ui={
   wake(){wakeUp(true)},
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
+  screenAction(a){return screenDo(a,{})},
   closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen());LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
   /* reminders, timers and alarms (core/reminders.js) */
   addReminder({kind,text="",at,in_minutes,briefing}){
@@ -696,7 +698,7 @@ const willListen=()=>convo&&P.keepListening&&canHear()&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!lastMessageIntent(t)&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!lastMessageIntent(t)&&!(V==="assistant"&&screenIntent(t,{cards:activeOrbit().on||!!setOpen||panelsOpen}))&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -710,7 +712,10 @@ if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="
   if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();if(S==="listening")setState("idle");return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t,true)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);
     /* never left half-way (17 Dec: Orion stayed "listening" and heard nothing more): rest, and in a spoken conversation say so,
        so Keep listening carries on */
-    if(S==="listening")setState("idle");if(voice&&convo)core.say("Done.");return} /* the cards beside Orion (times, places, weather it mentioned) close too (16 Dec) */LB.close();TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+    if(S==="listening")setState("idle");if(voice&&convo)core.say("Done.");return}
+  /* the main page by voice (core/screen-intent.js; the user's rule, 17 Dec: anything you can tap, you can say) */
+  {const si=!tray.count()&&V==="assistant"&&screenIntent(t,{cards:activeOrbit().on||!!setOpen||panelsOpen});
+   if(si){if(S==="listening")setState("idle");const r=screenDo(si.do,{typed:!voice});if(voice&&convo&&r.say)core.say(r.say);return}} /* the cards beside Orion (times, places, weather it mentioned) close too (16 Dec) */LB.close();TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));
@@ -737,6 +742,15 @@ function listenStart(){
   listener.start()}
 const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show-all",o);$("hist").setAttribute("aria-pressed",o);if(o)$("convo").scrollTop=1e6};
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
+/* what each spoken screen command does; say: a few words for a spoken conversation (the brain's tool gets the result) */
+function screenDo(a,{typed=false}={}){
+  if(a==="next"||a==="previous"){const o=activeOrbit();if(!o.on)return{done:false,say:"There are no cards to move."};o.step(a==="next"?1:-1);return{done:true,say:a==="next"?"Next one.":"Back one."}}
+  if(a==="again"){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t);if(!m)return{done:false,say:"I haven't said anything yet."};core.replay(m.t);return{done:true}}
+  if(a==="history"){drawer(true);return{done:true,say:"Here's our conversation."}}
+  if(a==="pipeline"){show("pipeline");return{done:true,say:"Here's how I hear, think and speak."}}
+  if(a==="type"){convo=false;setTyping(true);return{done:true,say:"Go ahead and type."}}
+  if(a==="fullscreen"){if(typed){$("fs").onclick();return{done:true}}return{done:false,say:"Press F11 to switch full screen on or off. A browser won't do that from a spoken request."}}
+  return{done:false}}
 const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus()};
 $("kbd").onclick=()=>setTyping(true);
 $("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
