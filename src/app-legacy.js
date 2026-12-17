@@ -695,7 +695,7 @@ const willListen=()=>convo&&P.keepListening&&canHear()&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!lastMessageIntent(t)&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t)&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!lastMessageIntent(t)&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -706,7 +706,7 @@ if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="
   /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
   {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}
    const nm=!tray.count()&&rogueNameIntent(t,rogueOn());if(nm){P.rogueName=nm;save();sync();core.say(named(rogueOn()?ROGUE_LINES.renamed:ROGUE_LINES.renamedLater,nm));return}}
-  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);return} /* the cards beside Orion (times, places, weather it mentioned) close too (16 Dec) */LB.close();TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
+  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t,true)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);return} /* the cards beside Orion (times, places, weather it mentioned) close too (16 Dec) */LB.close();TM.begin(voice?heardAt:null);core.send(t,{files:tray.take(),voice})},stop=()=>{convo=false;return core.stop()},answerAsk=yes=>core.answerApproval(yes);
 $("form").onsubmit=e=>{e.preventDefault();if((busy||S==="speaking")&&!$("q").value.trim()&&!tray.count()){stop();return}send($("q").value);$("q").value="";if(LAY==="minimal"){$("q").blur();setTyping(false)}};
 $("bform").onsubmit=e=>{e.preventDefault();send($("bq").value);$("bq").value=""};
 document.querySelectorAll("#sugg button").forEach(b=>b.onclick=()=>send(b.textContent));

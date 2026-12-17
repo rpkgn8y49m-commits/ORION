@@ -130,6 +130,9 @@ test("closeIntent: 'close it' puts an open list or cards away; deleting a list i
   for (const q of ["close it", "Close it.", "Orion, close it please", "close the list", "close my shopping list", "put it away", "hide the cards", "Close that",
     "close my emails", "Close the emails.", "close the email cards", "get rid of those", "hide my messages", "clear the screen", "close everything", "close"]) assert.ok(closeIntent(q), q);
   for (const q of ["remove my tasks", "clear my shopping list", "close the deal with Jordan"]) assert.ok(!closeIntent(q), q);
+  // with cards showing, any short close/hide request counts, never one that could mean deleting
+  for (const q of ["Can you close the email interface?", "close email window please", "hide all that", "shut it down"]) assert.ok(closeIntent(q, true), q);
+  for (const q of ["close and delete that email", "remove the cards", "what's the weather"]) assert.ok(!closeIntent(q, true), q);
   for (const q of ["clear my shopping list", "close the garage door at 6", "what should I close", "delete my shopping list"]) assert.ok(!closeIntent(q), q);
 });
 

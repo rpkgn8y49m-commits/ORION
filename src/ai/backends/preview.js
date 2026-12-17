@@ -233,7 +233,14 @@ export function farewellReply(text) {
 
 /* "Close it", "close the list", "put that away", "hide the cards": closes whatever cards are open (a note, email, the
  * briefing). Short phrases only. */
-export function closeIntent(text) {
+/* loose: something is showing (cards, a list, a window), so any short "close …" / "hide …" puts it away, whatever it is
+ * called ("close the email interface", 17 Dec); words that could mean deleting are never taken as closing. */
+export function closeIntent(text, loose = false) {
+  if (loose) {
+    const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
+      .replace(/^((hey |ok |okay )?orion |please |can you |could you |would you |will you )+/, "");
+    if (/^(close|hide|dismiss|get rid of|put away|shut|minimi[sz]e)\b/.test(t) && t.split(" ").length <= 7 && !/\b(delete|remove|cancel|empty|erase|clear out)\b/.test(t)) return true;
+  }
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((hey |ok |okay )?orion |please |can you |could you )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");
   /* 17 Dec: "close my emails", "close the email cards", "get rid of those", "clear the screen" didn't count */
