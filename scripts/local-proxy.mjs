@@ -14,7 +14,7 @@ import { SAFE_MODEL } from "./models-proxy.mjs";
 /* Added to the system prompt on this machine only. Hybrid may hand on what it can't do; Local says so plainly. */
 export const LOCAL_NOTE = {
   hybrid: [
-    "You are running on the user's own computer. You can hand a question on when you can't answer it well. Never call the user sir or madam.",
+    "You are running on the user's own computer. You can hand a question on when you can't answer it well.",
     "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
     "For news, put BBC News in the search words (for example: BBC News UK today). For sport (results, fixtures, tables), put BBC Sport in the search words instead.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
@@ -23,21 +23,19 @@ export const LOCAL_NOTE = {
   ].join(" "),
   /* Local with web search (Settings → Brain): the same search step as Hybrid, never Claude */
   web: [
-    "You are running on the user's own computer. You can't browse, but Orion can search the web for you. Never call the user sir or madam.",
+    "You are running on the user's own computer. You can't browse, but Orion can search the web for you.",
     "If a question needs current information (news, sport, prices, opening times, today's events), reply with only: ESCALATE: <a few web search words>.",
     "For news, put BBC News in the search words (for example: BBC News UK today). For sport (results, fixtures, tables), put BBC Sport in the search words instead.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "Otherwise answer, or use a tool, as well as you can. Never pretend to know something current.",
   ].join(" "),
-  local: "You are running on the user's own computer, with no internet. Never call the user sir or madam. If a question needs current information, say briefly that you can't check that on Local; never make it up.",
+  local: "You are running on the user's own computer, with no internet. If a question needs current information, say briefly that you can't check that on Local; never make it up.",
 };
 
 /* "I can't browse the internet" and friends, from models that ignore the ESCALATE instruction */
 const CANT = /\b(i ?(can(no|')t|could(n't| not)|am unable to|'m unable to|was unable to|wasn't able to|don't have (the ability|access)|do not have (the ability|access)) (to )?(access|browse|check|look( it)? up|search|get|find|provide|retrieve|reach) (the )?(internet|web|online|real[- ]time|current|live|latest|up[- ]to[- ]date|news|weather|scores?)|i don't have (real[- ]time|live|current|internet) |as of my (last )?(knowledge|training)|my knowledge cut ?off|search(ing)? (service|the web) (may|might|is|isn't|wasn't)|(from|on) this machine.{0,40}(not set up|offline|can't|couldn't)|needs the internet|not set up yet)/i;
 
 /* Qwen 3 and others think out loud in <think>…</think>: never shown or spoken */
-/* Orion is never a butler (CLAUDE.md): the local model sometimes adds "sir" anyway, so it is taken out (17 Dec) */
-export const noSir = (t) => String(t || "").replace(/,?\s+(sir|madam|ma'am)\b(?=\s*[.!?,;:]|\s*$)/gi, "").replace(/\b(yes|certainly|of course),? (sir|madam)\b/gi, "$1");
 export const stripThinking = (t) => String(t || "").replace(/<think>[\s\S]*?(<\/think>|$)/gi, "").trim();
 
 /* Orion's history → OpenAI-style messages. Files are left out (reading them needs Claude for now). */
@@ -63,7 +61,7 @@ const parseArgs = (a) => { if (a && typeof a === "object") return a; try { retur
 
 /* The model's message → what Orion does with it. */
 export function readReply(message, { canEscalate = false } = {}) {
-  const text = noSir(stripThinking(message?.content));
+  const text = stripThinking(message?.content);
   const calls = (message?.tool_calls || []).filter((c) => c?.function?.name)
     .map((c) => ({ id: /^[\w-]+$/.test(c.id || "") ? c.id : `local_${Date.now().toString(36)}_${seq++}`, name: c.function.name, input: parseArgs(c.function.arguments) }));
   if (!calls.length) {
