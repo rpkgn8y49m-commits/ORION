@@ -546,6 +546,7 @@ const ui={
   wake(){wakeUp(true)},
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
+  closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen());LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
   /* reminders, timers and alarms (core/reminders.js) */
   addReminder({kind,text="",at,in_minutes,briefing}){
     const due=kind==="alarm"?alarmWhen({at,in_minutes}):resolveWhen({at,in_minutes}); // alarmWhen: "9:21" at night is tonight, "wake me at 7" the morningif(!due)return {set:false,reason:"bad-time"};

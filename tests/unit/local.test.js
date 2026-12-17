@@ -186,7 +186,7 @@ test("the model test scores a model on Orion's everyday requests", async () => {
   assert.ok(r.rows.find((x) => x.name === "knowledge").passed === 0);
   assert.ok(r.score > 0 && r.score < 50);
   assert.ok(lines.some((l) => /Score \d+%/.test(l)));
-  assert.equal(asked.at(-1).tools.length, 25); // Orion's real tools
+  assert.equal(asked.at(-1).tools.length, 26); // Orion's real tools
 });
 
 test("keepWarm: wakes the local model at once and then every few minutes, one word, nothing of yours", async () => {
@@ -218,4 +218,11 @@ test("search words: BBC Sport only for sport questions", async () => {
   assert.equal(searchWords("BBC Sport Arsenal result", [{ role: "user", content: "how did Arsenal get on?" }]), "BBC Sport Arsenal result");
   assert.equal(searchWords("UK headlines today", [{ role: "user", content: "what are today's headlines?" }]), "BBC News UK headlines today");
   assert.equal(searchWords("Tesco opening times", [{ role: "user", content: "when does Tesco open?" }]), "Tesco opening times");
+});
+
+test("Orion is never a butler: 'sir' is taken out of the local model's replies", async () => {
+  const { noSir } = await import("../../scripts/local-proxy.mjs");
+  assert.equal(noSir("The emails on screen have been closed, sir."), "The emails on screen have been closed.");
+  assert.equal(noSir("Certainly, sir. It's 4pm."), "Certainly. It's 4pm.");
+  assert.equal(noSir("Sir Keir Starmer spoke today."), "Sir Keir Starmer spoke today.");
 });

@@ -239,7 +239,9 @@ export function closeIntent(text, loose = false) {
   if (loose) {
     const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
       .replace(/^((hey |ok |okay )?orion |please |can you |could you |would you |will you )+/, "");
-    if (/^(close|hide|dismiss|get rid of|put away|shut|minimi[sz]e)\b/.test(t) && t.split(" ").length <= 7 && !/\b(delete|remove|cancel|empty|erase|clear out)\b/.test(t)) return true;
+    // a few words may come first ("just close …", "and now close …"); never a question about how to close something
+    if (/^(\w+ ){0,3}(close|hide|dismiss|get rid of|put away|shut|minimi[sz]e)\b/.test(t) && t.split(" ").length <= 9
+      && !/^(how|why|what|when|where|who|which|do|does|did|is|are|can i|should)\b/.test(t) && !/\b(delete|remove|cancel|empty|erase|clear out)\b/.test(t)) return true;
   }
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((hey |ok |okay )?orion |please |can you |could you )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");

@@ -5,7 +5,7 @@
  * deleting history and switching to or from the Local brain stay in Settings.
  *
  * Pure helpers (tested): findTheme(themes, words), applyControl(P, setting, value), pickVoice(choices, P, want), voiceGain(vol)
- * Tools: go_to_sleep, set_theme, change_setting, set_voice. The screen does the changing (ctx.ui).
+ * Tools: go_to_sleep, close_screen, set_theme, change_setting, set_voice. The screen does the changing (ctx.ui).
  */
 
 /* What can change by voice. Switches take on/off; ranges take up/down (or faster/slower, louder/quieter) or a number. */
@@ -153,4 +153,12 @@ export const useSettings = {
   },
 };
 
-export const CONTROL_TOOLS = [goToSleep, setTheme, changeSetting, setVoice, useSettings];
+/* 17 Dec: asked to close the email cards, the model had no way to and only said it had */
+export const closeScreen = {
+  name: "close_screen",
+  description: "Close whatever is showing beside Orion: the email or message cards, the briefing cards, a note or list window, the last-message box, the cards about what Orion mentioned. Use when the user asks to close, hide or put away anything on screen. Never say something is closed without calling this.",
+  input: { type: "object", properties: {}, additionalProperties: false },
+  run: async (_, ctx) => ctx.ui?.closeScreen?.() ?? { closed: false },
+};
+
+export const CONTROL_TOOLS = [goToSleep, closeScreen, setTheme, changeSetting, setVoice, useSettings];
