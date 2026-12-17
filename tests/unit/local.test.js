@@ -219,3 +219,20 @@ test("search words: BBC Sport only for sport questions", async () => {
   assert.equal(searchWords("UK headlines today", [{ role: "user", content: "what are today's headlines?" }]), "BBC News UK headlines today");
   assert.equal(searchWords("Tesco opening times", [{ role: "user", content: "when does Tesco open?" }]), "Tesco opening times");
 });
+
+/* 17 Dec: "I'll check the weather" with no tool used left Orion doing nothing */
+test("a reply that only promises to act is sent back once to do it; still a promise, Hybrid hands it to Claude", async () => {
+  const { askLocal, PROMISE } = await import("../../scripts/local-proxy.mjs");
+  const config = { ai: { models: { local: "qwen3:14b" } }, local: { url: "http://x/v1", maxTokens: 300 } };
+  const tools = [{ name: "get_weather", description: "weather", input: { type: "object", properties: {} } }];
+  const replies = (list) => { let n = 0; return async () => ({ ok: true, json: async () => ({ choices: [{ message: list[Math.min(n++, list.length - 1)] }] }) }); };
+  const call = { content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "get_weather", arguments: "{}" } }] };
+  let r = await askLocal({ config, system: "s", messages: [{ role: "user", content: "what's the weather" }], tools, fetchImpl: replies([{ content: "Sure, let me check the weather for you." }, call]) });
+  assert.equal(r.calls[0].name, "get_weather");
+  r = await askLocal({ config, system: "s", messages: [{ role: "user", content: "what's the weather" }], tools, canEscalate: true, fetchImpl: replies([{ content: "I'll check the weather." }]) });
+  assert.equal(r.escalate, true);
+  r = await askLocal({ config, system: "s", messages: [{ role: "user", content: "hi" }], tools, fetchImpl: replies([{ content: "Hello! It's 12 degrees and sunny." }]) });
+  assert.equal(r.text, "Hello! It's 12 degrees and sunny.");
+  for (const t of ["Let me check the weather.", "One moment, I'll look that up.", "OK, I'll set a timer for ten minutes."]) assert.ok(PROMISE.test(t), t);
+  for (const t of ["It's 12 degrees.", "I'll be here if you need me.", "Your timer is set for ten minutes."]) assert.ok(!PROMISE.test(t), t);
+});

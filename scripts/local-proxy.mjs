@@ -11,6 +11,11 @@
  */
 import { SAFE_MODEL } from "./models-proxy.mjs";
 
+/* 17 Dec: asked for the weather, the local model replied "I'll check the weather" and used no tool, so nothing happened */
+const ACT = "When one of your tools can do what was asked, call it straight away in this reply. Never answer only that you will do something (\"Let me check\", \"I'll look that up\"): do it.";
+/* a reply that only promises to act ("Sure, let me check the weather."), with no tool used */
+export const PROMISE = /^\W*((sure|ok(ay)?|certainly|of course|right|alright|yes|no problem)\b[\s,.!-]*)?(let me|i'?ll|i will|i am going to|i'm going to|i'm just|one moment|just a (moment|sec(ond)?)|give me a (moment|sec(ond)?)|checking|looking)\b[^.!?]{0,80}\b(check|look|get|fetch|find|see|pull|grab|open|set|add|read|search|turn|switch|show|close|put|start|play|remind|send|tell|work out|find out)\b/i;
+
 /* Added to the system prompt on this machine only. Hybrid may hand on what it can't do; Local says so plainly. */
 export const LOCAL_NOTE = {
   hybrid: [
@@ -20,6 +25,7 @@ export const LOCAL_NOTE = {
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "If it needs more than you can do well (a long document, careful reasoning, a photo), reply with only: ESCALATE: none.",
     "Otherwise answer, or use a tool. Never pretend to know something current.",
+    ACT,
   ].join(" "),
   /* Local with web search (Settings → Brain): the same search step as Hybrid, never Claude */
   web: [
@@ -28,8 +34,9 @@ export const LOCAL_NOTE = {
     "For news, put BBC News in the search words (for example: BBC News UK today). For sport (results, fixtures, tables), put BBC Sport in the search words instead.",
     "The search words go to a search engine: never put names, addresses or other personal details in them.",
     "Otherwise answer, or use a tool, as well as you can. Never pretend to know something current.",
+    ACT,
   ].join(" "),
-  local: "You are running on the user's own computer, with no internet. If a question needs current information, say briefly that you can't check that on Local; never make it up.",
+  local: "You are running on the user's own computer, with no internet. If a question needs current information, say briefly that you can't check that on Local; never make it up. " + ACT,
 };
 
 /* "I can't browse the internet" and friends, from models that ignore the ESCALATE instruction */
@@ -77,7 +84,7 @@ export function readReply(message, { canEscalate = false } = {}) {
 }
 
 /* Ask the model on this machine once. Used by the page's route and by scripts/model-test.mjs. */
-export async function askLocal({ config, system, messages, tools = [], canEscalate = false, webOnly = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal }) {
+export async function askLocal({ config, system, messages, tools = [], canEscalate = false, webOnly = false, model = config.ai.models.local, url = config.local.url, fetchImpl = globalThis.fetch, signal, again = false }) {
   if (!url) return { reason: "no-local" };
   const noThink = /qwen3/i.test(String(model || "")) ? ["/no_think"] : []; // Qwen3 thinks for minutes on the mini PC before answering: skip it
   const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local, ...noThink].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
@@ -93,7 +100,17 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   const data = await r.json().catch(() => null);
   const message = data?.choices?.[0]?.message;
   if (!message) return { reason: "default", detail: "the model sent back no message" };
-  return readReply(message, { canEscalate });
+  const got = readReply(message, { canEscalate });
+  /* only a promise ("I'll check the weather") and no tool used: ask once more to do it now; still only a promise, then on
+   * Hybrid Claude takes the question, elsewhere the words stand */
+  if (tools.length && !again && !got.escalate && !got.calls?.length && got.text && got.text.length < 200 && PROMISE.test(got.text)) {
+    const more = [...messages, { role: "assistant", content: got.text }, { role: "user", content: "(Orion: do it now with the right tool, in this reply. Don't say you will.)" }];
+    const next = await askLocal({ config, system, messages: more, tools, canEscalate, webOnly, model, url, fetchImpl, signal, again: true });
+    if (next.reason) return got;
+    if (!next.escalate && !next.calls?.length && next.text && PROMISE.test(next.text)) return canEscalate ? { escalate: true, search: null } : next;
+    return next;
+  }
+  return got;
 }
 
 /* Keep the model on this machine loaded: ask it for one word now (it may take a minute to load after a restart, while

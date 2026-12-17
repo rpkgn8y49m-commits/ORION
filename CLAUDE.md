@@ -26,6 +26,12 @@ Tidied out of app-legacy.js as factories given what they need (December): tasks 
 (ui/outlook-panel.js), the note window and the calculator (ui/list-window.js, ui/calculator-window.js), Settings'
 choice lists and voice list (ui/settings-choices.js, ui/voice-choices.js), the developer drawer (ui/dev-drawer.js),
 the floating O (ui/floating-o.js) and the photos and files tray (ui/attach-tray.js).
+Moved out of app-legacy.js on 17 Dec (the user's request: tidy, nothing cut, no change in behaviour; each step checked with
+npm test and the page in a browser): special days (ui/day-touches.js), the Compromised theme's commands (ui/compromised.js),
+the email and message cards (ui/mail-cards.js), alarms, timers and reminders ringing (ui/reminder-ring.js), Settings by
+voice carried out (ui/settings-actions.js), what each Settings control does (ui/settings-controls.js), the wake word's
+wiring (voice/wake-word.js) and sleep when idle (ui/sleep-when-idle.js). app-legacy.js went from 1015 to about 830 lines.
+Pattern: a factory given what it needs; state that the rest still reads (setOpen, ringing) is kept in step by a callback.
 Still to move: src/app-legacy.js holds the rest (the conversation on screen, settings sync and controls, views,
 mail cards, reminders ringing, start-up and boot, the frame loop, mic and keys), now mostly wiring; its `ui` object is the adapter core/assistant.js talks to.
 Each step moves one part into its target module below; when it is empty, delete it.
@@ -196,7 +202,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   (the state's time limit) says "That was taking too long, so I stopped". Private listening tells Whisper not answering
   ("private-down") from the server down. Going offline or back online shows a short notice. In Hybrid, a local reply that only
   says it couldn't search or look something up goes to Claude (local-proxy CANT), and such earlier replies are left out of
-  what the local model sees (it copied them).
+  what the local model sees (it copied them). A local reply that only promises to act ("I'll check the weather", no tool
+  used; local-proxy PROMISE, 17 Dec) is sent back once to do it now; still only a promise, Hybrid hands it to Claude. Every
+  local note also tells the model to use the tool at once (ACT).
 - Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
   Never, P.sleepAfter): resting on the assistant page with no touch, key or state change for that long, Orion sleeps quietly
   (no chime). Say "Orion" (wake word) or tap to wake.
