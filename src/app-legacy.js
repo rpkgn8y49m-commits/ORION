@@ -66,14 +66,12 @@ import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/mome
 import { drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { createDayTouches } from "./ui/day-touches.js";
-import { quietHour } from "./ui/special-days.js";
 import { parseSettings, readOptions, groupName } from "./ui/settings-voice.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
-import { createTakeover } from "./ui/takeover.js";
-import { createRogueSounds } from "./audio/rogue-sounds.js";
+import { createCompromised } from "./ui/compromised.js";
 import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
 
 export function startLegacyApp(config){
@@ -282,7 +280,7 @@ const tone=()=>LIGHT_TONES[THM().light]||LIGHT_TONES.warm;
 /* Compromised (the last theme): every state in red, told apart by movement and brightness */
 const ROGUE_C={idle:[255,42,31],listening:[255,72,52],thinking:[230,30,56],working:[255,58,24],working_harder:[255,90,30],speaking:[255,52,40],confirm:[255,110,60],error:[255,20,20],sleeping:[120,22,20]};
 const rogueOn=()=>!!THM().rogue;
-let TK=null,touchSaid=0,winkAt=-1e9; /* the takeover (ui/takeover.js), made once the assistant exists */
+let TK=null,touchSaid=0; /* the takeover (ui/compromised.js), made once the assistant exists */
 const stateColour=s=>rogueOn()?ROGUE_C[s]||ROGUE_C.idle:s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
 const bgGL=createBackdropRenderer($("bg"));
 if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
@@ -605,48 +603,10 @@ ui.answered=info=>{PL.think=info;if(V==="pipeline")PV?.render()};
 ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return done();let over=false;const end=()=>{if(over)return;over=true;clearTimeout(gone);done()};
   const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>rogueOn()?{...P,tone:"compromised",callme:rogueName()}:P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
-/* ---------- Compromised: the fun last theme (agreed from the mock-up 10 Dec; ui/takeover.js, ui/rogue-orb.js,
-   audio/rogue-sounds.js, core/rogue.js). "Orion compromised" (or picking the theme) plays the takeover; "Orion backup
-   restore" (or picking another theme) brings Orion back, to the theme it had before. While compromised Orion speaks in
-   the computer's voice made low and slow, in a clipped, faintly ominous tone, and still does everything as usual. ---------- */
-const rogueName=()=>String(P.rogueName||"").trim()||ROGUE_NAME;
-let RSo=null;const RS=()=>{const c=sounds.ctx;if(!c)return null;if(!RSo||RSo.ctx!==c){RSo=createRogueSounds(c,sounds.out);RSo.ctx=c}return RSo};
-const night=()=>quietHour(new Date());
-function announce(text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
-  if(!dvoice.say(text,()=>{},fin,{as:{pick:pickAnnouncer,...ANNOUNCER_VOICE}}))setTimeout(fin,900);setTimeout(fin,6000)})}
-TK=createTakeover({el:$("rogue"),sounds:RS,volume:()=>P.vol,night,reduce:()=>reduce.matches,announce,orionSays:t=>core.say(t),
-  toRogue:()=>{if(!rogueOn())P.preRogue={theme:P.theme,auto:!!P.auto.on};P.theme="compromised";P.auto.on=false;sync();save()},
-  toNormal:()=>{const pr=P.preRogue||{},k=THEMES[pr.theme]&&!THEMES[pr.theme].rogue?pr.theme:"nebular";P.theme=k;P.auto.on=!!pr.auto;sync();save()},
-  wink:()=>{winkAt=performance.now()},awake:()=>named(ROGUE_LINES.awake,rogueName())});
-if(rogueOn())TK.k=1;
-function rogueCommand(r){
-  if(TK.running)return;
-  if(r==="on"){if(rogueOn()){core.say(ROGUE_LINES.already);return}if(setOpen)closeSet();if(V!=="assistant")show("assistant");TK.takeover();return}
-  if(!rogueOn()){core.say(ROGUE_LINES.notRogue);return}TK.restore()}
-/* the theme picked by hand (Settings, or "pick Compromised"): the takeover plays all the same; another theme picked by hand
-   while compromised simply changes, without the restore */
-let rogueWas=null,preRogueCand=null;
-function rogueSync(){const on=rogueOn();document.body.classList.toggle("rogue",on);
-  if(!on)preRogueCand={theme:P.theme,auto:!!P.auto.on};
-  if(rogueWas===null){rogueWas=on;return}
-  if(on===rogueWas)return;rogueWas=on;
-  if(!TK||TK.running)return;
-  if(on){P.preRogue=preRogueCand||{theme:DEFAULT_SETTINGS.theme,auto:false};save();TK.k=0;
-    setTimeout(()=>{if(setOpen)closeSet();if(V!=="assistant")show("assistant");TK.takeover()},60)}
-  else TK.k=0}
-/* the arcs' clunk as they step, quietly; never asleep, at night or off the assistant page */
-function rogueStep(){if(V==="assistant"&&S!=="sleeping"&&!document.hidden&&!night()&&P.uiSounds)RS()?.clunk(P.vol*.35)}
-const rogueWink=()=>{const a=(performance.now()-winkAt)/1600;return a<0||a>1?0:Math.sin(Math.PI*a)};
-/* every second: the drone (while the eye is awake, Orion is awake on this page and it isn't night), the lettering's twitch,
-   and now and then something said unprompted while it rests (every 4 to 7 minutes; never at night, with cards or Settings open) */
-let droneOn=false,idleSince=0,remarkGap=300000,remarkN=0;
-function rogueTick(){const on=rogueOn(),k=on&&TK?TK.k:0,now=Date.now();
-  const want=on&&k>.5&&S!=="sleeping"&&!night()&&!document.hidden&&V==="assistant"&&sounds.ctx?.state==="running";
-  if(want!==droneOn){droneOn=want;RS()?.drone(want?.2:0,want?3:1.5)}
-  if(on&&k>.9&&!reduce.matches&&Math.random()<.06){document.body.classList.add("twitch");setTimeout(()=>document.body.classList.remove("twitch"),140)}
-  const rest=on&&k>.9&&!TK.running&&S==="idle"&&!busy&&V==="assistant"&&!document.hidden&&!panelsOpen&&!setOpen&&!night();
-  if(!rest){idleSince=0;return}if(!idleSince){idleSince=now;return}
-  if(now-idleSince>remarkGap){idleSince=0;remarkGap=(4+Math.random()*3)*60000;core.say(named(ROGUE_LINES.idle[remarkN++%ROGUE_LINES.idle.length],rogueName()))}}
+/* Compromised, the fun last theme: ui/compromised.js */
+const RG=createCompromised({$,settings:()=>P,save:()=>save(),sync:()=>sync(),sounds,reduce:{get matches(){return reduce.matches}},dvoice:{say:(...a)=>dvoice.say(...a)},core:{say:t=>core.say(t)},rogueOn:()=>rogueOn(),closeSet:()=>closeSet(),show:v=>show(v),
+  view:()=>({S,V,busy,setOpen,cardsOpen:!!(panelsOpen||setOpen)})});TK=RG.takeover;
+const rogueName=RG.name,rogueCommand=RG.command,rogueSync=RG.sync,rogueStep=RG.step,rogueWink=RG.wink,rogueTick=RG.tick,night=RG.night;
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
 const tray=createAttachTray({$,config,fileChip,minimal:()=>LAY==="minimal",setTyping:o=>setTyping(o),notice:t=>notice(t),
   inAssistant:()=>V==="assistant",toAssistant:()=>{if(V!=="assistant")show("assistant")}}); /* ui/attach-tray.js */
