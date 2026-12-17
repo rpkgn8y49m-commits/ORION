@@ -74,6 +74,7 @@ import { createCardOrbit } from "./ui/card-orbit.js";
 import { createMailCards } from "./ui/mail-cards.js";
 import { createReminderRing } from "./ui/reminder-ring.js";
 import { createSettingsActions } from "./ui/settings-actions.js";
+import { wireSettingsControls } from "./ui/settings-controls.js";
 import { createCompromised } from "./ui/compromised.js";
 import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
 
@@ -730,38 +731,9 @@ function sync(){wakeSync();$("sleepafter").value=String(P.sleepAfter??30);if(!PR
   $("vol").value=P.vol;$("volv").textContent=String(Math.round(P.vol*10));
   document.querySelectorAll("#dsl input").forEach(i=>{i.value=P[i.dataset.k];i.nextElementSibling.textContent=P[i.dataset.k]});
   applyWM();place();syncMode();clock();renderState()}
-document.querySelectorAll("#brain [data-b]").forEach(b=>{const pick=e=>{if(e.target.closest("#localweb"))return;if(P.brain!==b.dataset.b){P.brain=b.dataset.b;sync();save()}};b.onclick=pick;b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(e)}}});
-document.querySelectorAll("#depth button").forEach(b=>b.onclick=()=>{P.depth=b.dataset.d;sync();save()});
-/* chosen in Settings, the layout changes when you leave Settings (Done), so the page behind does not rearrange */
-document.querySelectorAll("#layout button").forEach(b=>b.onclick=()=>{P.layout=b.dataset.lay;if(V!=="controls")applyLayout();sync();save()});
-document.querySelectorAll("#perf button").forEach(b=>b.onclick=()=>{P.perf=b.dataset.pf;bgDirty=true;sync();save()});
-document.querySelectorAll("#inside button").forEach(b=>b.onclick=()=>{P.inside=b.dataset.in;bgDirty=true;sync();save();paintThumbs()});
-document.querySelectorAll(".sw[data-p],.sw[data-a]").forEach(b=>b.onclick=()=>{if(b.dataset.p)P[b.dataset.p]=!P[b.dataset.p];else P.abil[b.dataset.a]=!P.abil[b.dataset.a];sync();save()});
-document.querySelectorAll("button[data-th]").forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;P.auto.on=false;bgDirty=true;sync();save()});
-$("autoon").onclick=()=>{P.auto.on=!P.auto.on;sync();save()};
-[["autoday","day"],["autonight","night"],["autofrom","from"],["autoto","to"]].forEach(([id,k])=>$(id).onchange=e=>{if(e.target.value){P.auto[k]=e.target.value;sync();save()}});
-$("letter").onchange=e=>{P.letter=e.target.value;sync();save()};
-$("metal").onchange=e=>{P.metal=e.target.value;sync();save();renderState();paintThumbs()};
-$("bgs").oninput=e=>{P.bgs=+e.target.value;sync();save()};
-document.querySelectorAll("[data-wv]").forEach(b=>b.onclick=()=>{P.wave=b.dataset.wv;sync();save()});
-document.querySelectorAll("[data-sd]").forEach(b=>{const pick=()=>{P.sound=b.dataset.sd;sync();save();sfx("done")};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
-document.querySelectorAll("[data-ls]").forEach(b=>{const pick=()=>{P.launch.sound=b.dataset.ls;sync();save()};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
-document.querySelectorAll("[data-al]").forEach(b=>{const pick=()=>{P.alarmSound=b.dataset.al;sync();save();const a=ac();if(a)playAlarm(a,sounds.out,P.alarmSound,{volume:alarmSwell(0,P.alarmVol)})};b.onclick=e=>{if(!e.target.closest(".play"))pick()};b.onkeydown=e=>{if(e.target===b&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}}});
-document.querySelectorAll("[data-av]").forEach(b=>b.onclick=()=>{P.alarmVol=b.dataset.av;sync();save();const a=ac();if(a)playAlarm(a,sounds.out,P.alarmSound,{volume:ALARM_VOLUMES[P.alarmVol].to})}); // you hear how loud it gets
-document.querySelectorAll("[data-altry]").forEach(b=>b.onclick=()=>{const a=ac();if(a)playAlarm(a,sounds.out,b.dataset.altry,{volume:alarmSwell(0,P.alarmVol)})});
-document.querySelectorAll("[data-lstry]").forEach(b=>b.onclick=()=>{const k=b.dataset.lstry;mark.launch(LAUNCH_SOUNDS[k].timing);playLaunch({force:true,key:k})});
-$("lwhen").onchange=e=>{P.launch.when=e.target.value;save()};
-document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{const k=b.dataset.try;ac();setTimeout(()=>{sfx("wake",k);setTimeout(()=>sfx("done",k),900)},60)});
-document.querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{ac();setTimeout(()=>sfx(b.dataset.ev),60)});
-$("tone").onchange=e=>{P.tone=e.target.value;sync();save()};
-$("sleepafter").onchange=e=>{P.sleepAfter=+e.target.value;save()};
-$("callme").oninput=e=>{P.callme=e.target.value.slice(0,40);save()};
-$("rogname").oninput=e=>{P.rogueName=e.target.value.slice(0,40);save()}; /* empty = Clarice */
-$("bday").onchange=e=>{P.birthday=/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?e.target.value:"";save()};
-$("wsize").oninput=e=>{P.wsize=+e.target.value;sync();save()};
-$("wop").oninput=e=>{P.wop=+e.target.value;sync();save()};
-$("vol").oninput=e=>{P.vol=Math.round(+e.target.value*10)/10;sync();save()};
-$("voice").onchange=e=>{P.voice=e.target.value;P.ownVoice=false;save();renderVoices()};
+/* what each Settings control does: ui/settings-controls.js */
+wireSettingsControls({$,settings:()=>P,save:()=>save(),sync:()=>sync(),view:()=>V,applyLayout:()=>applyLayout(),dirty:()=>{bgDirty=true},paintThumbs:()=>paintThumbs(),
+  renderState:()=>renderState(),sfx:(n,k)=>sfx(n,k),ac:()=>ac(),sounds,markLaunch:t=>mark.launch(t),playLaunch:o=>playLaunch(o),renderVoices:()=>renderVoices()});
 /* Settings → Voice: your voice first, then the computer's few best voices (voice/device-voice.js). Tap one to choose it and hear it. */
 const VC=createVoiceChoices({$,esc,config,settings:()=>P,dvoice,ownVoice,save}); /* ui/voice-choices.js */
 const voiceChoices=()=>VC.list(),voiceNow=()=>VC.now(),chooseVoice=id=>VC.choose(id);
