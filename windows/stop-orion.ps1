@@ -18,6 +18,11 @@ if (Test-Path $envFile) {
   if ($w) { Get-NetTCPConnection -LocalPort ([int]$w.Matches[0].Groups[2].Value) -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }
 }
+# Orion's web search (SearXNG in Ubuntu on WSL), if .env names it
+if (Test-Path $envFile) {
+  $sw = Select-String -Path $envFile -Pattern '^\s*ORION_SEARCH_WSL\s*=\s*(\S+)' | Select-Object -Last 1
+  if ($sw) { & wsl.exe -d $sw.Matches[0].Groups[1].Value -- pkill -f searx.webapp 2>$null | Out-Null }
+}
 if ($voicePort) {
   Get-NetTCPConnection -LocalPort $voicePort -State Listen -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }

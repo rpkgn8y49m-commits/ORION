@@ -168,6 +168,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Before the Orion server it starts the brain: if ORION_LOCAL_URL is on this machine and its /models does not answer, it runs
   LM Studio's `lms server start --port <that port>` hidden (%USERPROFILE%\.lmstudio\bin\lms.exe; LM Studio 1.2 has no
   start-on-login setting) and waits up to 30 s; the model loads when first asked (just-in-time loading, on).
+  Web search for Local and Hybrid (17 Dec, the user's choice: free and self-hosted): SearXNG inside Ubuntu on WSL, installed
+  by windows/searxng-setup.sh (run once in Ubuntu: ~/searxng, settings.yml with JSON on, 127.0.0.1:8888, run.sh); with
+  ORION_SEARCH=searxng and ORION_SEARCH_WSL=Ubuntu in .env the shortcut starts it hidden (log search.log) unless it answers,
+  and stop-orion.ps1 stops it. .sh files are LF (.gitattributes).
   stop-orion.ps1 and update-orion.ps1 too. .ps1/.cmd are CRLF
   (.gitattributes) and ASCII only (Windows PowerShell 5.1). serve.mjs explains EADDRINUSE plainly.
   Tested on a cloud Windows machine (12 Dec): branch `wintest` runs .github/wintest/run.ps1 on GitHub Actions (install,

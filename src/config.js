@@ -138,6 +138,7 @@ export const SCHEMA = [
   { path: "search.kind", env: "ORION_SEARCH", type: "enum", values: ["none", "searxng", "brave"], default: "none", server: true, doc: "The Hybrid brain's own web search, tried before Claude. none = go straight to Claude; searxng = your own SearXNG (ORION_SEARCH_URL); brave = Brave Search API (BRAVE_SEARCH_API_KEY)" },
   { path: "search.url", env: "ORION_SEARCH_URL", type: "string", default: "http://127.0.0.1:8888", server: true, doc: "SearXNG address (with JSON output turned on in its settings). Tests point this at a stand-in" },
   { path: "search.braveUrl", env: "ORION_BRAVE_URL", type: "string", default: "https://api.search.brave.com/res/v1/web/search", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
+  { path: "search.wsl", env: "ORION_SEARCH_WSL", type: "string", default: "", server: true, doc: "Windows only: the WSL Ubuntu that SearXNG lives in (windows\\searxng-setup.sh), e.g. Ubuntu; the Orion shortcut starts it" },
   { path: "search.results", env: "ORION_SEARCH_RESULTS", type: "int", min: 1, max: 10, default: 5, server: true, doc: "How many search results the local model reads" },
   { path: "secrets.braveApiKey", env: "BRAVE_SEARCH_API_KEY", type: "string", default: "", secret: true, doc: "Brave Search API key, only if ORION_SEARCH=brave" },
   { path: "ai.anthropicBaseUrl", env: "ORION_ANTHROPIC_BASE_URL", type: "string", default: "", server: true, doc: "Leave empty. Tests point this at a stand-in for the Claude API" },

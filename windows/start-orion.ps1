@@ -83,6 +83,20 @@ if ($listenUrl -and $whisper -and $whisperModel -and (Test-Path $whisper) -and (
   }
 }
 
+# Web search for Local and Hybrid (SearXNG inside Ubuntu on WSL, set up by windows\searxng-setup.sh): start it hidden
+# if .env says ORION_SEARCH=searxng and ORION_SEARCH_WSL names the Ubuntu, and it isn't answering. Log: search.log
+$searchWsl = EnvValue "ORION_SEARCH_WSL"
+if ((EnvValue "ORION_SEARCH") -eq "searxng" -and $searchWsl) {
+  $searchUrl = EnvValue "ORION_SEARCH_URL"
+  if (-not $searchUrl) { $searchUrl = "http://127.0.0.1:8888" }
+  $searchUp = $false
+  try { $r = Invoke-WebRequest -Uri $searchUrl -UseBasicParsing -TimeoutSec 2; $searchUp = ($r.StatusCode -lt 500) } catch { }
+  if (-not $searchUp) {
+    $searchLog = Join-Path $data "search.log"
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c wsl.exe -d $searchWsl -- bash -lc ~/searxng/run.sh > `"$searchLog`" 2>&1" -WindowStyle Hidden
+  }
+}
+
 # Orion in its own window: Edge (always on Windows 11), or Chrome. Its own profile keeps the mic
 # permission and Orion's settings, and lets the launch sound play without a click.
 $browser = @(
