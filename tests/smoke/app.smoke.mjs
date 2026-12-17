@@ -589,9 +589,11 @@ try {
       check(asked >= 1 && !(await v.textContent("#hint")), "the answer is spoken in your voice through the Orion server");
       check(!(await v.textContent("#hint")), "no fallback when the voice works");
       refuse = true;
+      await v.click("#hist"); await v.waitForTimeout(400); // Minimal keeps Again in the whole conversation (11 Dec)
       await v.click('[data-ra="again"]');
       await v.waitForFunction(() => /didn't accept the key/.test(document.querySelector("#hint").textContent), null, { timeout: 15000 });
       check(await v.evaluate(() => window.orion.state === "speaking"), "if ElevenLabs refuses, Orion says why and the computer's voice carries on");
+      await v.click("#hist"); await v.waitForTimeout(400);
       await v.click("#cv");
       await v.close();
     } finally { await vs.close(); await new Promise((ok) => el.close(ok)); }
