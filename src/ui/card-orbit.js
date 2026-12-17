@@ -22,7 +22,7 @@ export function cardPlace(i, n, j, g) {
   const over = Math.max(0, 1 - Math.abs(x - cx) / (R * 1.25)), hide = sy < 0 ? over * Math.min(1, -sy * 2.2) : 0;
   let off = ((a - front) % TAU + TAU) % TAU; if (off > Math.PI) off -= TAU;
   const u = Math.max(0, 1 - Math.abs(off) / (TAU / n * 0.75)), f = u * u * (3 - 2 * u); // 1 in the main place, easing to 0
-  const scale = (0.58 + 0.5 * d) * (1 + TILT.focus * f), half = ORBIT.card / 2 * scale + TILT.margin, w = g.w ?? cx * 2;
+  const scale = (0.58 + 0.5 * d) * (1 + TILT.focus * f) * (g.k ?? 1), half = ORBIT.card / 2 * scale + TILT.margin, w = g.w ?? cx * 2;
   return { x: Math.min(Math.max(x, half), w - half), y, scale, opacity: (0.3 + 0.7 * d) * (1 - 0.88 * hide),
     blur: (1 - d) * 2 * (1 - f), bright: 0.65 + 0.35 * d + 0.05 * f, focus: f, behind: sy < -0.05,
     z: sy < -0.05 ? 0 : 3 + Math.round(d * 10) + (f > 0.5 ? 5 : 0) };
@@ -37,7 +37,9 @@ export function createCardOrbit({ box, stage, cards, reduceMotion = () => false 
     const sr = stage.getBoundingClientRect(), pr = box.getBoundingClientRect(), ss = stage.style;
     const R = parseFloat(ss.getPropertyValue("--orb-r")) || sr.height * 0.3;
     const cx = sr.left + sr.width / 2 - pr.left, cy = sr.top + (parseFloat(ss.getPropertyValue("--orb-cy")) || sr.height / 2) - pr.top;
-    const g = { cx, cy, R, rx: Math.min(pr.width / 2 - 150, R * 3.1), ry: R * 1.12, w: pr.width }, j = turn(now);
+    // on smaller screens Orion is small, so the oval follows the screen instead, or the cards pile on top of it (17 Dec)
+    const g = { cx, cy, R, rx: Math.min(pr.width / 2 - 150, Math.max(R * 3.1, pr.width * 0.37)), ry: Math.max(R * 1.12, pr.height * 0.24), w: pr.width,
+      k: Math.min(1, Math.max(0.55, Math.min(pr.width / 1920, pr.height / 1080))) }, j = turn(now); // smaller screens: smaller cards, the same picture
     const fade = S.arriving ? ease((now - S.t0) / (ORBIT.arriveMs * 0.7)) : 1;
     cards.forEach((c, i) => {
       const p = cardPlace(i, cards.length, j, g);

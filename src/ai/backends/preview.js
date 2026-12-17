@@ -236,8 +236,11 @@ export function farewellReply(text) {
 export function closeIntent(text) {
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((hey |ok |okay )?orion |please |can you |could you )+/, "").replace(/( please| thanks| thank you| orion)+$/, "");
-  return /^(close|hide|dismiss|put away) (it|that|this|them|those|it away|that away|the (list|note|notes|cards?|email|emails|messages|briefing)|my [\w ]+ (list|note)|the [\w ]+ (list|note))$/.test(t)
-    || /^put (it|that|them|the [\w ]+) away$/.test(t) || /^(close|hide) (it|that)( now)?$/.test(t);
+  /* 17 Dec: "close my emails", "close the email cards", "get rid of those", "clear the screen" didn't count */
+  const what = "(it|that|this|them|those|these|everything|all( of)? (it|them|that)|the screen|(the |my |those |these |all (the |my )?)?(list|lists|note|notes|cards?|e-?mails?|mail|inbox|messages?|texts?|briefing|tasks?|reminders?|weather|calculator|windows?|panels?|e-?mail cards|message cards)( cards| window| list)?)";
+  return new RegExp(`^(close|hide|dismiss|get rid of|put away|close down|shut) ${what}( down| away| now| for me)?$`).test(t)
+    || /^(close|hide|dismiss) (my |the )?[\w ]+ (list|note)$/.test(t) || /^put (it|that|them|those|the [\w ]+) away$/.test(t)
+    || /^(close|hide|dismiss|clear the screen|that'?s enough|ok that'?s enough)$/.test(t); // never "clear" or "remove" a list: that could mean delete
 }
 
 /* "Show me the last message", "what did you say?", "show that again": opens the box with Orion's last answer

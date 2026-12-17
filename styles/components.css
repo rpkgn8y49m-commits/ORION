@@ -73,7 +73,8 @@ body[data-theme=paper]{--card-ink:#2b4d93;--card-glow:rgba(255,255,255,.85)}
 .pn li{padding:5px 0;display:flex;gap:10px}
 .pn li b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:42px;color:rgb(var(--mt))}
 .pn .tk li::before{content:"";width:12px;height:12px;margin-top:4px;flex:none;border:1.5px solid rgba(255,255,255,.7);border-radius:4px}
-@media(min-width:1240px){
+/* wide and landscape (17 Dec: was 1240px, but the hub's window can be narrower with Windows' scaling or Remote Desktop) */
+@media(min-width:960px) and (min-aspect-ratio:5/4){
   .panels.open{position:absolute;top:0;left:0;right:0;justify-content:space-between;align-items:flex-start;padding:150px max(24px,3vw) 0;pointer-events:none;z-index:2}
   /* depth: the two back cards level and a little smaller and dimmer; the two front ones lower, as if
      closer. The card under the pointer (or keyboard focus) comes to the front and the others fall back. */
@@ -93,7 +94,7 @@ body[data-theme=paper]{--card-ink:#2b4d93;--card-glow:rgba(255,255,255,.85)}
   body.orbit .pn.back{pointer-events:none}
   body.orbit .sugg{opacity:.12;transition:opacity .5s}
 }
-@media(max-width:1239px){
+@media(max-width:959px),(max-aspect-ratio:5/4){ /* not wide enough to orbit (keep in step with the query above) */
   .panels.open{gap:10px;overflow-x:auto;width:100%;max-width:720px;padding:2px 16px 8px;flex:none;scrollbar-width:none}
   .col{display:contents}
   .pn{flex:0 0 210px}

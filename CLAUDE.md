@@ -261,7 +261,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   #status keeps the words for screen readers. Briefing cards are open and floating: no box, border or gold line, only a soft edgeless shade behind
   large clean text (the heading and times in the metal). They show only when asked for (the briefing
   button or a question). Wide screens, Minimal: they orbit Orion (ui/card-orbit.js): swing in anti-clockwise,
-  then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place. The orbit is a
+  then stay still (no drift: it was distracting); a scroll, swipe or ← → moves them one place. Wide means at least 960 px and
+  landscape (17 Dec: was 1240, but the hub's window can be narrower; there the cards fell into a row that pushed the mic off
+  screen); on smaller screens the cards shrink with the screen (card-orbit.js k) so it is the same picture. The orbit is a
   gently tilted oval (TILT in card-orbit.js, agreed from mock-ups): the main card sits front, bottom left, 10%
   larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; the text never turns with the oval (it only leans 8.5° left like the ORION lettering, a skew in components.css, agreed from mock-ups); the suggestions step back.
   Conversation pane: the cards are part of the conversation (placeCards moves #panels/#mailp into #convo, where they

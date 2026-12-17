@@ -127,7 +127,9 @@ test("sleep: short everyday ways of saying it sleep at once; questions and longe
 });
 
 test("closeIntent: 'close it' puts an open list or cards away; deleting a list is not closing", () => {
-  for (const q of ["close it", "Close it.", "Orion, close it please", "close the list", "close my shopping list", "put it away", "hide the cards", "Close that"]) assert.ok(closeIntent(q), q);
+  for (const q of ["close it", "Close it.", "Orion, close it please", "close the list", "close my shopping list", "put it away", "hide the cards", "Close that",
+    "close my emails", "Close the emails.", "close the email cards", "get rid of those", "hide my messages", "clear the screen", "close everything", "close"]) assert.ok(closeIntent(q), q);
+  for (const q of ["remove my tasks", "clear my shopping list", "close the deal with Jordan"]) assert.ok(!closeIntent(q), q);
   for (const q of ["clear my shopping list", "close the garage door at 6", "what should I close", "delete my shopping list"]) assert.ok(!closeIntent(q), q);
 });
 

@@ -405,7 +405,8 @@ const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 /* ---------- briefing ---------- */
 /* Briefing cards: on wide screens in Minimal they orbit Orion (ui/card-orbit.js); otherwise a row or two columns. */
 const cardOrbit=createCardOrbit({box:$("panels"),stage:$("stage"),cards:[...document.querySelectorAll("#panels .pn")],reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
-function syncOrbit(){const wide=innerWidth>=1240&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);
+const ORBIT_ROOM=matchMedia("(min-width:960px) and (min-aspect-ratio:5/4)"); // keep in step with components.css
+function syncOrbit(){const wide=ORBIT_ROOM.matches&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);
   if(want&&panelsOpen)cardOrbit.open();else cardOrbit.close();if(setOrbit){if(want&&setOpen)setOrbit.open();else setOrbit.close()}}
 const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
@@ -465,7 +466,7 @@ async function sendMail(i){
   const r=i.reply_to?await OL.reply({id:i.reply_to,text:i.text}):i.address?await OL.send({to:i.address,subject:i.subject,text:i.text}):{ok:false,reason:"no-address"};
   return r.ok?{sent:true,to:i.to,...(i.reply_to?{reply:true}:{})}:{sent:false,reason:r.reason}}
 $("brief").onclick=()=>{if(setOpen)return closeSet();panels(!panelsOpen)};
-document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(innerWidth>=1240)uiSound("card")}));
+document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(ORBIT_ROOM.matches)uiSound("card")}));
 
 /* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Jordan at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
