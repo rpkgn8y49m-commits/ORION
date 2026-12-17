@@ -71,6 +71,7 @@ import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
+import { createMailCards } from "./ui/mail-cards.js";
 import { createCompromised } from "./ui/compromised.js";
 import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
 
@@ -368,67 +369,23 @@ const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 const cardOrbit=createCardOrbit({box:$("panels"),stage:$("stage"),cards:[...document.querySelectorAll("#panels .pn")],reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
 const ORBIT_ROOM=matchMedia("(min-width:960px) and (min-aspect-ratio:5/4)"); // keep in step with components.css
 function syncOrbit(){const wide=ORBIT_ROOM.matches&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);
-  if(want&&panelsOpen)cardOrbit.open();else cardOrbit.close();if(setOrbit){if(want&&setOpen)setOrbit.open();else setOrbit.close()}}
-const activeOrbit=()=>setOpen&&setOrbit?.on?setOrbit:cardOrbit;
+  if(want&&panelsOpen)cardOrbit.open();else cardOrbit.close();if(MC.orbit){if(want&&setOpen)MC.orbit.open();else MC.orbit.close()}}
+const activeOrbit=()=>setOpen&&MC.orbit?.on?MC.orbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
 addEventListener("wheel",e=>{const o=activeOrbit();if(o.on&&V==="assistant"&&!e.target.closest(".convo")&&o.wheel(e))e.preventDefault()},{passive:false});
 function panels(o){if(o){closeSet();LW.close();LB?.close();setCards([])}panelsOpen=o;$("panels").classList.toggle("open",o);if(o)placeCards();$("brief").classList.toggle("on",o);$("brief").setAttribute("aria-pressed",o);syncOrbit()}
-/* ---------- email and messages as cards round Orion (connectors/mail.js; samples until connected) ---------- */
-const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null,setOrbit=null,setList=[],setSample=true;
-const setCard=(kind,m)=>`<article class="pn ${kind}${m.important?" imp":""}" tabindex="0" data-id="${esc(m.id)}"><h3><span>${esc(m.from)}</span><i class="at">${esc(m.at)}</i></h3>`+
-  (kind==="mail"?`<div class="subj">${esc(m.subject)}</div><p>${esc(m.gist)}</p>`:`<p class="say">${esc(m.body)}</p>`)+(setSample?`<small class="smp">Sample</small>`:"")+`</article>`;
+/* ---------- email and messages as cards round Orion: ui/mail-cards.js ---------- */
+const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null;
 /* the note window and the calculator, beside Orion; each closes the other (ui/list-window.js, ui/calculator-window.js) */
 const LW=createListWindow({$,esc,getNote:nm=>NOTES.get(nm),onShow:()=>{if(CW.isOpen())CW.close()}});
 const CW=createCalculatorWindow({$,onShow:()=>LW.close()});
-function showSet(kind,items,sample=true){LW.close();setSample=sample;setCards([]);fadeArmed=false;clearTimeout(fadeTimer);$("mailp").classList.remove("fading");if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}
-  closeSet();const box=$("mailp"),cols=box.querySelectorAll(".col");setList=items;
-  cols[0].innerHTML=items.filter((_,i)=>i%2===0).map(m=>setCard(kind,m)).join("");cols[1].innerHTML=items.filter((_,i)=>i%2===1).map(m=>setCard(kind,m)).join("");
-  box.setAttribute("aria-label",kind==="mail"?"Your email":"Your messages");box.classList.add("open");setOpen=kind;placeCards();
-  const order=items.map(m=>box.querySelector(`[data-id="${CSS.escape(m.id)}"]`));order.forEach((c,i)=>{if(c)c.style.order=i});
-  setOrbit=createCardOrbit({box,stage:$("stage"),cards:order,reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});syncOrbit()}
-function closeSet(){fadeArmed=false;clearTimeout(fadeTimer);if(!setOpen)return;setOrbit?.close();setOrbit=null;setOpen=null;$("mailp").classList.remove("open");syncOrbit()}
-function focusSet(id){const i=setList.findIndex(m=>m.id===id);if(i<0)return;$("mailp").querySelectorAll(".pn").forEach(c=>c.classList.toggle("sel",c.dataset.id===id));
-  if(setOrbit?.on)setOrbit.focus(i);else $("mailp").querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
-$("mailp").onclick=e=>{const c=e.target.closest(".pn");if(!c||!setOpen)return;const m=setList.find(x=>x.id===c.dataset.id);if(m)core.send(`Read ${setOpen==="mail"?"the email":"the message"} from ${m.from}`)};
-/* for the email and message tools: show the cards, or open one */
-async function mailbox(kind,action,q={}){
-  const live=kind==="mail"&&OL.connected;
-  if(live){
-    if(action==="list"){const r=await OL.list(q);if(!r.ok)return{available:false,reason:r.reason};const items=r.data.items;if(items.length)showSet(kind,items,false);return{available:true,sample:false,count:items.length,items:items.map(brief)}}
-    let hit=setOpen===kind&&!setSample?findItem(setList,q):null;
-    if(!hit){const r=await OL.list(q.from?{from:q.from}:{});if(!r.ok)return{available:false,reason:r.reason};hit=findItem(r.data.items,q)||(q.from&&r.data.items[0])||(!q.id&&!q.about&&setOpen===kind&&setList[0])||null;
-      if(hit&&!(setOpen===kind&&!setSample&&setList.some(m=>m.id===hit.id)))showSet(kind,r.data.items,false)}
-    if(!hit)return{available:true,sample:false,found:false};
-    const o=await OL.open(hit.id);if(!o.ok)return{available:false,reason:o.reason};const m=o.data.item;focusSet(m.id);fadeAfterRead();return{available:true,sample:false,found:true,...brief(m),body:m.body}}
-  if(action==="list"){const items=MAIL.list(kind,q);if(items.length)showSet(kind,items);return{available:true,sample:true,count:items.length,items:items.map(brief)}}
-  let m=MAIL.open(kind,q);if(!m&&setOpen===kind)m=setList[0]||null;if(!m)return{available:true,sample:true,found:false};
-  if(setOpen!==kind)showSet(kind,MAIL.list(kind));focusSet(m.id);fadeAfterRead();return{available:true,sample:true,found:true,...brief(m),body:m.body}}
-/* Once Orion has read one out, the cards fade away by themselves: after it has finished and rested a few
- * seconds (config.ui.cardsFadeAfterMs). Talking to it again (a reply, say) keeps them until it rests again. */
-let fadeArmed=false,fadeTimer=0;
-function fadeAfterRead(){fadeArmed=true;clearTimeout(fadeTimer)}
-function fadeSet(){fadeArmed=false;if(!setOpen)return;const box=$("mailp");
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return closeSet();
-  box.classList.add("fading");setTimeout(()=>{box.classList.remove("fading");if(fadeArmed)return;closeSet()},900)}
+const MC=createMailCards({$,esc,config,machine:M,mail:MAIL,outlook:OL,findItem,brief,closeLists:()=>LW.close(),setCards:c=>setCards(c),
+  closeBriefing:()=>{if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}},
+  placeCards:()=>placeCards(),syncOrbit:()=>syncOrbit(),send:t=>core.send(t),onOpen:k=>{setOpen=k}});
+const showSet=MC.show,closeSet=MC.close,focusSet=MC.focus,mailbox=MC.mailbox,fadeAfterRead=MC.fadeAfterRead,prepareSend=MC.prepareSend,sendMail=MC.sendMail;
 M.on(({to})=>{if(sleepAfter&&to==='idle'&&!busy){sleepAfter=false;setTimeout(()=>{if(M.state==='idle')goSleep()},600)}});
-M.on(({to})=>{clearTimeout(fadeTimer);if(fadeArmed&&setOpen&&to==="idle")fadeTimer=setTimeout(()=>{if(M.state==="idle")fadeSet()},config.ui.cardsFadeAfterMs)});
-/* for send_message: before asking, find the real address (or the email being answered), so the question shows exactly where it goes */
-async function prepareSend(i){
-  if(i.via==="text"||!OL.connected)return{input:i};
-  if(i.reply_to){let m=setList.find(x=>x.id===i.reply_to);if(!m){const o=await OL.open(i.reply_to);if(!o.ok)return{error:"not-found",message:"I couldn't find the email to reply to"};m=o.data.item}
-    const{address,...rest}=i;return{input:{...rest,to:m.from||i.to||"",...(m.address?{address:m.address}:{})}}}
-  if(!i.to)return{error:"no-recipient",message:"Who should it go to?"};
-  const r=await OL.resolve(i.to);if(!r.ok)return{error:r.reason==="not-connected"?"not-connected":"failed",message:"Couldn't look up the address"};
-  if(!r.data.address)return{error:"no-address",message:`No email address found for ${i.to}. Say the address, or reply to one of their emails`};
-  return{input:{...i,to:r.data.name||i.to,address:r.data.address}}}
-/* for send_message, after your OK: really send, through Outlook */
-async function sendMail(i){
-  if(i.via==="text"||!OL.connected)return{sent:false,preview:true};
-  const r=i.reply_to?await OL.reply({id:i.reply_to,text:i.text}):i.address?await OL.send({to:i.address,subject:i.subject,text:i.text}):{ok:false,reason:"no-address"};
-  return r.ok?{sent:true,to:i.to,...(i.reply_to?{reply:true}:{})}:{sent:false,reason:r.reason}}
 $("brief").onclick=()=>{if(setOpen)return closeSet();panels(!panelsOpen)};
 document.querySelectorAll(".pn").forEach(el=>el.addEventListener("pointerenter",()=>{if(ORBIT_ROOM.matches)uiSound("card")}));
-
 /* ---------- conversation ---------- */
 const SAMPLE=[{w:"me",t:"What's on my plate this afternoon?"},{w:"or",t:"Three things: the design review at 2:00, a call with Jordan at 3:30, and the Q1 notes are due by 5. Want me to block an hour to finish the notes?"}];
 /* The old sample chat is no longer shown; drop it from saved history too. */
