@@ -68,6 +68,13 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - Go to sleep when idle (Settings → General, 30 minutes by default).
 - Next (the user's choice): web search for Local (SearXNG or Brave on the mini PC), phone access (6c), Outlook (8).
 
+## 17 Dec
+- Web search for Local done: SearXNG in Ubuntu (WSL) on the mini PC (user greg), installed with windows/searxng-setup.sh;
+  .env has ORION_SEARCH=searxng and ORION_SEARCH_WSL=Ubuntu; the shortcut starts it. Works ("all good").
+- News from BBC News first, sport from BBC Sport (the user's wish).
+- Remote access: Chrome Remote Desktop on the mini PC ("Orion hub"), used from the Mac (remotedesktop.google.com/access).
+  The user is away over Christmas and will work through it; voice from afar needs 6c (Tailscale).
+
 ## Later (agreed, not now)
 - Errands (booking and buying), docs/ROADMAP.md Details 18: step 1 mock-up seen and fine for now.
 - TV mode: the mini PC is on HDMI 1.
