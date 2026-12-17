@@ -66,13 +66,13 @@ import { datedMoment, momentUniform, ringWeather, MOMENT_NAMES } from "./ui/mome
 import { drawWave } from "./ui/waveform.js";
 import { createSettingsMenu } from "./ui/settings-menu.js";
 import { createDayTouches } from "./ui/day-touches.js";
-import { parseSettings, readOptions, groupName } from "./ui/settings-voice.js";
 import { timeParts, dateParts, segments } from "./ui/clock-face.js";
 import { createSpeedMeter } from "./ui/speed.js";
 import { createPacer } from "./ui/pacer.js";
 import { createCardOrbit } from "./ui/card-orbit.js";
 import { createMailCards } from "./ui/mail-cards.js";
 import { createReminderRing } from "./ui/reminder-ring.js";
+import { createSettingsActions } from "./ui/settings-actions.js";
 import { createCompromised } from "./ui/compromised.js";
 import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
 
@@ -511,30 +511,9 @@ const online=()=>navigator.onLine&&!offline,cloudB=createCloudBackend();
 const ai=createAIClient({config,backends:{preview:createPreviewBackend(),cloud:cloudB,local:createLocalBackend({isOnline:online}),hybrid:createHybridBackend({cloud:cloudB,isOnline:online})},isOnline:online});
 /* Settings by voice (ui/settings-voice.js): "open settings", "go to Sounds", "turn on start-up music", "done".
  * The page's own controls make each change (as a tap would), on every brain. */
-const svParse=t=>parseSettings(t,{options:readOptions($("v-ctrl")),open:V==="controls",group:smenu.group,now:o=>+o.el.value});
-let svTold=false;
-function svShow(o){if(V!=="controls")show("controls");smenu.open(o.group);const el=o.el.closest(".row")||o.el.closest(".grp")||o.el;
-  requestAnimationFrame(()=>el.scrollIntoView({block:"center",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}))}
-const fire=(el,...evs)=>evs.forEach(e=>el.dispatchEvent(new Event(e,{bubbles:true})));
-function settingsDo(a){const o=a.opt,open=V==="controls";
-  if(a.do==="open"){show("controls");smenu.open(a.group);$("v-ctrl").scrollTop=0;const first=!svTold;svTold=true;
-    return (a.group==="general"?"Here's Settings.":`Here's ${groupName(a.group)}.`)+(first?" Say what to change, or done to close.":"")}
-  if(a.do==="group"){smenu.open(a.group);$("v-ctrl").scrollTop=0;return groupName(a.group)+"."}
-  if(a.do==="close"){show("assistant");convo=false;ending=true;return "Done."} // closing Settings ends the conversation: the goodbye chime
-  if(a.do==="locked"){svShow(o);return o.kind==="text"?`${o.label} is typed in. It's on screen now.`:`${o.label} needs a tap, so a misheard word can't change it. It's on screen now.`}
-  if(open)svShow(o);
-  if(a.do==="switch"){const was=o.el.getAttribute("aria-checked")==="true",want=a.value==="toggle"?!was:a.value;
-    if(want===was)return `${o.label} is already ${was?"on":"off"}.`;o.el.click();return `${o.label}: ${want?"on":"off"}.`}
-  if(a.do==="pick"){const c=a.choice;
-    if((o.key==="vopts"||o.key==="voice")&&!P.voiceByAsk)return "Change by asking is off in Voice settings, so my voice changes only with a tap.";
-    if(o.key==="vopts"){chooseVoice(c.value);return `Now I'm speaking as ${c.label}.`}
-    if(o.el.tagName==="SELECT"){o.el.value=c.value;fire(o.el,"input","change")}else c.el.click();
-    return `${o.label}: ${c.label}.`}
-  if(a.do==="range"){o.el.value=a.to;fire(o.el,"input","change");const v=o.el.parentElement.querySelector(".val")?.textContent;return `${o.label}: ${v||"changed"}.`}
-  if(a.do==="press"){o.el.click();return ""}
-  return null}
-const settingsNow=t=>{const a=svParse(t);if(!a)return null;const said=settingsDo(a);return said==null?null:{said}};
-ui.settingsCommand=t=>{const r=settingsNow(t);return r?{done:true,said:r.said}:{done:false,reason:"not-understood",options:readOptions($("v-ctrl")).map(o=>o.label)}};
+/* Settings by voice, carried out: ui/settings-actions.js */
+const SA=createSettingsActions({$,show:v=>show(v),smenu,view:()=>V,settings:()=>P,chooseVoice:v=>chooseVoice(v),endConversation:()=>{convo=false;ending=true}});
+const svParse=SA.parse,settingsNow=SA.now;ui.settingsCommand=SA.command;
 ui.calculator=(action,sum)=>CW.run(action,sum);
 /* how long each step of an answer took (core/timings.js): the developer drawer (the ` key) shows the last one */
 const TM=createTimings();
