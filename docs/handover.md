@@ -82,6 +82,13 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   server itself and logs why the local model failed; a clearer message when the model on this machine errors;
   windows/check-orion.ps1 to find out. Morning: pull, restart Orion, run the check, read Desktop\Orion check.txt.
 
+## 18 Dec
+- Morning: the mini PC was off; Orion started compromised, misheard words, the backdrop vanished on every theme (rings
+  only) and answers said "something went wrong". In the browser here all of it works (start compromised, pick Nebular,
+  backup restore), so the likely cause is the graphics chip resetting: LM Studio, Whisper and the backdrop all use it.
+  Done: the backdrop recovers from lost graphics; check-orion.ps1 also lists restarts, sleep and graphics driver resets
+  (event 4101) and the sleep setting. Waiting for the user's Orion check.txt.
+
 ## Later (agreed, not now)
 - Errands (booking and buying), docs/ROADMAP.md Details 18: step 1 mock-up seen and fine for now.
 - TV mode: the mini PC is on HDMI 1.

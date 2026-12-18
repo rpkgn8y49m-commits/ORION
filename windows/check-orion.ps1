@@ -66,6 +66,23 @@ if ((EnvValue "ORION_SEARCH") -eq "searxng") {
 }
 
 Say ""
+try { Say ("Windows started: " + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime) } catch { }
+Say "Restarts, sleep and graphics resets in the last 2 days (newest first):"
+try {
+  $since = (Get-Date).AddDays(-2)
+  $ev = Get-WinEvent -FilterHashtable @{ LogName = "System"; Id = 41, 42, 1074, 6006, 6008, 4101, 1; StartTime = $since } -ErrorAction Stop |
+    Where-Object { $_.Id -ne 1 -or $_.ProviderName -eq "Microsoft-Windows-Power-Troubleshooter" } | Select-Object -First 25
+  foreach ($e in $ev) {
+    $what = switch ($e.Id) { 41 { "lost power or crashed" } 42 { "went to sleep" } 1 { "woke up" } 1074 { "restart or shut down asked for" } 6006 { "shut down" } 6008 { "the shutdown before was unexpected" } 4101 { "GRAPHICS DRIVER RESET" } }
+    $msg = ($e.Message -split "`n")[0]; if ($msg.Length -gt 140) { $msg = $msg.Substring(0, 140) }
+    Say ("  " + $e.TimeCreated.ToString("ddd HH:mm") + "  " + $what + "  (" + $msg.Trim() + ")")
+  }
+  if (-not $ev) { Say "  none" }
+} catch { Say "  none found" }
+$sleepMin = (powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE 2>$null | Select-String "Current AC Power Setting Index" | Select-Object -First 1)
+if ($sleepMin) { Say ("Sleep after (plugged in, seconds, 0 = never): " + [Convert]::ToInt32(($sleepMin.ToString() -split ":")[-1].Trim(), 16)) }
+
+Say ""
 Say "Sound devices (Chrome Remote Desktop can change these):"
 try { Get-CimInstance Win32_SoundDevice | ForEach-Object { Say ("  " + $_.Name + " - " + $_.Status) } } catch { Say "  (could not list)" }
 

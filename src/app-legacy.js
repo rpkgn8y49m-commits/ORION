@@ -273,8 +273,9 @@ const ROGUE_C={idle:[255,42,31],listening:[255,72,52],thinking:[230,30,56],worki
 const rogueOn=()=>!!THM().rogue;
 let TK=null,touchSaid=0; /* the takeover (ui/compromised.js), made once the assistant exists */
 const stateColour=s=>rogueOn()?ROGUE_C[s]||ROGUE_C.idle:s==="idle"?(THM().idle||metal(P.metal).idle):ST[s].colour;
-const bgGL=createBackdropRenderer($("bg"));
-if(!bgGL)$("bg").style.background="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
+const BG_PLAIN="radial-gradient(120% 80% at 50% 30%,#1b1530,#05060b)";
+const bgGL=createBackdropRenderer($("bg"),{onChange:(lost)=>{$("bg").style.visibility=lost?"hidden":"";$("bg").parentElement.style.background=lost?BG_PLAIN:""}}); // graphics lost (a GPU reset): a plain backdrop until they are back
+if(!bgGL)$("bg").style.background=BG_PLAIN;
 const mouse={x:0,y:0,tx:0,ty:0,at:0};
 addEventListener("pointermove",e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=-(e.clientY/innerHeight*2-1);mouse.at=performance.now()});
 /* once the pointer has been still a while, everything that leans away from it glides back to the centre */

@@ -425,6 +425,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   with a live preview of the backdrop and the O.
 - Backdrop: two-pass WebGL1 (soft layer at reduced scale, sharp layer at full
   resolution). Never sample a texture inside a divergent branch.
+  If the graphics are lost (a GPU reset: on the mini PC the chip is shared with LM Studio and Whisper; 18 Dec every theme
+  showed only the rings), the renderer asks for them back, the page shows a plain dark backdrop meanwhile, and everything
+  is rebuilt when they return (renderer.js webglcontextlost/restored, app-legacy onChange).
 
 ```
 index.html  styles/  dev/theme-gallery.html  scripts/  tests/{unit,smoke}/

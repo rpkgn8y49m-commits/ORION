@@ -12,10 +12,25 @@ const UNIFORMS = ["R", "OFF", "M", "T", "E", "TK", "BR", "SL", "KS", "DP", "TH",
 export const INSIDE = { shadow: 0, clear: 1, glow: 2, lens: 3, react: 4 };
 const VERTEX = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
 
-/* Returns { draw(frame) }, or null when WebGL is not available. */
-export function createBackdropRenderer(canvas) {
+/* Returns { draw(frame), lost }, or null when WebGL is not available.
+ * 18 Dec: on the mini PC the graphics chip (shared with the model in LM Studio) can reset, and the browser then takes the
+ * backdrop's WebGL away: every theme showed only the rings until Orion restarted. Now the page asks for it back
+ * (preventDefault on webglcontextlost), draws nothing while it is gone (lost is true, so the page can show a plain
+ * backdrop) and builds everything again when it returns. */
+export function createBackdropRenderer(canvas, { onChange } = {}) {
   const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
   if (!gl) return null;
+  let current = build(gl, canvas), lost = false;
+  if (!current) return null;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; console.warn("Orion: the backdrop's graphics were lost; asking for them back"); onChange?.(true); });
+  canvas.addEventListener("webglcontextrestored", () => { current = build(gl, canvas); lost = !current; if (current) console.warn("Orion: the backdrop's graphics are back"); onChange?.(lost); });
+  return {
+    draw(o) { if (lost || !current || gl.isContextLost()) return; current(o); },
+    get lost() { return lost || gl.isContextLost(); },
+  };
+}
+
+function build(gl, canvas) {
   let ok = true;
   const program = (src) => {
     const shader = (type, text) => {
@@ -90,5 +105,5 @@ export function createBackdropRenderer(canvas) {
     gl.uniform4f(u.FR, fr[0], fr[1], fr[2], fr[3]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  return { draw };
+  return draw;
 }
