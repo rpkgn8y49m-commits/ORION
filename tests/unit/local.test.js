@@ -233,8 +233,8 @@ test("a reply that only promises to act is sent back once to do it; still a prom
   assert.equal(r.escalate, true);
   r = await askLocal({ config, system: "s", messages: [{ role: "user", content: "hi" }], tools, fetchImpl: replies([{ content: "Hello! It's 12 degrees and sunny." }]) });
   assert.equal(r.text, "Hello! It's 12 degrees and sunny.");
-  for (const t of ["Let me check the weather.", "One moment, I'll look that up.", "OK, I'll set a timer for ten minutes."]) assert.ok(PROMISE.test(t), t);
-  for (const t of ["It's 12 degrees.", "I'll be here if you need me.", "Your timer is set for ten minutes."]) assert.ok(!PROMISE.test(t), t);
+  for (const t of ["Let me check the weather.", "One moment, I'll look that up.", "OK, I'll set a timer for ten minutes.", "Sorry about that, I'll check your location. Give me one moment.", "Good question. Let me check where you are.", "Apologies. One moment please."]) assert.ok(PROMISE.test(t), t);
+  for (const t of ["It's 12 degrees.", "I'll be here if you need me.", "Your timer is set for ten minutes.", "Sorry, I don't know where you are yet. Set your town in Settings."]) assert.ok(!PROMISE.test(t), t);
 });
 
 test("LM Studio's server is started again when the model on this machine stops answering (Windows only, at most every two minutes)", async () => {
@@ -267,4 +267,12 @@ test("asked for the news, a local call to the email tools is dropped and the que
   assert.equal(ok.calls[0].name, "check_email");
   assert.equal(mailWanted([{ role: "user", content: "check my email" }, { role: "assistant", content: "", calls: [{ name: "check_email" }] }, { role: "user", content: "read the second one" }]), true);
   assert.equal(mailWanted([{ role: "user", content: "what's the latest from the BBC?" }]), false);
+});
+
+test("get_weather keeps a place only when the question names it (18 Dec: a model sent London unasked)", async () => {
+  const { namedPlace } = await import("../../src/tools/weather.js");
+  assert.equal(namedPlace("London", "what's the weather?"), "");
+  assert.equal(namedPlace("Paris, France", "weather in Paris"), "Paris, France");
+  assert.equal(namedPlace("", "weather in Paris"), "");
+  assert.equal(namedPlace("Leeds", undefined), "Leeds");
 });

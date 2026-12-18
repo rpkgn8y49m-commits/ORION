@@ -87,7 +87,14 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   only) and answers said "something went wrong". In the browser here all of it works (start compromised, pick Nebular,
   backup restore), so the likely cause is the graphics chip resetting: LM Studio, Whisper and the backdrop all use it.
   Done: the backdrop recovers from lost graphics; check-orion.ps1 also lists restarts, sleep and graphics driver resets
-  (event 4101) and the sleep setting. Waiting for the user's Orion check.txt.
+  (event 4101) and the sleep setting.
+- The check (11:35): every part answers now. The PC froze or lost power with no clean shutdown three times (Thu 01:13,
+  Fri 00:21, Fri 10:51; Kernel-Power 41), and Windows Update restarted it at 01:38 Fri (why Orion was off in the morning).
+  Sleep is off. No graphics resets logged. Next: the check now adds crash reports, hardware (WHEA) errors, the stop code,
+  graphics driver and BIOS versions, temperature, free memory and whether Orion starts with Windows.
+- Also 18 Dec: get_weather keeps a place only when the question names it (a model sent London unasked); a promise after
+  an apology ("Sorry, I'll check. Give me one moment.") is caught too, only before any tool has run this turn; the system
+  prompt tells Claude never to answer only that it will check.
 
 ## Later (agreed, not now)
 - Errands (booking and buying), docs/ROADMAP.md Details 18: step 1 mock-up seen and fine for now.

@@ -164,7 +164,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
     if (!text && !files.length) { early?.ctl.abort(); return; }
     if (busy() || machine.state === "speaking") stop();
     if (machine.state === "sleeping") ui.wake();
-    const me = { ctl: new AbortController(), voice, spoke: false, cue: null, cueT: 0 };
+    const me = { ctl: new AbortController(), voice, spoke: false, cue: null, cueT: 0, asked: text };
     run = me;
     ui.setBusy(true);
     const s = getSettings();
@@ -331,6 +331,7 @@ export function createAssistant({ config, machine, ai, tools, ui, getSettings, i
   function runTool(call, me) {
     return tools.run(call.name, call.input, {
       signal: me.ctl.signal,
+      asked: me.asked || "", // what the user said this turn, for tools that check a model's guess (get_weather's place)
       ui,
       requestApproval: (summary) => {
         machine.go("confirm");

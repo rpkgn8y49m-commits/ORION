@@ -36,7 +36,11 @@ export function reviveLocal({ config, platform = process.platform, env = process
 /* 17 Dec: asked for the weather, the local model replied "I'll check the weather" and used no tool, so nothing happened */
 const ACT = "When one of your tools can do what was asked, call it straight away in this reply. Never answer only that you will do something (\"Let me check\", \"I'll look that up\"): do it. Only use a tool for what it is for: the email and message tools are only for the user's own email and messages, never for news, sport or anything else on the web.";
 /* a reply that only promises to act ("Sure, let me check the weather."), with no tool used */
-export const PROMISE = /^\W*((sure|ok(ay)?|certainly|of course|right|alright|yes|no problem)\b[\s,.!-]*)?(let me|i'?ll|i will|i am going to|i'm going to|i'm just|one moment|just a (moment|sec(ond)?)|give me a (moment|sec(ond)?)|checking|looking)\b[^.!?]{0,80}\b(check|look|get|fetch|find|see|pull|grab|open|set|add|read|search|turn|switch|show|close|put|start|play|remind|send|tell|work out|find out)\b/i;
+/* 18 Dec: "Sorry about that, I'll check your location. Give me one moment." also only promised: an apology or other short
+ * sentence may come first, and "one moment" / "bear with me" on its own is a promise too */
+const PROMISE_START = /(^|[.!?]\s+)\W*((sure|ok(ay)?|certainly|of course|right|alright|yes|no problem|sorry|apologies|good (question|point))\b[\s,.!-]*)*(let me|i'?ll|i will|i am going to|i'm going to|i'm just|one moment|just a (moment|sec(ond)?)|give me (a|one) (moment|sec(ond)?)|checking|looking)\b[^.!?]{0,80}\b(check|look|get|fetch|find|see|pull|grab|open|set|add|read|search|turn|switch|show|close|put|start|play|remind|send|tell|work out|find out|confirm|update)\b/i;
+const PROMISE_WAIT = /\b(give me (a|one) (moment|sec(ond)?)|one moment( please)?|just a (moment|sec(ond)?)|bear with me|hang on|hold on)\W*$/i;
+export const PROMISE = { test: (t) => PROMISE_START.test(String(t || "")) || PROMISE_WAIT.test(String(t || "")) };
 
 /* 18 Dec: asked for the news headlines, the local model listed emails from BBC News instead. The email and message tools
  * are only for the user's own post: a call to one is dropped unless the question (or the conversation just before it,
@@ -143,7 +147,7 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   }
   /* only a promise ("I'll check the weather") and no tool used: ask once more to do it now; still only a promise, then on
    * Hybrid Claude takes the question, elsewhere the words stand */
-  if (tools.length && !again && !got.escalate && !got.calls?.length && got.text && got.text.length < 200 && PROMISE.test(got.text)) {
+  if (tools.length && !again && messages.at(-1)?.role === "user" && !got.escalate && !got.calls?.length && got.text && got.text.length < 240 && PROMISE.test(got.text)) {
     const more = [...messages, { role: "assistant", content: got.text }, { role: "user", content: "(Orion: do it now with the right tool, in this reply. Don't say you will.)" }];
     const next = await askLocal({ config, system, messages: more, tools, canEscalate, webOnly, model, url, fetchImpl, signal, again: true });
     if (next.reason) return got;

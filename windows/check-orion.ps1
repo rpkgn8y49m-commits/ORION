@@ -21,6 +21,7 @@ function Answers($u) {
 function Post($u, $json, $secs) {
   try {
     $r = Invoke-WebRequest -Uri $u -Method Post -ContentType "application/json" -Body $json -UseBasicParsing -TimeoutSec $secs
+    if ($r.Content -is [byte[]]) { return [System.Text.Encoding]::UTF8.GetString($r.Content) }
     return $r.Content
   } catch {
     if ($_.Exception.Response) { return "HTTP " + [int]$_.Exception.Response.StatusCode }
@@ -79,6 +80,24 @@ try {
   }
   if (-not $ev) { Say "  none" }
 } catch { Say "  none found" }
+Say "Crash reports and hardware errors in the last 7 days (newest first):"
+try {
+  $since7 = (Get-Date).AddDays(-7)
+  $bc = Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Microsoft-Windows-WER-SystemErrorReporting"; StartTime = $since7 } -ErrorAction SilentlyContinue | Select-Object -First 5
+  foreach ($e in $bc) { $msg = ($e.Message -replace "\s+", " "); if ($msg.Length -gt 200) { $msg = $msg.Substring(0, 200) }; Say ("  " + $e.TimeCreated.ToString("ddd HH:mm") + "  CRASH  " + $msg) }
+  $wh = Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Microsoft-Windows-WHEA-Logger"; StartTime = $since7 } -ErrorAction SilentlyContinue | Select-Object -First 5
+  foreach ($e in $wh) { $msg = ($e.Message -split "`n")[0]; if ($msg.Length -gt 160) { $msg = $msg.Substring(0, 160) }; Say ("  " + $e.TimeCreated.ToString("ddd HH:mm") + "  HARDWARE  " + $msg.Trim()) }
+  $k41 = Get-WinEvent -FilterHashtable @{ LogName = "System"; Id = 41; StartTime = $since7 } -ErrorAction SilentlyContinue | Select-Object -First 5
+  foreach ($e in $k41) { $code = ($e.Properties | Select-Object -First 1).Value; Say ("  " + $e.TimeCreated.ToString("ddd HH:mm") + "  power loss/freeze, stop code " + $code + " (0 means it froze or lost power with no blue screen)") }
+  if (-not $bc -and -not $wh) { Say "  no crash reports or hardware errors" }
+} catch { Say "  (could not read)" }
+try {
+  Get-CimInstance Win32_VideoController | ForEach-Object { Say ("Graphics: " + $_.Name + ", driver " + $_.DriverVersion + " (" + $_.DriverDate.ToString("yyyy-MM-dd") + ")") }
+} catch { }
+try { $b = Get-CimInstance Win32_BIOS; Say ("BIOS: " + $b.SMBIOSBIOSVersion + " (" + $b.ReleaseDate.ToString("yyyy-MM-dd") + ")") } catch { }
+try { $t = Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperature -ErrorAction Stop | Select-Object -First 1; Say ("Temperature now: " + [math]::Round($t.CurrentTemperature / 10 - 273.15) + " C") } catch { }
+try { $os = Get-CimInstance Win32_OperatingSystem; Say ("Memory free: " + [math]::Round($os.FreePhysicalMemory / 1MB, 1) + " GB of " + [math]::Round($os.TotalVisibleMemorySize / 1MB, 1) + " GB") } catch { }
+try { $st = Join-Path ([Environment]::GetFolderPath("Startup")) "Orion.lnk"; Say ("Orion starts when Windows starts: " + $(if (Test-Path $st) { "yes" } else { "no" })) } catch { }
 $sleepMin = (powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE 2>$null | Select-String "Current AC Power Setting Index" | Select-Object -First 1)
 if ($sleepMin) { Say ("Sleep after (plugged in, seconds, 0 = never): " + [Convert]::ToInt32(($sleepMin.ToString() -split ":")[-1].Trim(), 16)) }
 
