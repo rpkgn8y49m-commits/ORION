@@ -5,7 +5,7 @@ const lookup = { type: "object", properties: { from: { type: "string" }, which: 
 
 export const checkEmail = {
   name: "check_email",
-  description: "List the user's newest emails (who from, subject, a one-line gist, whether important) and show them as cards round Orion. Optional: only those from someone, or only important ones. Sum them up out loud: the important ones first, newsletters last.",
+  description: "Only when the user asks about their own email (never for news or anything on the web). List the user's newest emails (who from, subject, a one-line gist, whether important) and show them as cards round Orion. Optional: only those from someone, or only important ones. Sum them up out loud: the important ones first, newsletters last.",
   input: { type: "object", properties: { from: { type: "string" }, important: { type: "boolean" } }, additionalProperties: false },
   label: "Checking your inbox",
   run: async (input, ctx) => ctx.ui?.mailbox ? ctx.ui.mailbox("mail", "list", input) : { available: false, reason: "no-mail" },
@@ -13,7 +13,7 @@ export const checkEmail = {
 
 export const readEmail = {
   name: "read_email",
-  description: "Open one email and get its full text, to read it to the user. Say which: from (a name), which (first, second, last) or about (words in it).",
+  description: "Only for the user's own email. Open one email and get its full text, to read it to the user. Say which: from (a name), which (first, second, last) or about (words in it).",
   input: lookup,
   run: async (input, ctx) => ctx.ui?.mailbox ? ctx.ui.mailbox("mail", "open", input) : { available: false, reason: "no-mail" },
 };

@@ -34,9 +34,20 @@ export function reviveLocal({ config, platform = process.platform, env = process
 }
 
 /* 17 Dec: asked for the weather, the local model replied "I'll check the weather" and used no tool, so nothing happened */
-const ACT = "When one of your tools can do what was asked, call it straight away in this reply. Never answer only that you will do something (\"Let me check\", \"I'll look that up\"): do it.";
+const ACT = "When one of your tools can do what was asked, call it straight away in this reply. Never answer only that you will do something (\"Let me check\", \"I'll look that up\"): do it. Only use a tool for what it is for: the email and message tools are only for the user's own email and messages, never for news, sport or anything else on the web.";
 /* a reply that only promises to act ("Sure, let me check the weather."), with no tool used */
 export const PROMISE = /^\W*((sure|ok(ay)?|certainly|of course|right|alright|yes|no problem)\b[\s,.!-]*)?(let me|i'?ll|i will|i am going to|i'm going to|i'm just|one moment|just a (moment|sec(ond)?)|give me a (moment|sec(ond)?)|checking|looking)\b[^.!?]{0,80}\b(check|look|get|fetch|find|see|pull|grab|open|set|add|read|search|turn|switch|show|close|put|start|play|remind|send|tell|work out|find out)\b/i;
+
+/* 18 Dec: asked for the news headlines, the local model listed emails from BBC News instead. The email and message tools
+ * are only for the user's own post: a call to one is dropped unless the question (or the conversation just before it,
+ * "read the second one") is about email or messages; the question then goes on as it would have (search, Claude). */
+const MAIL_TOOLS = new Set(["check_email", "read_email", "check_messages", "read_message"]);
+const MAILISH = /\b(e-?mails?|inbox|mail|post|messages?|texts?|imessages?|whatsapp|sent me|wrote|written|repl(y|ied|ies)|newsletters?|unread)\b/i;
+const lastUser = (messages = []) => { for (let i = messages.length - 1; i >= 0; i--) if (messages[i]?.role === "user") return String(messages[i].content || ""); return ""; };
+export function mailWanted(messages = []) {
+  if (MAILISH.test(lastUser(messages))) return true;
+  return messages.slice(-8).some((m) => m?.role === "assistant" && m.calls?.some((c) => MAIL_TOOLS.has(c.name))); // carrying on with the cards already out
+}
 
 /* Added to the system prompt on this machine only. Hybrid may hand on what it can't do; Local says so plainly. */
 export const LOCAL_NOTE = {
@@ -122,7 +133,14 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   const data = await r.json().catch(() => null);
   const message = data?.choices?.[0]?.message;
   if (!message) return { reason: "default", detail: "the model sent back no message" };
-  const got = readReply(message, { canEscalate });
+  let got = readReply(message, { canEscalate });
+  if (got.calls?.some((c) => MAIL_TOOLS.has(c.name)) && !mailWanted(messages)) {
+    const calls = got.calls.filter((c) => !MAIL_TOOLS.has(c.name));
+    const words = lastUser(messages).replace(/\s+/g, " ").trim().slice(0, 120);
+    got = calls.length ? { ...got, calls }
+      : canEscalate ? { escalate: true, search: /\b(news|headlines?|score|results?|fixtures?|weather|latest|today)\b/i.test(words) ? words : null }
+      : { text: "I can't check that here on Local: it needs the internet.", calls: [] };
+  }
   /* only a promise ("I'll check the weather") and no tool used: ask once more to do it now; still only a promise, then on
    * Hybrid Claude takes the question, elsewhere the words stand */
   if (tools.length && !again && !got.escalate && !got.calls?.length && got.text && got.text.length < 200 && PROMISE.test(got.text)) {

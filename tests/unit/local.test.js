@@ -251,3 +251,20 @@ test("LM Studio's server is started again when the model on this machine stops a
   assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 60000 }), false);
   assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 130000 }), true);
 });
+
+test("asked for the news, a local call to the email tools is dropped and the question searches instead (18 Dec)", async () => {
+  const { askLocal, mailWanted } = await import("../../scripts/local-proxy.mjs");
+  const reply = (msg) => async () => ({ ok: true, json: async () => ({ choices: [{ message: msg }] }) });
+  const mailCall = { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "check_email", arguments: "{\"from\":\"BBC News\"}" } }] };
+  const config = { ai: { models: { local: "qwen3-14b" } }, local: { url: "http://x/v1", maxTokens: 100 } };
+  const tools = [{ name: "check_email", input: { type: "object" } }];
+  const news = [{ role: "user", content: "tell me the news headlines" }];
+  const h = await askLocal({ config, system: "", messages: news, tools, canEscalate: true, fetchImpl: reply(mailCall) });
+  assert.deepEqual(h, { escalate: true, search: "tell me the news headlines" });
+  const l = await askLocal({ config, system: "", messages: news, tools, fetchImpl: reply(mailCall) });
+  assert.match(l.text, /can't check that/);
+  const ok = await askLocal({ config, system: "", messages: [{ role: "user", content: "check my email" }], tools, fetchImpl: reply(mailCall) });
+  assert.equal(ok.calls[0].name, "check_email");
+  assert.equal(mailWanted([{ role: "user", content: "check my email" }, { role: "assistant", content: "", calls: [{ name: "check_email" }] }, { role: "user", content: "read the second one" }]), true);
+  assert.equal(mailWanted([{ role: "user", content: "what's the latest from the BBC?" }]), false);
+});

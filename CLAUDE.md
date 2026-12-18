@@ -208,7 +208,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   says it couldn't search or look something up goes to Claude (local-proxy CANT), and such earlier replies are left out of
   what the local model sees (it copied them). A local reply that only promises to act ("I'll check the weather", no tool
   used; local-proxy PROMISE, 17 Dec) is sent back once to do it now; still only a promise, Hybrid hands it to Claude. Every
-  local note also tells the model to use the tool at once (ACT).
+  local note also tells the model to use the tool at once (ACT). A local call to an email or message tool is dropped unless
+  the question (or the conversation just before it) is about email or messages (local-proxy mailWanted, 18 Dec: "news
+  headlines" listed emails from BBC News); the question then searches or goes to Claude as usual.
 - Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
   Never, P.sleepAfter): resting on the assistant page with no touch, key or state change for that long, Orion sleeps quietly
   (no chime). Say "Orion" (wake word) or tap to wake.
