@@ -45,6 +45,7 @@ export const PROMISE = { test: (t) => PROMISE_START.test(String(t || "")) || PRO
 /* 18 Dec: asked for the news headlines, the local model listed emails from BBC News instead. The email and message tools
  * are only for the user's own post: a call to one is dropped unless the question (or the conversation just before it,
  * "read the second one") is about email or messages; the question then goes on as it would have (search, Claude). */
+export const CLAIMS_CLOSED = /\b(closed|cleared|hidden|dismissed|put (them |it |those |these )?away|removed|gone)\b[^.!?]{0,40}\b(cards?|e-?mails?|messages?|screen|list|window|briefing|panels?)\b|\b(cards?|e-?mails?|messages?|screen|list|window|briefing|panels?)\b[^.!?]{0,40}\b(closed|cleared|hidden|dismissed|put away|removed|gone)\b/i;
 const MAIL_TOOLS = new Set(["check_email", "read_email", "check_messages", "read_message"]);
 const MAILISH = /\b(e-?mails?|inbox|mail|post|messages?|texts?|imessages?|whatsapp|sent me|wrote|written|repl(y|ied|ies)|newsletters?|unread)\b/i;
 const lastUser = (messages = []) => { for (let i = messages.length - 1; i >= 0; i--) if (messages[i]?.role === "user") return String(messages[i].content || ""); return ""; };
@@ -138,6 +139,10 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   const message = data?.choices?.[0]?.message;
   if (!message) return { reason: "default", detail: "the model sent back no message" };
   let got = readReply(message, { canEscalate });
+  /* 18 Dec: "the emails on screen have been closed" with no tool used, and the cards stayed: a reply that says it closed
+   * something now really does (close_screen), keeping its words */
+  if (!got.escalate && !got.calls?.length && got.text && got.text.length < 240 && CLAIMS_CLOSED.test(got.text) && tools.some((t) => t.name === "close_screen"))
+    got = { ...got, calls: [{ id: `local_close_${Date.now().toString(36)}`, name: "close_screen", input: {} }] };
   if (got.calls?.some((c) => MAIL_TOOLS.has(c.name)) && !mailWanted(messages)) {
     const calls = got.calls.filter((c) => !MAIL_TOOLS.has(c.name));
     const words = lastUser(messages).replace(/\s+/g, " ").trim().slice(0, 120);

@@ -101,3 +101,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - TV mode: the mini PC is on HDMI 1.
 - Flight Simulator: the built-in graphics are below its minimum; options discussed (cloud gaming first, then Xbox or an
   external graphics card).
+- Second check (11:41, Orion stopped for it): blue screens 0x1A MEMORY_MANAGEMENT (Fri 00:21, Fri 10:51) and 0x3B
+  (Thu 01:13, FLTMGR.SYS); graphics driver 32.0.32031.5009 (13 Dec), BIOS 1.06, 15.8 GB visible to Windows, Orion is in
+  Startup (but Windows waits at sign-in after an update restart). Suggested: Windows Memory Diagnostic first.
+- Half screen: ‹ Close › under the row of cards; "take those away", "clear the cards" close; a local "closed" claim closes.
+  Scratchy sound: soft clipper at the end of the audio (audio/safe-out.js).

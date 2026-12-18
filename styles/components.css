@@ -34,6 +34,13 @@ body.asleep .wmb{opacity:.35}
 .panels{display:none}
 .panels.open{display:flex}
 .mailp{transition:opacity .9s ease}
+/* the row's own controls (half a screen, 18 Dec): ‹ Close › under the cards, as quiet as the suggestions */
+.cardnav{display:flex;justify-content:center;gap:8px;padding:2px 0 8px;flex:none;position:relative;z-index:2}
+.cardnav[hidden]{display:none}
+.cardnav button{min-width:40px;height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.14);background:rgba(10,12,20,.45);
+  color:var(--ink,#fff);font:inherit;font-size:14px;cursor:pointer;backdrop-filter:blur(8px)}
+.cardnav button:hover,.cardnav button:focus-visible{border-color:rgba(var(--mt),.6);outline:none}
+.cardnav #cnprev,.cardnav #cnnext{font-size:20px;line-height:1;padding:0 12px}
 .mailp.fading{opacity:0;pointer-events:none}
 /* briefing cards: open and floating, no box or edge; a soft shade behind the text keeps it readable on any backdrop */
 .pn{background:none;border:0;border-radius:0;padding:10px 18px 12px 18px;position:relative;isolation:isolate;animation:pnIn .55s cubic-bezier(.2,.8,.2,1) backwards}

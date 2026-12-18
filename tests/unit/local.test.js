@@ -276,3 +276,17 @@ test("get_weather keeps a place only when the question names it (18 Dec: a model
   assert.equal(namedPlace("", "weather in Paris"), "");
   assert.equal(namedPlace("Leeds", undefined), "Leeds");
 });
+
+test("a local reply that says it closed the cards really closes them; looser ways to say close (18 Dec)", async () => {
+  const { askLocal } = await import("../../scripts/local-proxy.mjs");
+  const { closeIntent } = await import("../../src/ai/backends/preview.js");
+  const reply = (msg) => async () => ({ ok: true, json: async () => ({ choices: [{ message: msg }] }) });
+  const config = { ai: { models: { local: "qwen3-14b" } }, local: { url: "http://x/v1", maxTokens: 100 } };
+  const tools = [{ name: "close_screen", input: { type: "object" } }];
+  const r = await askLocal({ config, system: "", messages: [{ role: "user", content: "get these off" }], tools, fetchImpl: reply({ role: "assistant", content: "The emails on screen have been closed, sir." }) });
+  assert.equal(r.calls[0].name, "close_screen");
+  const n = await askLocal({ config, system: "", messages: [{ role: "user", content: "hi" }], tools, fetchImpl: reply({ role: "assistant", content: "Hello! The shop is closed on Sundays." }) });
+  assert.equal(n.calls.length, 0);
+  for (const t of ["take those away", "get them off the screen", "clear the cards", "clear the emails off the screen", "Orion, can you close those cards please?"]) assert.ok(closeIntent(t, true), t);
+  for (const t of ["remove milk from my shopping list", "clear my reminders"]) assert.ok(!closeIntent(t, true), t);
+});

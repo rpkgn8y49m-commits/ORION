@@ -208,7 +208,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   says it couldn't search or look something up goes to Claude (local-proxy CANT), and such earlier replies are left out of
   what the local model sees (it copied them). A local reply that only promises to act ("I'll check the weather", no tool
   used; local-proxy PROMISE, 17 Dec) is sent back once to do it now; still only a promise, Hybrid hands it to Claude. Every
-  local note also tells the model to use the tool at once (ACT). A local call to an email or message tool is dropped unless
+  local note also tells the model to use the tool at once (ACT). A local reply that says it closed something (CLAIMS_CLOSED)
+  with no tool really calls close_screen. A local call to an email or message tool is dropped unless
   the question (or the conversation just before it) is about email or messages (local-proxy mailWanted, 18 Dec: "news
   headlines" listed emails from BBC News); the question then searches or goes to Claude as usual.
 - Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
@@ -282,7 +283,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   larger and crisp; the next one higher on the right; the far ones are smaller, fainter, kept on screen, and fade passing behind Orion; the text never turns with the oval (it only leans 8.5° left like the ORION lettering, a skew in components.css, agreed from mock-ups); the suggestions step back.
   Conversation pane: the cards are part of the conversation (placeCards moves #panels/#mailp into #convo, where they
   opened; render keeps them), one under another as on a phone; a "Minimal view" button at the top of the pane, \, or
-  saying "back to normal view" / "show the conversation" (change_setting layout) switches. Narrower screens: a row. Weather symbols in ui/weather-icons.js.
+  saying "back to normal view" / "show the conversation" (change_setting layout) switches. Narrower screens: a row. Under the
+  row, ‹ Close › (#cardnav, 18 Dec, the user works with Orion in half the screen) step through the cards and put them away;
+  ← → and "next one" / "go back one" step the row too (app-legacy rowStep). Weather symbols in ui/weather-icons.js.
   The waveform sits small in the lower third of the O (listening and speaking).
   Asleep (ui/sleep.js): what Orion last said fades and any cards close (the history is kept); the glow breathes
   now and then (every 6-15 s, sometimes deeper; nearly still with reduce motion); the clock wanders a few pixels
@@ -409,6 +412,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   whole answer never appears afterwards (the conversation button still shows everything). "Show me the last message",
   "what did you say?", "show that again" (preview.js lastMessageIntent, on every brain) open a frosted box above the mic
   with Orion's last answer, Again and Copy (ui/last-message.js, #lastbox); ✕, Escape, "close it" or the next request close it.
+- Sound out (audio/safe-out.js, 18 Dec: scratchy at times on the mini PC's speakers): everything played through Web Audio
+  (the chimes' compressor, the voice's gain and limiter) ends in one soft clipper per context: untouched below about -3 dB,
+  smoothly rounded above, oversampled, so a compressor's make-up gain or a loud peak can never clip hard.
 - Voice: voice/speak.js plays your voice (pieces of the answer from scripts/voice-proxy.mjs, which
   holds the ElevenLabs key), keeping the caption in time; if it fails, the device voice finishes.
 - Performance (Settings → Look; ui/speed.js): the assistant page measures how smoothly it draws and says so

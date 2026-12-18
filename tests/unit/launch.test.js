@@ -60,3 +60,11 @@ test("Halo: Orion's ring runs through the gaps beside R I O, the first O and the
   assert.ok(Math.abs(WIDTH_PER_R - 420 / RING.r) < 1e-9);
   assert.ok(RING_START < -Math.PI / 2 && RING_START > -Math.PI, "the launch ring starts up and to the left, beside the first O");
 });
+
+test("the last step before the speakers never clips and leaves normal levels alone (18 Dec: scratchy sound)", async () => {
+  const { softClip } = await import("../../src/audio/safe-out.js");
+  assert.equal(softClip(0.5), 0.5);
+  assert.equal(softClip(-0.6), -0.6);
+  for (const u of [0.9, 1, 1.5, 2, 5]) { assert.ok(softClip(u) < 0.97 + 1e-9 && softClip(u) > 0.7, String(u)); assert.ok(softClip(-u) > -0.97 - 1e-9, String(-u)); }
+  assert.ok(softClip(1.2) > softClip(1.0), "still rises");
+});

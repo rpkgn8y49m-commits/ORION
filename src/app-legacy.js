@@ -4,6 +4,7 @@
  * the device voice (voice/device-voice.js), drawing the O (ui/orb.js), the waveform (ui/waveform.js),
  * the Settings menu (ui/settings-menu.js), and (December) tasks, notes, weather, Outlook, the note window,
  * the calculator, Settings' choice and voice lists, the developer drawer, the floating O and the files tray (ui/). */
+import { safeOut } from "./audio/safe-out.js";
 import { THEMES, LIGHT_TONES, activeTheme } from "./ui/backdrop/themes.js";
 import { createBackdropRenderer, INSIDE } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
@@ -121,7 +122,7 @@ const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=
 /* Orion's voice follows the volume (0 to 10, tools/control.js voiceGain): up to 6 the audio's own volume, above that through a
    gain on the shared audio (with a limiter), so 7 to 10 really are louder. Until the audio has started (a click), it tops out at 6. */
 let VG=null;
-function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.15;VG.connect(lim).connect(c.destination)}return VG}
+function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=8;lim.ratio.value=6;lim.attack.value=.005;lim.release.value=.2;VG.connect(lim).connect(safeOut(c))}return VG}
 function voiceRoute(a){try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(g)}catch{/* left as it is: its own volume still works */}return a}
 /* With the voice routed through the gain, the whole level is set there (16 Dec: 1 and 3 sounded the same on the mini PC,
    where Edge ignores an audio element's own volume once it is routed); otherwise the element's own volume, up to 6. */
@@ -343,7 +344,7 @@ const INSIDE_DESC={glow:"A soft light inside Orion, in the colour of what it is 
 /* ---------- views ---------- */
 const VIEWS={assistant:"v-chat",desktop:"v-desk",controls:"v-ctrl",pipeline:"v-pipe"};let V="assistant";
 function sizeStage(){document.documentElement.style.setProperty("--sh",$("stage").offsetHeight+"px")}
-function show(v){if(!VIEWS[v])v="assistant";const was=V;V=v;if(was==="controls"&&v!=="controls")applyLayout();for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);
+function show(v){if(!VIEWS[v])v="assistant";const was=V;V=v;if(was==="controls"&&v!=="controls")applyLayout();for(const k in VIEWS)$(VIEWS[k]).classList.toggle("on",k===v);syncCardNav?.();
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);sizeStage();bgDirty=true;if(v==="controls"){$("perfdesc").textContent=perfText();requestAnimationFrame(paintThumbs)}if(was==="pipeline"&&v!=="pipeline")PV?.close();if(v==="pipeline"&&was!=="pipeline")PV?.open()}
 /* no top bar: the gear opens Settings and Done (or Escape) comes back. The desktop app view shows by itself
  * in the desktop app; in a browser it is a preview, from the foot of Settings. */
@@ -359,7 +360,13 @@ const sro=new ResizeObserver(sizeStage);sro.observe($("stage"));
 /* Briefing cards: on wide screens in Minimal they orbit Orion (ui/card-orbit.js); otherwise a row or two columns. */
 const cardOrbit=createCardOrbit({box:$("panels"),stage:$("stage"),cards:[...document.querySelectorAll("#panels .pn")],reduceMotion:()=>matchMedia("(prefers-reduced-motion: reduce)").matches});
 const ORBIT_ROOM=matchMedia("(min-width:960px) and (min-aspect-ratio:5/4)"); // keep in step with components.css
-function syncOrbit(){const wide=ORBIT_ROOM.matches&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);
+/* 18 Dec: in a narrower window (half the screen) the cards sit in a row: ‹ Close › under it steps through them and puts them away */
+function rowPanel(){return !document.body.classList.contains("orbit")&&LAY==="minimal"?document.querySelector("#panels.open,#mailp.open"):null}
+function rowStep(dir){const el=rowPanel();if(!el)return false;const c=el.querySelector(".pn");el.scrollBy({left:dir*((c?.offsetWidth||210)+10),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return true}
+function syncCardNav(){const n=$("cardnav");if(n)n.hidden=!(rowPanel()&&V==="assistant")}
+$("cnprev").onclick=()=>rowStep(-1);$("cnnext").onclick=()=>rowStep(1);
+$("cnclose").onclick=()=>{if(setOpen)closeSet();if(panelsOpen)panels(false);syncCardNav()};
+function syncOrbit(){const wide=ORBIT_ROOM.matches&&LAY==="minimal",want=wide&&(panelsOpen||!!setOpen);document.body.classList.toggle("orbit",want);queueMicrotask(syncCardNav);
   if(want&&panelsOpen)cardOrbit.open();else cardOrbit.close();if(MC.orbit){if(want&&setOpen)MC.orbit.open();else MC.orbit.close()}}
 const activeOrbit=()=>setOpen&&MC.orbit?.on?MC.orbit:cardOrbit;
 addEventListener("resize",()=>{if(panelsOpen||setOpen)syncOrbit()});
@@ -576,7 +583,7 @@ const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
 /* what each spoken screen command does; say: a few words for a spoken conversation (the brain's tool gets the result) */
 function screenDo(a,{typed=false}={}){
-  if(a==="next"||a==="previous"){const o=activeOrbit();if(!o.on)return{done:false,say:"There are no cards to move."};o.step(a==="next"?1:-1);return{done:true,say:a==="next"?"Next one.":"Back one."}}
+  if(a==="next"||a==="previous"){const o=activeOrbit();if(!o.on){if(rowStep(a==="next"?1:-1))return{done:true,say:a==="next"?"Next one.":"Back one."};return{done:false,say:"There are no cards to move."}}o.step(a==="next"?1:-1);return{done:true,say:a==="next"?"Next one.":"Back one."}}
   if(a==="again"){const m=[...msgs].reverse().find(x=>x.w==="or"&&x.t);if(!m)return{done:false,say:"I haven't said anything yet."};core.replay(m.t);return{done:true}}
   if(a==="history"){drawer(true);return{done:true,say:"Here's our conversation."}}
   if(a==="pipeline"){show("pipeline");return{done:true,say:"Here's how I hear, think and speak."}}
@@ -609,6 +616,7 @@ addEventListener("keydown",e=>{
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
   if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}
+  if(!activeOrbit().on&&V==="assistant"&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")&&!e.target.closest?.("input,textarea")&&rowStep(e.key==="ArrowRight"?1:-1)){e.preventDefault();return}
   if(e.key==="\\"){e.preventDefault();toggleLayout();return}
   if(LAY==="minimal"&&e.key.length===1&&!document.body.classList.contains("typing")){e.preventDefault();setTyping(true);const q=$("q");q.value+=e.key;q.setSelectionRange(q.value.length,q.value.length)} // the key goes into the box (put in by hand: left to the browser, the first letter was sometimes lost)
 });
