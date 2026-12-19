@@ -196,7 +196,7 @@ M.on(({from,to,reason})=>{S=to;stg={at:performance.now()/1000,to};if(from!==to)u
   if(from==="listening"){if(listener&&listener.active)listener.cancel();$("mic").classList.remove("live");$("q").placeholder="Ask Orion anything";notice("")}
   renderState();
   if(to==="listening"&&!autoHeard)sfx("listen");if(to==="confirm")sfx("confirm");if(to==="error")sfx("error");
-  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&(P.voiceOK||PRIV))barge.start();
+  if(from==="speaking")barge.stop();if(to==="speaking"&&P.bargeIn&&(P.voiceOK||PRIV)&&!IOS)barge.start(); /* never on iPhone/iPad (19 Dec): an open mic there sends every sound to the quiet earpiece, so Orion's answer couldn't be heard */
   if(from==="speaking"&&to==="idle"&&convo)setTimeout(listenAgain,config.voice.keepListeningDelayMs);
   if(to==="confirm"&&from!=="listening"&&convo)setTimeout(listenForOK,config.voice.keepListeningDelayMs);
   if(from==="speaking"&&to==="idle"&&ringing)setTimeout(listenForRing,config.voice.keepListeningDelayMs);
