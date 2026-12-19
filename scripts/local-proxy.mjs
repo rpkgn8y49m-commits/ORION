@@ -135,6 +135,9 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   const noThink = /qwen3/i.test(String(model || "")) ? ["/no_think"] : []; // Qwen3 thinks for minutes on the mini PC before answering: skip it
   const body = { model, messages: toLocalMessages([system, webOnly ? LOCAL_NOTE.web : canEscalate ? LOCAL_NOTE.hybrid : LOCAL_NOTE.local, ...noThink].join("\n\n"), messages), stream: false, max_tokens: config.local.maxTokens };
   if (tools.length) body.tools = toLocalTools(tools);
+  // 19 Dec: Qwen3.5 may ignore "/no_think" and think anyway (20 s an answer in the model test); llama.cpp-based servers
+  // (LM Studio) take the template's own switch as well. Servers that don't know it ignore it.
+  if (noThink.length) body.chat_template_kwargs = { enable_thinking: false };
   let r;
   try { r = await fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }); }
   catch (e) { if (signal?.aborted) throw e; return { reason: "no-local" }; }
