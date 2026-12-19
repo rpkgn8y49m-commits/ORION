@@ -46,6 +46,7 @@ export const SCHEMA = [
   { path: "ui.nightFromHour", env: "ORION_PUBLIC_UI_NIGHT_FROM_HOUR", type: "int", min: 0, max: 23, default: 19, doc: "Weather symbols show the moon from this hour" },
   { path: "ui.nightToHour", env: "ORION_PUBLIC_UI_NIGHT_TO_HOUR", type: "int", min: 0, max: 23, default: 6, doc: "…until this hour" },
   { path: "ui.pointerSettleMs", env: "ORION_PUBLIC_UI_POINTER_SETTLE_MS", type: "int", min: 0, default: 10000, doc: "The inner ring and backdrop lean away from the pointer; once it has been still this long they glide back to the centre (a hub's mouse is rarely moved)" },
+  { path: "ui.pageErrors", env: "ORION_PUBLIC_UI_PAGE_ERRORS", type: "string", default: "/api/page-error", doc: "Orion server route that writes a page's errors to its log (one short line each, never what was said); src/boot/page-errors.js uses this default" },
   { path: "ui.locale", env: "ORION_PUBLIC_UI_LOCALE", type: "string", default: "en-GB", doc: "How dates are written (en-GB: day then month). The hub's browser may say en-US, so Orion doesn't ask it" },
   { path: "ui.clockAfterRestMs", env: "ORION_PUBLIC_UI_CLOCK_AFTER_REST_MS", type: "int", min: 0, default: 1000, doc: "The clock in Orion comes back only after Orion has rested this long, so a quick pass through idle does not flash it" },
   { path: "ui.cardsFadeAfterMs", env: "ORION_PUBLIC_UI_CARDS_FADE_AFTER_MS", type: "int", min: 0, max: 60000, default: 4000, doc: "After Orion reads an email or message, how long it rests before the cards fade away" },

@@ -75,6 +75,20 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       return (_req, res) => { res.writeHead(503, { "content-type": TYPES[".json"] }); res.end(JSON.stringify({ reason: "setup" })); };
     }
   };
+  /* a page's error, from src/boot/page-errors.js (19 Dec: the iPhone stayed black): one short line in the log, printable
+   * characters only; the message, file and line and the browser's name, never anything said or shown */
+  const pageError = (req, res) => {
+    let body = "";
+    req.on("data", (d) => { body += d; if (body.length > 2048) req.destroy(); });
+    req.on("end", () => {
+      try {
+        const e = JSON.parse(body || "{}"), clean = (v, n) => String(v ?? "").replace(/[^\x20-\x7e]/g, " ").slice(0, n);
+        const ua = clean(e.browser, 160), who = /iPhone|iPad/.test(ua) ? "iPhone/iPad Safari " + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || "").replace(/_/g, ".") : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "browser";
+        console.log(`Orion page error (${who}): ${clean(e.message, 300)}${e.file ? ` at ${clean(e.file, 120)}:${+e.line || 0}` : ""}`);
+      } catch { /* not worth a reply */ }
+      res.writeHead(204); res.end();
+    });
+  };
   const srv = http.createServer(async (req, res) => {
     let rel;
     try { rel = decodeURIComponent(new URL(req.url.replace(/^\/+/, "/"), "http://x").pathname); }
@@ -84,6 +98,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
         res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
         return res.end(JSON.stringify(publicOverrides));
       }
+      if (rel === server.ui.pageErrors && req.method === "POST") return pageError(req, res);
       if (rel === server.ai.endpoints.cloud) return (ai ??= await loadAI())(req, res);
       if (rel === server.ai.endpoints.local || rel === server.ai.endpoints.search) return (local ??= (await import("./local-proxy.mjs")).createLocalHandler({ config: server }))(req, res);
       if (rel === server.ai.endpoints.models) return (models ??= (await import("./models-proxy.mjs")).createModelsHandler({ config: server, root }))(req, res);
