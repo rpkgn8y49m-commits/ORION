@@ -5,6 +5,10 @@
  *   get() returns the settings (sound, vol, uiSounds); ac() starts the audio (after a click or key press). */
 import { safeOut } from "./safe-out.js";
 import { studioRoom } from "./launch-studio.js";
+/* 19 Dec, the iPhone: Safari mutes web audio when the ringer switch is on silent unless the page says it plays media, as a
+ * music app does; and it only lets the audio start inside a tap. "playback" here (Safari 17+, ignored elsewhere), and
+ * unlockOnTap() below wakes the audio on every tap until it runs. */
+try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
 export function createSounds({get,reduceMotion=()=>false}){
 let AC=null,OUT=null,REV=null,REV2=null,HALL=false,NOISE=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -14,7 +18,12 @@ function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext
   const hall=AC.createConvolver();hall.buffer=studioRoom(AC,2.8,9,{predelay:.02});const hpre=AC.createBiquadFilter();hpre.type="highpass";hpre.frequency.value=220;hpre.connect(hall);
   const hsh=AC.createBiquadFilter();hsh.type="highshelf";hsh.frequency.value=6000;hsh.gain.value=-4;hall.connect(hsh);hsh.connect(OUT);REV2=hpre;
   NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const nd=NOISE.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}catch(e){AC=null}}
-  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});return AC}
+  if(AC&&AC.state!=="running"&&AC.state!=="closed")AC.resume().catch(()=>{});return AC}
+/* iOS: a tap is the only moment the audio may start, and a short silent sound played in it keeps it started */
+function unlockOnTap(){const go=()=>{const a=ac();if(!a)return;if(a.state==="running"){removeEventListener("touchend",go,true);removeEventListener("pointerdown",go,true);return}
+  try{const b=a.createBuffer(1,1,a.sampleRate),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}};
+  addEventListener("touchend",go,true);addEventListener("pointerdown",go,true)}
+unlockOnTap();
 function bus(t0,dur,v,att,pan,rev){const P=get(),a=AC,g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(.0002,v*P.vol),t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan||0;g.connect(p);n=p}n.connect(OUT);if(rev){const s=a.createGain();s.gain.value=rev;n.connect(s);s.connect(HALL&&REV2?REV2:REV)}return g}
 function osc(type,f,t0,dur,dest,det){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(dest);o.start(t0);o.stop(t0+dur+.1);return o}
