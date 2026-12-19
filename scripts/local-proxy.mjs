@@ -18,17 +18,25 @@ import { spawn } from "node:child_process";
  * fails. When the model on this machine doesn't answer at all, start LM Studio's server again with its own "lms" command,
  * hidden, as the Windows shortcut does: at most once every two minutes, only on Windows, only for this machine's address.
  * Returns true when it tried. */
-let revivedAt = 0;
-export function reviveLocal({ config, platform = process.platform, env = process.env, exists = existsSync, run = spawn, now = Date.now() } = {}) {
+/* 19 Dec: LM Studio's server was up but had no model loaded ("400 No models loaded"; just-in-time loading was off, or the
+ * model was unloaded), so the brain on this machine never answered. what: "server" starts the server, "load" loads the
+ * model Orion uses (ai.models.local) with "lms load <model> -y", with no time limit so it stays loaded. */
+const revivedAt = { server: 0, load: 0 };
+export const NOT_LOADED = /no models? (are )?(currently )?loaded|model .*not (been )?loaded|please load a model/i;
+export function reviveLocal({ config, what = "server", platform = process.platform, env = process.env, exists = existsSync, run = spawn, now = Date.now() } = {}) {
   const m = /^https?:\/\/(127\.0\.0\.1|localhost):(\d+)/.exec(config?.local?.url || "");
-  if (!m || platform !== "win32" || now - revivedAt < 120000) return false;
+  if (!m || platform !== "win32" || now - (revivedAt[what] || 0) < 120000) return false;
   const lms = join(env.USERPROFILE || "", ".lmstudio", "bin", "lms.exe");
   if (!env.USERPROFILE || !exists(lms)) return false;
-  revivedAt = now;
+  const model = config?.ai?.models?.local;
+  if (what === "load" && !model) return false;
+  revivedAt[what] = now;
   try {
-    const child = run(lms, ["server", "start", "--port", m[2]], { detached: true, stdio: "ignore", windowsHide: true });
+    const args = what === "load" ? ["load", model, "-y"] : ["server", "start", "--port", m[2]];
+    const child = run(lms, args, { detached: true, stdio: "ignore", windowsHide: true });
     child.on?.("error", () => {}); child.unref?.();
-    console.log("Orion: the model on this machine wasn't answering, so LM Studio's server is being started again");
+    console.log(what === "load" ? "Orion: LM Studio had no model loaded, so " + model + " is being loaded"
+      : "Orion: the model on this machine wasn't answering, so LM Studio's server is being started again");
   } catch { return false; }
   return true;
 }
@@ -170,7 +178,8 @@ export function keepWarm({ config, fetchImpl = globalThis.fetch, setTimer = setI
   if (!url || !min) return () => {};
   const ping = () => fetchImpl(url.replace(/\/+$/, "") + "/chat/completions", { method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: config.ai.models.local, messages: [{ role: "user", content: "Hi" }], max_tokens: 1, stream: false }) })
-    .then((r) => r.body?.cancel?.()).catch(() => { reviveLocal({ config }); });
+    .then(async (r) => { const t = r.ok ? "" : await r.text?.().catch(() => "") || ""; if (!r.ok && NOT_LOADED.test(t)) reviveLocal({ config, what: "load" }); else r.body?.cancel?.(); })
+    .catch(() => { reviveLocal({ config }); });
   ping();
   const t = setTimer(ping, min * 60000); t?.unref?.();
   return () => clearTimer(t);
@@ -234,6 +243,7 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
         : await askLocal({ config, system: body.system, messages: Array.isArray(body.messages) ? body.messages : [], tools: Array.isArray(body.tools) ? body.tools : [], canEscalate: !!body.canEscalate || !!body.webOnly, webOnly: !!body.webOnly, ...(pickModel(body.model) ? { model: body.model } : {}), fetchImpl, signal: ctl.signal });
       const isSearch = path === config.ai.endpoints.search;
       if (!isSearch && out?.reason === "no-local" && config.local.url) reviveLocal({ config });
+      if (!isSearch && NOT_LOADED.test(out?.detail || "")) reviveLocal({ config, what: "load" });
       if (!isSearch && out?.reason) console.log(`Orion: the model on this machine didn't answer (${out.reason}${out.detail ? ": " + out.detail : ""})`); // never the conversation
       reply(200, out);
     } catch {

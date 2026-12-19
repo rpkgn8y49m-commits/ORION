@@ -31,6 +31,14 @@ if ($brainUrl -and (Test-Path $lms)) {
     Start-Process -FilePath $lms -ArgumentList "server start --port $brainPort" -WindowStyle Hidden
     for ($i = 0; $i -lt 60 -and -not (BrainUp); $i++) { Start-Sleep -Milliseconds 500 }
   }
+  # 19 Dec: the server can be up with no model loaded (just-in-time loading off): load Orion's model, hidden, with no
+  # time limit, so the first question finds it ready. The Orion server also does this if it is ever unloaded later.
+  $m = Select-String -Path $envFile -Pattern '^\s*ORION_PUBLIC_MODEL_LOCAL\s*=\s*(\S+)' | Select-Object -Last 1
+  if ($m -and (BrainUp)) {
+    $model = $m.Matches[0].Groups[1].Value.Trim().Trim('"')
+    $loaded = (cmd /c "`"$lms`" ps 2>&1" | Out-String)
+    if ($loaded -match "No models") { Start-Process -FilePath $lms -ArgumentList "load $model -y" -WindowStyle Hidden }
+  }
 }
 
 if (-not (Up)) {

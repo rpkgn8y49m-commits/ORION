@@ -106,3 +106,9 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   Startup (but Windows waits at sign-in after an update restart). Suggested: Windows Memory Diagnostic first.
 - Half screen: ‹ Close › under the row of cards; "take those away", "clear the cards" close; a local "closed" claim closes.
   Scratchy sound: soft clipper at the end of the audio (audio/safe-out.js).
+
+## 19 Dec
+- Memory tests (standard, then extended overnight): no errors. No crash since Fri 10:51. Suggested next: AMD's own drivers
+  (Auto-Detect and Install), ask GMKtec about a BIOS newer than 1.06 (stop codes 0x1A x2, 0x3B), any extra antivirus.
+- The check found LM Studio up with no model loaded ("400 No models loaded"): the server now loads the model itself
+  (reviveLocal what: "load", from a question or the keep-warm ping), and start-orion.ps1 loads it at start.

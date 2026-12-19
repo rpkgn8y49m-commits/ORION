@@ -1,6 +1,7 @@
 # Check Orion: asks each part of Orion whether it is answering, and writes what it found to the Desktop
 # ("Orion check.txt") to send to Claude. Nothing you have said is read or sent; no key is ever shown.
 # Asking the model on this machine and Claude one word each costs at most a fraction of a penny.
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $root = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $root ".env"
 $out = New-Object System.Collections.Generic.List[string]
@@ -45,7 +46,7 @@ if ($local) {
   Say ("LM Studio (" + $local + "): " + (Answers ($local.TrimEnd('/') + "/models")))
   $lms = Join-Path $env:USERPROFILE ".lmstudio\bin\lms.exe"
   if (Test-Path $lms) {
-    $ps = (& $lms ps 2>&1 | Out-String).Trim()
+    $ps = (cmd /c "`"$lms`" ps 2>&1" | Out-String).Trim()
     Say "Models loaded in LM Studio:"; Say $ps
   }
   $q = '{"system":"Reply with one word.","messages":[{"role":"user","content":"Say OK"}]}'

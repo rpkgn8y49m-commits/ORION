@@ -250,6 +250,12 @@ test("LM Studio's server is started again when the model on this machine stops a
   assert.match(ran[0], /lms\.exe server start --port 1235$/);
   assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 60000 }), false);
   assert.equal(reviveLocal({ config, platform: "win32", env, exists: () => true, run, now: 1e9 + 130000 }), true);
+  // no model loaded (19 Dec): load the model Orion uses, on its own two-minute limit
+  const cfg = { ...config, ai: { models: { local: "qwen3-14b" } } };
+  assert.equal(reviveLocal({ config: cfg, what: "load", platform: "win32", env, exists: () => true, run, now: 1e9 + 140000 }), true);
+  assert.match(ran.at(-1), /lms\.exe load qwen3-14b -y$/);
+  const { NOT_LOADED } = await import("../../scripts/local-proxy.mjs");
+  assert.ok(NOT_LOADED.test("400 No models loaded. Please load a model in the developer page or use the 'lms load' command."));
 });
 
 test("asked for the news, a local call to the email tools is dropped and the question searches instead (18 Dec)", async () => {
