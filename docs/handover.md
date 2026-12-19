@@ -120,3 +120,6 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   Whisper: base.en misheard half; large-v3-turbo too slow on the CPU (10 threads, wake word queues up); small.en-q5_1 is
   now in .env and hears well. The user wants to try fast MoE models; local-repair.mjs added to lift small models' scores.
   Idea agreed in principle: an online open-model brain (uncensored possible) with the PC's model as the offline fallback.
+- 19 Dec afternoon: Orion switched to lfm2.5-8b-a1b (91% in the model test, ~4.5 s an answer, with local-repair.mjs) and
+  Whisper small.en-q5_1. The user: "much improved, hearing me, much quicker, feels a lot better". Next: delete qwen3-14b
+  (and qwen/qwen3.5-9b), then Tailscale (6c).
