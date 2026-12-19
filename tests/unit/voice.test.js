@@ -178,3 +178,15 @@ test("Pocket TTS: posts a form with only the text to /tts, the voice being the s
   assert.equal(sent[1].get("voice_url"), null);
   assert.ok(out.words[1][1] > 0.3 && out.words[1][1] < 0.6, "the second word part-way through the one second");
 });
+
+test("a slow or failed piece is asked for once more in your voice before the computer's voice takes over", async () => {
+  const config = { voice: { endpoint: "/voice", timeoutMs: 1000, chunkChars: 400 } };
+  let calls = 0;
+  const fetchImpl = async (u, o) => { calls++; const t = JSON.parse(o.body).text;
+    if (t.startsWith("Second") && calls === 2) return { ok: false, status: 504, json: async () => ({ reason: "timeout" }) };
+    return { ok: true, json: async () => ({ audio: "AA==", words: [[0, 0]] }) }; };
+  const makeAudio = () => { const a = { currentTime: 0, play: async () => { setTimeout(() => a.onended(), 2); }, pause() {} }; return a; };
+  const v = createCloudVoice({ config, fetchImpl, makeAudio, raf: (f) => setTimeout(f, 1) });
+  const out = await new Promise((r) => v.speak("First sentence here. Second part of the story.", { onEnd: () => r("end"), onFail: (why) => r("fail " + why) }));
+  assert.equal(out, "end"); assert.equal(calls, 3);
+});

@@ -19,9 +19,9 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
   let run = 0, audio = null, waiting = false, last = null, got = [];
   const kept = new Map(); // short phrases said often ("One moment."), kept in memory for this visit only
 
-  async function fetchPiece(p, previous, next, me, keep) {
+  async function fetchPiece(p, previous, next, me, keep, slow = 1) {
     if (keep && kept.has(p.say)) return kept.get(p.say);
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs * slow);
     try {
       const res = await fetchImpl(config.voice.endpoint, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
         body: JSON.stringify({ text: p.say, previous, next }) });
@@ -94,11 +94,17 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
         if (p0 === false) { if (me === run) { waiting = false; onEnd(); } return; }
         cur = { p: p0, data: fetchPiece(p0, "", after(p0), me, keep) };
         for (;;) {
-          const data = await cur.data;
+          // 19 Dec: a long story stopped 45 s in when one piece was slow (the voice on the mini PC was busy) and the
+          // computer's voice took over. A piece that fails or won't play is now asked for once more, with longer to arrive,
+          // before handing over; only a second failure hands the rest to the computer's voice.
+          let data;
+          try { data = await cur.data; }
+          catch (e) { if (me !== run || e?.reason === "no-key" || e?.reason === "quota" || e?.reason === "auth") throw e; data = await fetchPiece(cur.p, "", after(cur.p), me, keep, 2); }
           if (me !== run || !data) return;
           const next = fetchNext(cur.p);
           got.push(b64ToBlob(data.audio, data.type || "audio/mpeg"));
-          await play(data, cur.p, { rate, volume, onWord, onStart: first }, me);
+          try { await play(data, cur.p, { rate, volume, onWord, onStart: first }, me); }
+          catch (e) { if (me !== run) return; await play(data, cur.p, { rate, volume, onWord, onStart: first }, me); }
           if (me !== run) return;
           waiting = true;
           const j = await next;
