@@ -17,7 +17,8 @@ const CANT_NOW = /\b(not able to|unable to|can(no|')t)\s+(pull( up)?|give you|te
 const FROM_EMAIL = /\b(?:read|open|show|what(?:'s| is| does| did)?)\b.{0,25}\b(e-?mail|message|text)s?\b.{0,20}\bfrom\s+([A-Z]?[a-z][\w'-]+)|\b([A-Z][\w-]+)'s\s+(e-?mail|message|text)\b/i;
 const SLEEP = /^(?:ok(?:ay)?\s+|right\s+|alright\s+)?(goodnight|good night|night night|go to sleep|sleep now|time for bed)\b[\s\w,.!]*$/i;
 
-const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
+// curly quotes and the non-breaking hyphen small models like ("I don’t have real‑time data") read as plain ones
+const clean = (s) => String(s || "").replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u2010-\u2013]/g, "-").replace(/\s+/g, " ").trim();
 
 export function repairReply(got, { asked = "", tools = [], canEscalate = false } = {}) {
   if (!got || got.escalate || got.reason) return got;
@@ -50,6 +51,8 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
     // "check my email": read_email with nobody named is the list
     if (c.name === "read_email" && !c.input.from && !c.input.which && !/\bfrom\b|\b(first|last|latest|newest|second|third)\b/i.test(said) && (have.size === 0 || have.has("check_email"))) { c.name = "check_email"; c.input = {}; }
     if (c.name === "read_message" && !c.input.from && !c.input.which && !/\bfrom\b/i.test(said) && (have.size === 0 || have.has("check_messages"))) { c.name = "check_messages"; c.input = {}; }
+    // "tick off / I've done / mark as done" is completing a task, never deleting it (that would ask to delete)
+    if (c.name === "remove_task" && /\b(tick(ed)? off|done|did|completed?|finished|i'?ve (\w+ed|done|been)|mark(ed)? .{0,30}(done|complete))\b/i.test(said) && !/\b(delete|remove|get rid|bin)\b/i.test(said) && (have.size === 0 || have.has("complete_task"))) c.name = "complete_task";
     // notes: the list named in what was said
     if (/^(add_note|read_notes|remove_from_note)$/.test(c.name) && note && note !== "to-do") {
       if (!c.input.note) c.input.note = note;
@@ -57,7 +60,9 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
         const off = said.match(/\b(?:take|remove|cross|delete)\s+(.+?)\s+(?:off|from|out of)\s+(?:my|the|our)\b/i);
         if (off && (have.size === 0 || have.has("remove_from_note"))) c = { ...c, name: "remove_from_note", input: { note: c.input.note, text: off[1] } };
       }
+      if (c.name === "remove_from_note" && c.input.text) c.input.text = clean(c.input.text).replace(/^(remove|take off|delete|cross off)\s+/i, "");
       if (c.name === "add_note") {
+        c.input.text = clean(c.input.text).replace(/^[a-z][\w ]{0,30}\b(list|note)\s*:\s*/i, ""); // "shopping list: milk, eggs" → "milk, eggs"
         const m = clean(c.input.text).match(/^(?:please\s+)?(?:add|put|write)\s+(.+?)\s+(?:to|on|in(?:to)?)\s+(?:my|the|our)\s+.+?\s+(?:list|note)s?\.?$/i);
         if (m) c.input.text = m[1];
       }

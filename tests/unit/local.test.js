@@ -314,6 +314,11 @@ test("the usual small-model slips are mended from what was said (19 Dec: LFM2.5-
   assert.equal(fix("goodnight Orion", [], "Goodnight! Take care.").calls[0].name, "go_to_sleep");
   assert.deepEqual(fix("who won the football last night", [], "I don't have current data on last night's football matches."), { escalate: true, search: null });
   assert.deepEqual(fix("is Tesco open on Boxing Day", [], "I'm not able to pull live store-hours, but you can check Tesco's site."), { escalate: true, search: null });
+  assert.deepEqual(fix("what's the price of bitcoin right now", [], "I don\u2019t have real\u2011time data on Bitcoin\u2019s price."), { escalate: true, search: null });
+  assert.deepEqual(fix("add milk and eggs to my shopping list", [{ name: "add_note", input: { text: "shopping list: milk, eggs", note: "shopping" } }]).calls[0].input.text, "milk, eggs");
+  assert.equal(fix("take eggs off the shopping list", [{ name: "remove_from_note", input: { note: "shopping list", text: "Remove eggs" } }]).calls[0].input.text, "eggs");
+  assert.equal(repairReply({ text: "", calls: [{ name: "remove_task", input: { task: "call the dentist" } }] }, { asked: "I've called the dentist", tools: [{ name: "remove_task" }, { name: "complete_task" }], canEscalate: true }).calls[0].name, "complete_task");
+  assert.equal(repairReply({ text: "", calls: [{ name: "remove_task", input: { task: "dentist" } }] }, { asked: "delete the dentist task", tools: [{ name: "remove_task" }, { name: "complete_task" }], canEscalate: true }).calls[0].name, "remove_task");
   // left alone
   assert.equal(fix("read Jordan's email", [{ name: "read_email", input: { from: "Jordan" } }]).calls[0].name, "read_email");
   assert.equal(fix("what's the weather", [{ name: "get_weather", input: {} }]).calls[0].name, "get_weather");
