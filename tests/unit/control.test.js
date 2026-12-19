@@ -194,3 +194,11 @@ test("a ringing alarm stops for any short way of saying stop or remove it (19 De
   assert.deepEqual(ringIntent("snooze it"), { snooze: 10 });
   assert.equal(ringIntent("what's the weather like"), null);
 });
+
+test("the curated voices leave out Apple's joke voices (19 Dec: Grandma on the iPhone)", async () => {
+  const { curateVoices } = await import("../../src/voice/device-voice.js");
+  const vs = ["Grandma (English (UK))", "Grandpa (English (UK))", "Daniel (Enhanced)", "Serena", "Eddy (English (UK))", "Rocko (English (US))"].map((name) => ({ name, lang: "en-GB", localService: true }));
+  const out = curateVoices(vs).map((v) => v.name);
+  assert.ok(out.includes("Daniel (Enhanced)"));
+  assert.ok(!out.some((n) => /grandma|grandpa|eddy|rocko/i.test(n)), out.join());
+});

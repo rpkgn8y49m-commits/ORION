@@ -14,7 +14,9 @@ const MALE=/\b(ryan|thomas|oliver|daniel|arthur|guy|andrew|brian|christopher|eri
 export const voiceSex=v=>MALE.test(shortName(v.name))?"m":"f";
 import { voiceGain } from "../tools/control.js"; // the browser voice tops out at 6 of 10
 import { asLive, readyPiece } from "../core/live-text.js";
-export function curateVoices(voices,max=4){const seen=new Set(),sorted=[];
+/* Apple's joke and retro voices (19 Dec: "Grandma" was among the iPhone's best four): kept in the full list, never curated */
+const NOVELTY=/^(grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|princess|deranged|hysterical|pipe organ)\b/i;
+export function curateVoices(voices,max=4){const seen=new Set(),sorted=[];voices=[...voices].filter(v=>!NOVELTY.test(shortName(v.name)));
   const score=v=>(/^en[-_]GB/i.test(v.lang)?4:/^en/i.test(v.lang)?1:-9)+(GOOD.test(v.name)?5:0)+(/multilingual/i.test(v.name)?1:0)+(KNOWN.test(v.name)?2:0)+(/sonia|ryan/i.test(v.name)?1:0)+(v.localService?1:0);
   for(const v of [...voices].filter(v=>/^en/i.test(v.lang)).sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name))){
     const first=shortName(v.name).toLowerCase();if(seen.has(first))continue;seen.add(first);sorted.push(v)}
