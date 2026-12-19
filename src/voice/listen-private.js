@@ -10,6 +10,7 @@
  * the final one (no second wait). Talking again drops it. Nothing is kept: the recording lives only until it is text.
  * capture({ onAudio(float32, sampleRate) }) → Promise<{ stop() }> (default: the microphone through Web Audio).
  * Exactly one of onFinal, onEnd("nothing") or onError(reason) follows each start(), unless cancelled. */
+import { micOpening, micClosed } from "../platform/audio-session.js";
 
 export const SAMPLE_RATE = 16000;
 
@@ -33,12 +34,16 @@ export const cleanText = (t) => { const s = String(t || "").replace(/\[[^\]]*\]|
 
 /* The microphone through Web Audio (echo cancellation on, so Orion's own voice is not heard as yours). */
 export async function micCapture({ onAudio }) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  micOpening(); // iPhone: the audio session must allow recording while the mic is open (platform/audio-session.js)
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  catch (e) { micClosed(); throw e; }
   const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
   sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
   src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
   if (ctx.state === "suspended") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); // iOS Safari's resume() can hang (19 Dec)
-  return { stop() { try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); } };
+  let stopped = false;
+  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); micClosed(); } };
 }
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };

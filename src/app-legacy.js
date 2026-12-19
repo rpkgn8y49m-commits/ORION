@@ -87,6 +87,7 @@ let P=loadSettings(localStorage,config.storage.settingsKey),msgs=[];
  * the right (Split, wide screens only). ?layout= overrides it for development. */
 const LAYOUTS={minimal:{r:[.41,.35],y:.5,name:"Minimal",desc:"Orion and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
   split:{r:[.36,.32],y:.47,name:"Conversation pane",desc:"Orion on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
+const SILENT_WAV="data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA=="; /* a tenth of a second of silence (8 kHz), to wake audio elements on the iPhone */
 const PHONE_Y=.57; /* where Orion's centre sits on an upright phone, as a share of the stage's height (Minimal is .5) */
 const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
@@ -128,7 +129,15 @@ function voiceRoute(a){try{const g=ensureVG();if(g)g.context.createMediaElementS
 /* With the voice routed through the gain, the whole level is set there (16 Dec: 1 and 3 sounded the same on the mini PC,
    where Edge ignores an audio element's own volume once it is routed); otherwise the element's own volume, up to 6. */
 const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensureVG()){VG.gain.value=g;return 1}return Math.min(1,g)};
-const cloudVoice=createCloudVoice({config,makeAudio:()=>voiceRoute(new Audio())});
+/* 19 Dec, the iPhone: Safari plays an audio element only from a tap, unless that same element has already played in one.
+   Your voice arrives seconds after a typed question, so a few elements are woken on the first tap (a tenth of a second of
+   silence) and reused for every piece of speech; until then, a new element as before. */
+const VPOOL=[];let vpi=0;
+function wakeVoiceAudio(){if(VPOOL.length)return;for(let i=0;i<3;i++){const a=new Audio();a.preload="auto";a.src=SILENT_WAV;
+  try{const p=a.play();if(p&&p.then)p.then(()=>a.pause(),()=>{})}catch{}VPOOL.push(voiceRoute(a))}
+  removeEventListener("touchend",wakeVoiceAudio,true);removeEventListener("pointerdown",wakeVoiceAudio,true)}
+addEventListener("touchend",wakeVoiceAudio,true);addEventListener("pointerdown",wakeVoiceAudio,true);
+const cloudVoice=createCloudVoice({config,makeAudio:()=>{if(!VPOOL.length)return voiceRoute(new Audio());const a=VPOOL[vpi++%VPOOL.length];a.onended=a.onerror=null;return a}});
 /* "Save what Orion just said" (Settings, Voice): the last answer spoken wholly in your voice, downloaded as an MP3 on this computer */
 $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc").textContent="Nothing to save yet: ask Orion something with \u201cYour voice\u201d chosen, let it finish speaking, then press Save.";return}
   const u=URL.createObjectURL(b),a=document.createElement("a"),d=new Date(),pad=n=>String(n).padStart(2,"0");a.href=u;a.download=`Orion - last answer ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.mp3`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);

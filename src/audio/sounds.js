@@ -4,11 +4,12 @@
  * createSounds({ get, reduceMotion }) → { ac(), ctx, out, sfx(event, style?), uiSound(kind) }
  *   get() returns the settings (sound, vol, uiSounds); ac() starts the audio (after a click or key press). */
 import { safeOut } from "./safe-out.js";
+import { playbackSession } from "../platform/audio-session.js";
 import { studioRoom } from "./launch-studio.js";
 /* 19 Dec, the iPhone: Safari mutes web audio when the ringer switch is on silent unless the page says it plays media, as a
  * music app does; and it only lets the audio start inside a tap. "playback" here (Safari 17+, ignored elsewhere), and
  * unlockOnTap() below wakes the audio on every tap until it runs. */
-try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+playbackSession(); /* platform/audio-session.js: play-and-record only while a mic is open */
 export function createSounds({get,reduceMotion=()=>false}){
 let AC=null,OUT=null,REV=null,REV2=null,HALL=false,NOISE=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();

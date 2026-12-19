@@ -132,3 +132,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   https address. The iPhone (iOS 18.7) stayed black after "Tap anywhere to begin": AudioContext.resume() never settled
   there, so startUp never ran. Now raced against 1.2 s (also in listen-private). src/boot/page-errors.js sends page errors
   to the server log; ?debug=1 shows them on screen.
+- iPhone fixes (19 Dec evening): runtime-config is fetched on *.ts.net too (it ran as the preview); proxies accept the
+  Tailscale serve page (scripts/same-page.mjs); audio session "playback" except while the mic is open
+  (platform/audio-session.js: it blocked the mic, "No microphone found"); three audio elements woken on the first tap and
+  reused for your voice (iOS refused play() seconds after Enter); Apple's joke voices left out of the curated list;
+  Add to Home Screen (manifest.json); Orion a little lower on an upright phone (PHONE_Y .57, the user's pick).
