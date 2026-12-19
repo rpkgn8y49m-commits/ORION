@@ -692,7 +692,7 @@ function place(){placeFloatingO($,P)} /* ui/floating-o.js */
 $("orbbtn").onclick=()=>{if(S==="sleeping"){wakeUp();return}if(busy||S==="speaking"){stop();return}const o=$("bub").classList.toggle("open");if(o)setTimeout(()=>$("bq").focus(),50)};
 /* The clock in the O (ui/clock-face.js): the time in seven-segment digits and the date small underneath.
  * It shows while Orion rests; styles/layouts.css fades it back for every other state and during the launch. */
-const LOCALE=navigator.language||"en-GB";let faceKey="";
+const LOCALE=config.ui.locale||"en-GB"; /* 19 Dec: the hub's Edge said en-US, so the date showed 12.18 */let faceKey="";
 function paintFace(d){const tp=timeParts(d),dp=dateParts(d,LOCALE),k=tp.text+dp.text+P.faceClock;
   document.body.classList.toggle("noface",!P.faceClock);if(k===faceKey)return;faceKey=k;
   const t=segments(tp.text),dd=segments(dp.text);$("ftime").setAttribute("viewBox",`-6 -2 ${t.width+12} 106`);$("ftime").innerHTML=t.svg;
