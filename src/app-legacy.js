@@ -5,6 +5,7 @@
  * the Settings menu (ui/settings-menu.js), and (December) tasks, notes, weather, Outlook, the note window,
  * the calculator, Settings' choice and voice lists, the developer drawer, the floating O and the files tray (ui/). */
 import { safeOut } from "./audio/safe-out.js";
+import { playbackSession } from "./platform/audio-session.js";
 import { THEMES, LIGHT_TONES, activeTheme } from "./ui/backdrop/themes.js";
 import { createBackdropRenderer, INSIDE } from "./ui/backdrop/renderer.js";
 import { STATES, statusText } from "./state/states.js";
@@ -157,6 +158,7 @@ function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return
   const live=asLive(shown);
   if(rogueOn()){const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:t=>{const r=spoken(t);return {...r,text:monotone(r.text)}},onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
   lastSay=ownVoice()?{by:"own",fell:null}:{by:"device",voice:shortName($("voice").value||""),fell:null};const rec=lastSay;
+  if(IOS)playbackSession(); /* iPhone: the loudspeaker, not the earpiece, whatever the mic left behind */
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{rec.fell=r;if(V==="pipeline")PV?.render();notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
   return sayDevice(live,onWord,onEnd,onStart)}
