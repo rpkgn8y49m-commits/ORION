@@ -13,6 +13,15 @@
 import { micOpening, micClosed } from "../platform/audio-session.js";
 
 export const SAMPLE_RATE = 16000;
+/* The iPhone's mic is taken plain (no echo cancellation or automatic gain: see micCapture), so it arrives much quieter. */
+const IOS = typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+/* Quiet speech brought up to a sensible level (at most 10 times) before Whisper hears it. */
+export function levelUp(chunks) {
+  let peak = 0; for (const c of chunks) for (let i = 0; i < c.length; i++) { const a = Math.abs(c[i]); if (a > peak) peak = a; }
+  const g = peak > 0 ? Math.min(10, 0.7 / peak) : 1; if (g <= 1.05) return chunks;
+  return chunks.map((c) => { const o = new Float32Array(c.length); for (let i = 0; i < c.length; i++) o[i] = c[i] * g; return o; });
+}
 
 /* Mono float audio at any rate → 16 kHz 16-bit WAV bytes. */
 export function encodeWav(chunks, rate) {
@@ -43,8 +52,7 @@ export async function micCapture({ onAudio }) {
   // 19 Dec: on the iPhone, echo cancellation turns on Apple's voice-call processing, which routes all sound to the earpiece
   // and (a known WebKit bug, 295889) leaves it there after the mic stops. Orion never listens while it speaks there, so
   // nothing needs cancelling: plain capture, and the loudspeaker stays the loudspeaker.
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const want = ios ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+  const want = IOS ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: want }); }
   catch (e) { micClosed(); throw e; }
   // 19 Dec: its own AudioContext first, closed again when the mic stops (on the iPhone a context that has held the mic
@@ -66,7 +74,7 @@ export async function micCapture({ onAudio }) {
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };
 
-export function createPrivateListener({ transcribe, capture = micCapture, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
+export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.012, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
   onInterim = () => {}, onPause = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis, now = () => performance.now() } = {}) {
   let run = 0, active = false, mic = null, chunks = [], rate = 48000, floor = null, talking = false, spoke = false, speechMs = 0,
     lastLoud = 0, startedAt = 0, pre = [], early = null, earlyGen = 0, gen = 0, lastInterim = 0, tick = 0;
@@ -77,8 +85,8 @@ export function createPrivateListener({ transcribe, capture = micCapture, pauseM
   function onAudio(me, x, r) {
     if (me !== run || !active) return;
     rate = r; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length), t = now(), ms = (x.length / r) * 1000;
-    if (floor == null) floor = 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
-    const loud = rms > Math.max(0.012, floor * 3.2);
+    if (floor == null) floor = minLoud < 0.012 ? 0.0008 : 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
+    const loud = rms > Math.max(minLoud, floor * 3.2);
     if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
     if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started
     if (loud) {
@@ -91,7 +99,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, pauseM
   }
 
   async function toText(me, list) {
-    const wav = new Blob([encodeWav(list, rate)], { type: "audio/wav" });
+    const wav = new Blob([encodeWav(IOS ? levelUp(list) : list, rate)], { type: "audio/wav" });
     return cleanText(await transcribe(wav));
   }
 
