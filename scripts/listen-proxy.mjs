@@ -1,6 +1,7 @@
 /* Private listening: the page sends a short recording (16 kHz WAV) and gets back the words, from Whisper on this machine
  * (whisper.cpp's whisper-server at config.listen.localUrl, or an OpenAI-style /audio/transcriptions). Nothing leaves the
  * machine; the recording and the words are never logged or kept. Node built-ins only. */
+import { fromThisPage } from "./same-page.mjs";
 
 /* Turn one recording into words. Returns the text or throws { reason, status }. */
 /* prompt: words Whisper should expect (the wake word sends Orion's name, which it otherwise hears as "Brian") */
@@ -39,7 +40,7 @@ export function createListenHandler({ config, fetchImpl = globalThis.fetch, log 
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default" });
+      if (!fromThisPage(req, host)) return json(res, 403, { reason: "default" });
     }
     if (!config.listen.localUrl) return json(res, 503, { reason: "not-set-up" });
     const parts = []; let size = 0;

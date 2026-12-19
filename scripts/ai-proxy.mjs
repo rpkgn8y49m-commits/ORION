@@ -6,6 +6,7 @@
  * Conversations are kept append-only: the system prompt is fixed per conversation, setting changes
  * ride along as a note on the next message, and each Claude reply goes back exactly as it came
  * (thinking blocks included), so earlier turns are byte-identical on every request. */
+import { fromThisPage } from "./same-page.mjs";
 import Anthropic from "@anthropic-ai/sdk";
 import { DEPTHS, DEFAULT_DEPTH } from "../src/ai/prompts.js";
 
@@ -152,7 +153,7 @@ export function createAIHandler({ config, makeClient = defaultClient(config), lo
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default", message: "Not from this page" });
+      if (!fromThisPage(req, host)) return json(res, 403, { reason: "default", message: "Not from this page" });
     }
     let body = "", size = 0;
     try {

@@ -2,6 +2,7 @@
  * The page posts { lat, lon } for a forecast or { place } to find a town. The location is rounded
  * to two decimal places (about 1 km) here before anything is sent, whatever the page sent.
  * Node built-ins only. */
+import { fromThisPage } from "./same-page.mjs";
 
 /* WMO weather codes → Orion's words (ui/weather-icons.js conditionOf reads these). */
 const WMO = [
@@ -70,7 +71,7 @@ export function createWeatherHandler({ config, fetchImpl = globalThis.fetch, log
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default" });
+      if (!fromThisPage(req, host)) return json(res, 403, { reason: "default" });
     }
     let body = "";
     try {

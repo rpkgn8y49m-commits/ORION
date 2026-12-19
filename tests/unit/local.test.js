@@ -324,3 +324,15 @@ test("the usual small-model slips are mended from what was said (19 Dec: LFM2.5-
   assert.equal(fix("what's the weather", [{ name: "get_weather", input: {} }]).calls[0].name, "get_weather");
   assert.equal(fix("tell me a fun fact", [], "Octopuses have three hearts.").text, "Octopuses have three hearts.");
 });
+
+test("Orion's own page reaches the proxies through Tailscale serve; another site still can't (19 Dec)", async () => {
+  const { fromThisPage } = await import("../../scripts/same-page.mjs");
+  const req = (headers, ip = "127.0.0.1") => ({ headers, socket: { remoteAddress: ip } });
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173" }), "127.0.0.1:5173"), true);
+  assert.equal(fromThisPage(req({ host: "nucbox.tail1.ts.net" }), "nucbox.tail1.ts.net"), true);
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173", "x-forwarded-host": "nucbox.tail1.ts.net" }), "nucbox.tail1.ts.net"), true);
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173", "tailscale-user-login": "greg@example.com", "x-forwarded-for": "100.1.2.3" }), "nucbox.tail1.ts.net"), true);
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173" }), "evil.example.com"), false);
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173", "x-forwarded-for": "1.2.3.4" }), "evil.example.com"), false);
+  assert.equal(fromThisPage(req({ host: "127.0.0.1:5173" }), "nucbox.tail1.ts.net"), false); // no proxy headers
+});

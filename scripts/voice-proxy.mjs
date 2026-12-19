@@ -7,6 +7,7 @@
  *   → 200 { audio: base64 mp3, type: "audio/mpeg", words: [[charIndex, startSeconds], …] }
  *   → 4xx/5xx { reason }   reasons: no-key, auth, quota, busy, offline, timeout, bad-request, default
  */
+import { fromThisPage } from "./same-page.mjs";
 
 const MAX_TEXT = 3000;
 
@@ -106,7 +107,7 @@ export function createVoiceHandler({ config, fetchImpl = globalThis.fetch, log =
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default" });
+      if (!fromThisPage(req, host)) return json(res, 403, { reason: "default" });
     }
     let body = "";
     try {

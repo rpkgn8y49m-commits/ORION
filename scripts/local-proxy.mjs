@@ -9,6 +9,7 @@
  * POST config.ai.endpoints.search { q } → { results: [{ title, url, snippet }] } | { reason }
  *   Only the search words are sent, never the conversation (CLAUDE.md, Memory and privacy).
  */
+import { fromThisPage } from "./same-page.mjs";
 import { SAFE_MODEL } from "./models-proxy.mjs";
 import { repairReply } from "./local-repair.mjs";
 import { existsSync } from "node:fs";
@@ -235,7 +236,7 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return reply(403, { reason: "bad-request" });
+      if (!fromThisPage(req, host)) return reply(403, { reason: "bad-request" });
     }
     let body;
     try { body = JSON.parse(await readBody(req, config.server.maxBodyBytes)); } catch (e) { return reply(e.status || 400, { reason: "bad-request" }); }

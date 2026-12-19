@@ -18,6 +18,7 @@
  *   send { to, subject, text }  → { sent: true }      only ever called after your OK on the page
  *   reply { id, text }          → { sent: true }      only ever called after your OK on the page
  * Node built-ins only. */
+import { fromThisPage } from "./same-page.mjs";
 import { readFile, writeFile, rm, chmod } from "node:fs/promises";
 import { join, isAbsolute } from "node:path";
 
@@ -164,7 +165,7 @@ export function createOutlookHandler({ config, root, fetchImpl = globalThis.fetc
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default" });
+      if (!fromThisPage(req, host)) return json(res, 403, { reason: "default" });
     }
     let body = "";
     try {
