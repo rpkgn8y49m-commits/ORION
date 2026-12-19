@@ -204,6 +204,10 @@ export function ringIntent(text) {
   const mins = (s) => { const m = s.match(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\b/); return m ? (RING_NUM[m[1]] || +m[1]) : 0; };
   if (/\bsnooze\b/.test(t) || /^(give me |just )?(\w+ )?(more )?minutes?( more)?$/.test(t) || /\b(\w+) more minutes?\b/.test(t)) { const n = mins(t); return { snooze: n > 0 && n <= 60 ? n : 10 }; }
   if (/^(stop|stop it|stop that|stop the (alarm|timer|reminder)|stop ringing|turn (it|that|the alarm|the timer) off|turn off( the (alarm|timer))?|off|alarm off|dismiss|cancel( it| the alarm)?|quiet|shush|shut up|silence|enough|ok|okay|thanks|thank you|got it|im up|im awake|i am up|i am awake|im getting up|yes im up|done)$/.test(t)) return { stop: true };
+  // 19 Dec: "remove the alarm" left it ringing. Any short ask to stop, turn off, cancel, remove, clear, close, dismiss or
+  // get rid of it (the alarm, timer, reminder, it, that, this) stops it; nothing else rings at that moment, so it is safe.
+  if (/\b(stop|turn (it|that|this|the \w+) off|turn off|switch (it|that|the \w+) off|switch off|cancel|remove|clear|close|dismiss|get rid of|kill|end|silence|mute)\b/.test(t) &&
+      !/\b(snooze|later|again)\b/.test(t)) return { stop: true };
   return null;
 }
 

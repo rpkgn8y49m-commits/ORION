@@ -187,3 +187,10 @@ test("the voice choices on Windows are varied: British women's and men's voices,
   assert.deepEqual([...got].sort(), ["Libby", "Ryan", "Sonia", "Thomas"]);
   assert.equal(got[0], "Sonia");
 });
+
+test("a ringing alarm stops for any short way of saying stop or remove it (19 Dec: 'remove the alarm' left it ringing)", async () => {
+  const { ringIntent } = await import("../../src/ai/backends/preview.js");
+  for (const t of ["remove the alarm", "get rid of the timer", "clear it", "close it", "cancel the timer please", "switch it off", "Orion, kill the alarm"]) assert.deepEqual(ringIntent(t), { stop: true }, t);
+  assert.deepEqual(ringIntent("snooze it"), { snooze: 10 });
+  assert.equal(ringIntent("what's the weather like"), null);
+});

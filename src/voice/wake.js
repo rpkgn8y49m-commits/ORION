@@ -13,10 +13,15 @@ import { micCapture, encodeWav, cleanText } from "./listen-private.js";
 const WAKE = /^\W*(?:(?:hey|hi|ok|okay|oi)[\s,]+)?(?:orion|orions|orian|oryan|o'?ryan|oh,? ryan|o rion|o-rion|arion|aryan|oreon|orien|oriyan|o'?brien|orient)\b[\s,.!?:;-]*(.*)$/i;
 /* what Whisper writes for "Orion" said on its own: only when that is all that was heard ("Brian said…" never wakes it) */
 const ALONE = /^(?:(?:hey|hi|ok|okay)\s+)?(?:brian|ryan|or am i|oh,? brian|o'?brien|aaron|orange|oreo|arian)$/i;
+/* the words Whisper used to be prompted with (19 Dec), which it repeated over noise: heard alone after the name they only
+ * wake Orion to listen, so a phantom "set a timer" is never carried out */
+const PROMPT_ECHO = /^(set a timer|hey orion|orion)[.?!]*$/i; // (a phantom "what's the time?" only tells the time: kept, as the real question is common)
 export function wakeText(text) {
   if (ALONE.test(String(text || "").trim().replace(/[.,!?…]+/g, " ").replace(/\s+/g, " ").trim())) return "";
   const m = String(text || "").trim().match(WAKE);
-  return m ? m[1].replace(/^[\s,.!?-]+|\s+$/g, "") : null; // null: not for Orion; "" : just its name
+  if (!m) return null; // not for Orion
+  const rest = m[1].replace(/^[\s,.!?-]+|\s+$/g, "");
+  return PROMPT_ECHO.test(rest) ? "" : rest; // "" : just its name (an echo of Whisper's old prompt only wakes Orion, never acts)
 }
 
 export function createWakeListener({ transcribe, onWake = () => {}, onError = () => {}, onHearing = () => {}, onHeard = () => {}, capture = micCapture,

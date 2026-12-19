@@ -127,3 +127,11 @@ test("the wake word tells Whisper to expect Orion's name; ordinary listening doe
   assert.match(sent[0], /Orion/);
   assert.equal(sent[1], null);
 });
+
+test("Whisper's prompt echoed over noise never becomes a request (19 Dec: a phantom five-minute timer)", async () => {
+  const { WAKE_PROMPT } = await import("../../scripts/listen-proxy.mjs");
+  const { wakeText } = await import("../../src/voice/wake.js");
+  assert.doesNotMatch(WAKE_PROMPT, /timer|time\?/i);
+  assert.equal(wakeText("Orion, set a timer."), "");
+  assert.equal(wakeText("Orion, set a timer for ten minutes"), "set a timer for ten minutes");
+});

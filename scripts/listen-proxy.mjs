@@ -4,7 +4,9 @@
 
 /* Turn one recording into words. Returns the text or throws { reason, status }. */
 /* prompt: words Whisper should expect (the wake word sends Orion's name, which it otherwise hears as "Brian") */
-export const WAKE_PROMPT = "Orion. Orion, what's the time? Orion, set a timer.";
+/* 19 Dec: names only. Whisper repeats its prompt when it hears only noise, and "Orion, set a timer." came back as if said:
+ * Orion set a five-minute timer nobody asked for. */
+export const WAKE_PROMPT = "Orion. Hey Orion.";
 export async function transcribeLocal({ config, wav, fetchImpl = globalThis.fetch, signal, prompt = "" }) {
   const L = config.listen, base = L.localUrl.replace(/\/+$/, ""), form = new FormData();
   form.append("file", new Blob([wav], { type: "audio/wav" }), "speech.wav");

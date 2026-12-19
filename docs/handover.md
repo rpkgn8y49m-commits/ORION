@@ -112,3 +112,6 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   (Auto-Detect and Install), ask GMKtec about a BIOS newer than 1.06 (stop codes 0x1A x2, 0x3B), any extra antivirus.
 - The check found LM Studio up with no model loaded ("400 No models loaded"): the server now loads the model itself
   (reviveLocal what: "load", from a question or the keep-warm ping), and start-orion.ps1 loads it at start.
+- Phantom timer: Whisper repeated its wake prompt ("Orion, set a timer.") over noise, so Orion set a timer unasked. The
+  prompt is names only now, and a bare "set a timer" after the name only wakes Orion. "Remove the alarm" (and cancel,
+  clear, close, get rid of, switch off…) now stops a ringing alarm; before only exact phrases did.
