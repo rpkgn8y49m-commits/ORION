@@ -213,6 +213,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   with no tool really calls close_screen. A local call to an email or message tool is dropped unless
   the question (or the conversation just before it) is about email or messages (local-proxy mailWanted, 18 Dec: "news
   headlines" listed emails from BBC News); the question then searches or goes to Claude as usual.
+  scripts/local-repair.mjs (19 Dec) mends the usual small-model slips from the user's own words before anything runs: tool
+  names that don't exist (read_messages → check_messages; an "escalate" or "web_search" call → hand on), read_email with
+  nobody named → check_email, the note's name from "my shopping list", "take eggs off…" → remove_from_note, a news / sport /
+  price / opening-times question answered with an unrelated tool → hand on, "I'm not able to … in real time" or "Sorry, I
+  can't …" → hand on (Hybrid).
 - Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
   Never, P.sleepAfter): resting on the assistant page with no touch, key or state change for that long, Orion sleeps quietly
   (no chime). Say "Orion" (wake word) or tap to wake.

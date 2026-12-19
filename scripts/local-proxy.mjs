@@ -10,6 +10,7 @@
  *   Only the search words are sent, never the conversation (CLAUDE.md, Memory and privacy).
  */
 import { SAFE_MODEL } from "./models-proxy.mjs";
+import { repairReply } from "./local-repair.mjs";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
@@ -150,6 +151,7 @@ export async function askLocal({ config, system, messages, tools = [], canEscala
   const message = data?.choices?.[0]?.message;
   if (!message) return { reason: "default", detail: "the model sent back no message" };
   let got = readReply(message, { canEscalate });
+  got = repairReply(got, { asked: lastUser(messages), tools, canEscalate }); // the usual small-model slips, mended from what was said
   /* 18 Dec: "the emails on screen have been closed" with no tool used, and the cards stayed: a reply that says it closed
    * something now really does (close_screen), keeping its words */
   if (!got.escalate && !got.calls?.length && got.text && got.text.length < 240 && CLAIMS_CLOSED.test(got.text) && tools.some((t) => t.name === "close_screen"))

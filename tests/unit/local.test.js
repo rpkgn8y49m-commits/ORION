@@ -296,3 +296,22 @@ test("a local reply that says it closed the cards really closes them; looser way
   for (const t of ["take those away", "get them off the screen", "clear the cards", "clear the emails off the screen", "Orion, can you close those cards please?"]) assert.ok(closeIntent(t, true), t);
   for (const t of ["remove milk from my shopping list", "clear my reminders"]) assert.ok(!closeIntent(t, true), t);
 });
+
+test("the usual small-model slips are mended from what was said (19 Dec: LFM2.5-8B-A1B at 66%)", async () => {
+  const { repairReply } = await import("../../scripts/local-repair.mjs");
+  const tools = ["check_email", "read_email", "check_messages", "read_message", "add_note", "read_notes", "remove_from_note", "set_reminder", "get_weather"].map((name) => ({ name }));
+  const fix = (asked, calls, text = "") => repairReply({ text, calls }, { asked, tools, canEscalate: true });
+  assert.deepEqual(fix("check my email", [{ name: "read_email", input: {} }]).calls[0], { name: "check_email", input: {} });
+  assert.equal(fix("any new messages", [{ name: "read_messages", input: {} }]).calls[0].name, "check_messages");
+  assert.deepEqual(fix("add milk and eggs to my shopping list", [{ name: "add_note", input: { text: "Add milk and eggs to my shopping list" } }]).calls[0].input, { text: "milk and eggs", note: "shopping" });
+  assert.deepEqual(fix("what's on my shopping list", [{ name: "read_notes", input: {} }]).calls[0].input, { note: "shopping" });
+  assert.deepEqual(fix("take eggs off the shopping list", [{ name: "read_notes", input: {} }]).calls[0], { name: "remove_from_note", input: { note: "shopping", text: "eggs" } });
+  assert.deepEqual(fix("who won the football last night", [{ name: "set_reminder", input: { text: "Check football results" } }]), { escalate: true, search: "who won the football last night" });
+  assert.deepEqual(fix("how much is bitcoin worth", [{ name: "escalate", input: { browser_query: "bitcoin current price" } }]), { escalate: true, search: "bitcoin current price" });
+  assert.deepEqual(fix("tell me the news headlines", [], "I'm not able to pull up today's news headlines in real time."), { escalate: true, search: null });
+  assert.deepEqual(fix("write me 2000 words on pensions", [], "I'm sorry, I can't generate a detailed 2,000-word comparison."), { escalate: true, search: null });
+  // left alone
+  assert.equal(fix("read Jordan's email", [{ name: "read_email", input: { from: "Jordan" } }]).calls[0].name, "read_email");
+  assert.equal(fix("what's the weather", [{ name: "get_weather", input: {} }]).calls[0].name, "get_weather");
+  assert.equal(fix("tell me a fun fact", [], "Octopuses have three hearts.").text, "Octopuses have three hearts.");
+});

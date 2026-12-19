@@ -1,0 +1,57 @@
+/* Small models on this machine make the same few slips (19 Dec, LFM2.5-8B-A1B scored 66% in npm run models:test, mostly on
+ * these): a tool name that doesn't exist, the right tool with a detail left out, a news question answered with an unrelated
+ * tool, or an "I can't do that in real time" that should hand on. repairReply mends what the user's own words make plain,
+ * and nothing else. Anything that sends, deletes or buys still asks first in the app, whatever the model chose.
+ *   repairReply(got, { asked, tools, canEscalate }) → got, mended */
+const ALIAS = { read_messages: "check_messages", list_messages: "check_messages", get_messages: "check_messages",
+  check_emails: "check_email", list_emails: "check_email", get_emails: "check_email", read_emails: "check_email", list_email: "check_email",
+  get_forecast: "get_weather", weather: "get_weather", get_weather_forecast: "get_weather", add_to_note: "add_note", read_note: "read_notes",
+  timer: "set_timer", alarm: "set_alarm", reminder: "set_reminder", add_todo: "add_task", calculate: "calculator" };
+const SEARCHY = new Set(["escalate", "web_search", "search", "search_web", "browse", "browser", "google", "lookup", "look_up"]);
+const WEB_QUESTION = /^(?:\w+[, ]+)?(who (won|is winning|scored|plays)|what('?s| is| was| were) the (score|scores|result|results|latest|news|headlines|price)|(the )?(latest|today'?s) (news|headlines|scores?|results?)|any (news|headlines)|(tell me |give me |read me )?(the )?(news|headlines)|news headlines|how did .{1,30} (do|get on|play)|did .{1,30} win|when (is|does|do) .{1,40} (open|close|kick off|start))\b/i;
+const NOTE_NAME = /\b(?:my|the|our)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)\s+(?:list|note)s?\b/i;
+const REFUSES = /^\s*(i'?m sorry|sorry|apologies)\b[^.!?]{0,30}\b(i )?(can(no|')t|am unable|'m unable|am not able|'m not able)\b/i;
+const CANT_NOW = /\b(not able to|unable to|can(no|')t)\s+(pull up|give you|tell you|show you|get|fetch|access|check|look up|confirm)\b[^.!?]{0,60}\b(real[- ]?time|live|today|current|latest|right now|at the moment|news|headlines|scores?|results?|prices?|opening)/i;
+
+const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
+
+export function repairReply(got, { asked = "", tools = [], canEscalate = false } = {}) {
+  if (!got || got.escalate || got.reason) return got;
+  const said = clean(asked), have = new Set(tools.map((t) => t.name));
+  // the question is plainly about the news, sport, prices or opening times, and the model did something else: hand it on
+  if (canEscalate && got.calls?.length && WEB_QUESTION.test(said) && !got.calls.some((c) => c.name === "get_weather"))
+    return { escalate: true, search: said.slice(0, 120) };
+  if (!got.calls?.length) {
+    const t = clean(got.text);
+    if (canEscalate && (CANT_NOW.test(t) || (REFUSES.test(t) && t.length < 400))) return { escalate: true, search: null };
+    return got;
+  }
+  const note = (said.match(NOTE_NAME) || [])[1]?.toLowerCase().replace(/^(to[- ]?do|todo)$/, "to-do");
+  const calls = [];
+  for (const c0 of got.calls) {
+    let c = { ...c0, input: { ...(c0.input || {}) } };
+    if (!have.has(c.name) && SEARCHY.has(c.name.toLowerCase())) {
+      if (!canEscalate) return { text: "I can't check that here on Local: it needs the internet.", calls: [] };
+      const q = Object.values(c.input).find((v) => typeof v === "string" && v.trim()) || said;
+      return { escalate: true, search: clean(q).slice(0, 120) };
+    }
+    if (!have.has(c.name) && ALIAS[c.name] && (have.size === 0 || have.has(ALIAS[c.name]))) c.name = ALIAS[c.name];
+    // "check my email": read_email with nobody named is the list
+    if (c.name === "read_email" && !c.input.from && !c.input.which && !/\bfrom\b|\b(first|last|latest|newest|second|third)\b/i.test(said) && (have.size === 0 || have.has("check_email"))) { c.name = "check_email"; c.input = {}; }
+    if (c.name === "read_message" && !c.input.from && !c.input.which && !/\bfrom\b/i.test(said) && (have.size === 0 || have.has("check_messages"))) { c.name = "check_messages"; c.input = {}; }
+    // notes: the list named in what was said
+    if (/^(add_note|read_notes|remove_from_note)$/.test(c.name) && note && note !== "to-do") {
+      if (!c.input.note) c.input.note = note;
+      if (c.name === "read_notes") {
+        const off = said.match(/\b(?:take|remove|cross|delete)\s+(.+?)\s+(?:off|from|out of)\s+(?:my|the|our)\b/i);
+        if (off && (have.size === 0 || have.has("remove_from_note"))) c = { ...c, name: "remove_from_note", input: { note: c.input.note, text: off[1] } };
+      }
+      if (c.name === "add_note") {
+        const m = clean(c.input.text).match(/^(?:please\s+)?(?:add|put|write)\s+(.+?)\s+(?:to|on|in(?:to)?)\s+(?:my|the|our)\s+.+?\s+(?:list|note)s?\.?$/i);
+        if (m) c.input.text = m[1];
+      }
+    }
+    calls.push(c);
+  }
+  return { ...got, calls };
+}

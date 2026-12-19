@@ -115,3 +115,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - Phantom timer: Whisper repeated its wake prompt ("Orion, set a timer.") over noise, so Orion set a timer unasked. The
   prompt is names only now, and a bare "set a timer" after the name only wakes Orion. "Remove the alarm" (and cancel,
   clear, close, get rid of, switch off…) now stops a ringing alarm; before only exact phrases did.
+- Models tested (npm run models:test, 32 requests): qwen/qwen3.5-9b 84% ~15 s; huihui-qwen3.5-9b-abliterated 75% ~22 s;
+  lfm2.5-8b-a1b (Liquid, MoE 1B active) 66% but ~4 s. qwen3-14b uses 9 GB and left 2.5 GB free with the bigger Whisper.
+  Whisper: base.en misheard half; large-v3-turbo too slow on the CPU (10 threads, wake word queues up); small.en-q5_1 is
+  now in .env and hears well. The user wants to try fast MoE models; local-repair.mjs added to lift small models' scores.
+  Idea agreed in principle: an online open-model brain (uncensored possible) with the PC's model as the offline fallback.
