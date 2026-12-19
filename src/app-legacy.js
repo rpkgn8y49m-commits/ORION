@@ -87,6 +87,7 @@ let P=loadSettings(localStorage,config.storage.settingsKey),msgs=[];
  * the right (Split, wide screens only). ?layout= overrides it for development. */
 const LAYOUTS={minimal:{r:[.41,.35],y:.5,name:"Minimal",desc:"Orion and a mic. The answer shows while Orion replies, then fades. Start typing at any time to type instead."},
   split:{r:[.36,.32],y:.47,name:"Conversation pane",desc:"Orion on the left and the whole conversation in a pane on the right. Wide screens only; phones stay Minimal."}};
+const PHONE_Y=.57; /* where Orion's centre sits on an upright phone, as a share of the stage's height (Minimal is .5) */
 const LAY_URL=LAYOUTS[new URLSearchParams(location.search).get("layout")]?new URLSearchParams(location.search).get("layout"):"";
 const WIDE=matchMedia("(min-width:900px)");let LAY="minimal";
 function applyLayout(){const want=LAY_URL||P.layout;LAY=want==="split"&&WIDE.matches?"split":"minimal";const b=document.body.classList;
@@ -795,7 +796,7 @@ function frame(now){if(!pacer.draw(now,lite()&&V==="assistant"&&!reduce.matches)
   cur.amp=lerp(cur.amp,aT,1-Math.exp(-dt*12));breath=lerp(breath,S==="speaking"&&!reduce.matches?cur.amp:0,1-Math.exp(-dt*1.6));
   if(V==="controls"&&smenu.group==="look"&&smenu.inside)drawPreview(t);
   if(V==="assistant"||DAYS.busy)DAYS.frame(now/1000);
-  if(V==="assistant"){drawBg(now/1000,dt);{if(!STG.W)stageSize();const SW=STG.W,SH=STG.H,L=LAYOUTS[LAY],tR=Math.min(SW*L.r[0],SH*L.r[1],Math.min(SH*L.y,SH*(1-L.y),SW/2)/O_OUTER)*P.size,tY=SH*L.y;
+  if(V==="assistant"){drawBg(now/1000,dt);{if(!STG.W)stageSize();const SW=STG.W,SH=STG.H,L=LAYOUTS[LAY],LY=SW<600&&SH>SW*1.2?PHONE_Y:L.y /* a phone held upright: Orion a little lower (19 Dec, the user's wish) */,tR=Math.min(SW*L.r[0],SH*L.r[1],Math.min(SH*LY,SH*(1-LY),SW/2)/O_OUTER)*P.size,tY=SH*LY;
     if(!orbSm.r||reduce.matches){orbSm.r=tR;orbSm.y=tY}else{const e=1-Math.exp(-dt*3000/config.timeouts.orbEaseMs);orbSm.r+=(tR-orbSm.r)*e;orbSm.y+=(tY-orbSm.y)*e}
     const ro=ringBox(SW,SH,orbSm.r,orbSm.y,tR,tY),cf=.5;if(PT.orb)orb(ro,orbSm.r,t,false,cf);else big.ctx.clearRect(0,0,big.W,big.H);{const live=WX.last&&hasPlace(P.wx)?ringWeather(conditionOf(WX.last.cond)):"",kind=WX_ASKED||live;if(kind)RW.kind=kind;RW.a+=((touches()&&panelsOpen&&kind?1:0)-RW.a)*k*.8;rwx.draw(ro,orbSm.r,cf,now/1000,RW.kind,RW.a,isLight())}if(Math.abs(orbSm.r-orbCss.r)>.5||Math.abs(orbSm.y-orbCss.y)>.5){orbCss.r=orbSm.r;orbCss.y=orbSm.y;const st=$("stage").style;st.setProperty("--orb-r",orbSm.r.toFixed(1)+"px");st.setProperty("--orb-cy",orbSm.y.toFixed(1)+"px")}if(prog)ring(ro,orbSm.r,cf,now)}drawWave(wave,P.wave,t,S==="sleeping"?0:cur.amp,isLight()?cur.c.map(v=>v*.6):cur.c)}
   if(V==="desktop"){$("mini").style.opacity=S==="idle"&&!$("bub").classList.contains("open")?P.wop:S==="sleeping"?.5:1;orb(mini,P.wsize*.5,t,true)}
