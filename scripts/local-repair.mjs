@@ -24,7 +24,9 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
   if (!got || got.escalate || got.reason) return got;
   const said = clean(asked), have = new Set(tools.map((t) => t.name));
   // the question is plainly about the news, sport, prices or opening times, and the model did something else: hand it on
-  if (canEscalate && got.calls?.length && WEB_QUESTION.test(said) && !got.calls.some((c) => c.name === "get_weather"))
+  // 19 Dec: "what are the headlines" opened the briefing (weather cards) instead: news anywhere in the question counts
+  const newsy = /\b(news|headlines?)\b/i.test(said) && !/\b(e-?mails?|messages?|texts?|notes?|lists?|remind|newsletters?)\b/i.test(said);
+  if (canEscalate && got.calls?.length && (WEB_QUESTION.test(said) || newsy) && !(got.calls.some((c) => c.name === "get_weather") && /\bweather\b/i.test(said)))
     return { escalate: true, search: said.slice(0, 120) };
   if (!got.calls?.length) {
     const t = clean(got.text);

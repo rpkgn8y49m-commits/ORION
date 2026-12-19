@@ -33,17 +33,24 @@ const PHANTOM = /^(\[.*\]|\(.*\)|thank you\.?|thanks for watching!?|you|\.+|bye\
 export const cleanText = (t) => { const s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); return PHANTOM.test(s) ? "" : s; };
 
 /* The microphone through Web Audio (echo cancellation on, so Orion's own voice is not heard as yours). */
+/* 19 Dec, the iPhone: an AudioContext made after the microphone's permission (no longer in the tap) stays suspended there,
+ * so nothing was heard when the mic opened by itself (Keep listening). The page's own audio, woken by the taps, is used
+ * when it is given (setMicAudio); it is never closed here. */
+let sharedAudio = null;
+export function setMicAudio(get) { sharedAudio = get; }
 export async function micCapture({ onAudio }) {
   micOpening(); // iPhone: the audio session must allow recording while the mic is open (platform/audio-session.js)
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
   catch (e) { micClosed(); throw e; }
-  const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
+  let shared = null; try { shared = sharedAudio?.() || null; } catch { shared = null; }
+  if (shared && shared.state === "closed") shared = null;
+  const ctx = shared || new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
   sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
   src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
   if (ctx.state === "suspended") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); // iOS Safari's resume() can hang (19 Dec)
   let stopped = false;
-  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); micClosed(); } };
+  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } try { sink.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); if (!shared) ctx.close().catch(() => {}); micClosed(); } };
 }
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };

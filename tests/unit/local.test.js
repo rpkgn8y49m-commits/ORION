@@ -319,6 +319,9 @@ test("the usual small-model slips are mended from what was said (19 Dec: LFM2.5-
   assert.equal(fix("take eggs off the shopping list", [{ name: "remove_from_note", input: { note: "shopping list", text: "Remove eggs" } }]).calls[0].input.text, "eggs");
   assert.equal(repairReply({ text: "", calls: [{ name: "remove_task", input: { task: "call the dentist" } }] }, { asked: "I've called the dentist", tools: [{ name: "remove_task" }, { name: "complete_task" }], canEscalate: true }).calls[0].name, "complete_task");
   assert.equal(repairReply({ text: "", calls: [{ name: "remove_task", input: { task: "dentist" } }] }, { asked: "delete the dentist task", tools: [{ name: "remove_task" }, { name: "complete_task" }], canEscalate: true }).calls[0].name, "remove_task");
+  for (const q of ["what are the headlines", "anything in the news today?", "headlines please", "what's going on in the news"])
+    assert.deepEqual(fix(q, [{ name: "show_briefing", input: {} }]), { escalate: true, search: q }, q);
+  assert.equal(fix("check my email newsletters", [{ name: "check_email", input: {} }]).calls[0].name, "check_email");
   // left alone
   assert.equal(fix("read Jordan's email", [{ name: "read_email", input: { from: "Jordan" } }]).calls[0].name, "read_email");
   assert.equal(fix("what's the weather", [{ name: "get_weather", input: {} }]).calls[0].name, "get_weather");

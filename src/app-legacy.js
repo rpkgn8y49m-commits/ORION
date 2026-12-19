@@ -18,7 +18,7 @@ import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen
 import { createWakeWord } from "./voice/wake-word.js";
 import { startSleepWhenIdle } from "./ui/sleep-when-idle.js";
 import { screenIntent } from "./core/screen-intent.js";
-import { createPrivateListener, serverTranscribe } from "./voice/listen-private.js";
+import { createPrivateListener, serverTranscribe, setMicAudio } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
@@ -132,6 +132,7 @@ const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensure
 /* 19 Dec, the iPhone: Safari plays an audio element only from a tap, unless that same element has already played in one.
    Your voice arrives seconds after a typed question, so a few elements are woken on the first tap (a tenth of a second of
    silence) and reused for every piece of speech; until then, a new element as before. */
+setMicAudio(()=>ac()); /* the microphone listens through the page's own audio, already woken by a tap (iPhone) */
 const VPOOL=[];let vpi=0;
 function wakeVoiceAudio(){if(VPOOL.length)return;for(let i=0;i<3;i++){const a=new Audio();a.preload="auto";a.src=SILENT_WAV;
   try{const p=a.play();if(p&&p.then)p.then(()=>a.pause(),()=>{})}catch{}VPOOL.push(voiceRoute(a))}
