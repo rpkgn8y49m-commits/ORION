@@ -40,7 +40,10 @@ const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96],professor:[.92,.94]
 /* src: the answer, or a live text still arriving (core/live-text.js): each sentence is spoken as soon as it is whole.
    transform(sentence) → { text, back(i) }: what the voice says (voice/spoken.js); onWord gets places in src. */
 let run=0;
-function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{},as=null}={}){if(!SY)return false;SY.cancel();const me=++run,live=asLive(src),max=400;
+function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{},as=null}={}){if(!SY)return false;
+  /* 19 Dec: Safari cancels what is spoken straight after cancel(), so the computer's voice taking over said a second and
+     stopped. It now cancels only when something is being said, and starts a moment later. */
+  const busy=SY.speaking||SY.pending;if(busy)SY.cancel();const me=++run,live=asLive(src),max=400;
   const p=P(),all=SY.getVoices(),v=as?(as.pick?.(all)||null):voices.find(x=>x.name===select.value),tv=as?[as.rate/p.rate,as.pitch/p.pitch]:TV[p.tone]||TV.calm;let left=0,pos=0,started=false,over=false;
   const finish=()=>{if(!over&&me===run&&live.ended&&left===0&&!live.text.slice(pos).trim()){over=true;onEnd()}};
   const queue=pc=>{const t=transform?transform(pc.text):{text:pc.text,back:i=>i},base=pc.start;let fin=false;left++;
@@ -48,7 +51,7 @@ function sayDevice(src,onWord,onEnd,{transform=null,onStart=()=>{},as=null}={}){
     const lead=t.text.length-t.text.trimStart().length;
     u.onboundary=e=>{vAmp=1;onWord(base+t.back(lead+(e.charIndex||0)))};u.onstart=()=>{vAmp=1;if(!started){started=true;onStart()}onWord(base)};
     u.onend=u.onerror=()=>{if(fin)return;fin=true;left--;finish()};SY.speak(u)};
-  (async()=>{for(;;){if(me!==run)return;const pc=readyPiece(live.text,pos,{ended:live.ended,max,first:true});
+  (async()=>{if(busy)await new Promise(r=>setTimeout(r,120));for(;;){if(me!==run)return;const pc=readyPiece(live.text,pos,{ended:live.ended,max,first:true});
     if(pc){pos+=pc.text.length;if(pc.text.trim())queue(pc);continue}
     if(live.ended){finish();return}await live.changed()}})();
   return true}
