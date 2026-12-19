@@ -29,7 +29,7 @@ const either = (...fs) => (r) => fs.some((f) => f(r));
 export const CASES = [
   ["timer", "set a timer for 5 minutes", tool("set_timer", (i) => num(i.minutes) === 5)],
   ["timer-words", "can you time 20 minutes for the pasta", tool("set_timer", (i) => num(i.minutes) === 20)],
-  ["alarm", "wake me up at 7", tool("set_alarm", (i) => /\b0?7(:00)?\b/.test(String(i.at)))],
+  ["alarm", "wake me up at 7", tool("set_alarm", (i) => /\b0?7(:00)?\s*(am)?\b/i.test(String(i.at)) && !/pm/i.test(String(i.at)))], // "7am" works in Orion too (19 Dec)
   ["alarm-briefing", "set an alarm for 6:30 and give me my briefing when it goes off", tool("set_alarm", (i) => /6:30/.test(String(i.at)) && i.briefing === true)],
   ["reminder", "remind me to call Mum in 2 hours", tool("set_reminder", (i) => /mum/i.test(i.text) && (num(i.in_minutes) === 120 || !!i.at))],
   ["reminder-time", "remind me at 3pm to take the bins out", tool("set_reminder", (i) => /bin/i.test(i.text) && /(15|3)/.test(String(i.at)))],
