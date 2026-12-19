@@ -7,5 +7,5 @@
 let open = 0;
 const set = (type) => { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch { /* not this browser */ } };
 export function micOpening() { open++; set("play-and-record"); }
-export function micClosed() { open = Math.max(0, open - 1); if (!open) set("playback"); }
+export function micClosed() { open = Math.max(0, open - 1); if (!open) { set("playback"); setTimeout(() => { if (!open) { set("auto"); set("playback"); } }, 300); } } // once more when the mic has really let go
 export function playbackSession() { if (!open) set("playback"); }

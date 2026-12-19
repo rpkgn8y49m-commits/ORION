@@ -40,7 +40,12 @@ export function setMicAudio(get) { sharedAudio = get; }
 export async function micCapture({ onAudio }) {
   micOpening(); // iPhone: the audio session must allow recording while the mic is open (platform/audio-session.js)
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); }
+  // 19 Dec: on the iPhone, echo cancellation turns on Apple's voice-call processing, which routes all sound to the earpiece
+  // and (a known WebKit bug, 295889) leaves it there after the mic stops. Orion never listens while it speaks there, so
+  // nothing needs cancelling: plain capture, and the loudspeaker stays the loudspeaker.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const want = ios ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: want }); }
   catch (e) { micClosed(); throw e; }
   // 19 Dec: its own AudioContext first, closed again when the mic stops (on the iPhone a context that has held the mic
   // keeps the sound in call mode, through the earpiece, for as long as it lives); the page's own, woken one only if this
