@@ -125,7 +125,11 @@ const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=
    gain on the shared audio (with a limiter), so 7 to 10 really are louder. Until the audio has started (a click), it tops out at 6. */
 let VG=null;
 function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=8;lim.ratio.value=6;lim.attack.value=.005;lim.release.value=.2;VG.connect(lim).connect(safeOut(c))}return VG}
-function voiceRoute(a){try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(g)}catch{/* left as it is: its own volume still works */}return a}
+/* iPhone/iPad: never routed. A plain audio element keeps playing when Safari's audio session changes around the mic, and
+   the silent switch doesn't mute it (19 Dec: the answer after a spoken reply often had no sound). The phone's own volume
+   buttons set the level there. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function voiceRoute(a){if(IOS)return a;try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(g)}catch{/* left as it is: its own volume still works */}return a}
 /* With the voice routed through the gain, the whole level is set there (16 Dec: 1 and 3 sounded the same on the mini PC,
    where Edge ignores an audio element's own volume once it is routed); otherwise the element's own volume, up to 6. */
 const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensureVG()){VG.gain.value=g;return 1}return Math.min(1,g)};
