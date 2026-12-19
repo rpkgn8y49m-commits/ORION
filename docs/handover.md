@@ -123,3 +123,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - 19 Dec afternoon: Orion switched to lfm2.5-8b-a1b (91% in the model test, ~4.5 s an answer, with local-repair.mjs) and
   Whisper small.en-q5_1. The user: "much improved, hearing me, much quicker, feels a lot better". Next: delete qwen3-14b
   (and qwen/qwen3.5-9b), then Tailscale (6c).
+- Another 0x3B FLTMGR crash Sat 15:26 (idle, the user out). Memory: BIOS had 16 GB reserved for graphics (set earlier for
+  qwen3-14b), leaving Windows 15.8 GB with ~13 used and 22.6 GB committed. LFM now loads with a 16384 context
+  (ORION_LOCAL_CONTEXT; LM Studio's default 128000 took ~2 GB more graphics memory): ~6.4 GB on the chip. BIOS UMA frame
+  buffer lowered to 8 GB (Windows ~24 GB). WSL capped at 2 GB (~/.wslconfig). Only Windows' own antivirus. WhoCrashed and
+  AMD's drivers still to do if it crashes again.
