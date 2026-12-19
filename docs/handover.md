@@ -128,3 +128,7 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   (ORION_LOCAL_CONTEXT; LM Studio's default 128000 took ~2 GB more graphics memory): ~6.4 GB on the chip. BIOS UMA frame
   buffer lowered to 8 GB (Windows ~24 GB). WSL capped at 2 GB (~/.wslconfig). Only Windows' own antivirus. WhoCrashed and
   AMD's drivers still to do if it crashes again.
+- Tailscale done (6c): the mini PC and the iPhone on the user's tailnet; `tailscale serve --bg 5173` gives Orion a private
+  https address. The iPhone (iOS 18.7) stayed black after "Tap anywhere to begin": AudioContext.resume() never settled
+  there, so startUp never ran. Now raced against 1.2 s (also in listen-private). src/boot/page-errors.js sends page errors
+  to the server log; ?debug=1 shows them on screen.

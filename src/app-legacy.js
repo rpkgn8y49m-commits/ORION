@@ -820,7 +820,10 @@ if(soundAtStart&&(!P.startScreen||held())){
   const begin=e=>{if(e.type==="keydown"){if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopImmediatePropagation()}
     removeEventListener("keydown",begin,true);st.removeEventListener("pointerdown",begin);
     if(dark)st.classList.add("go");else{st.classList.add("out");setTimeout(()=>{st.hidden=true},config.timeouts.startFadeMs)}
-    const a=ac();Promise.resolve(a&&a.state!=="running"?a.resume():0).catch(()=>{}).finally(()=>{startUp();if(dark)st.hidden=true /* the opening, already on top, covers it from here */})};
+    /* 19 Dec: on the iPhone (Safari, iOS 18) resume() never settled, so the opening never began and the screen stayed black:
+       go on after at most 1.2 s, sound or not */
+    const a=ac(),woke=a&&a.state!=="running"?Promise.race([a.resume(),new Promise(r=>setTimeout(r,1200))]):0;
+    Promise.resolve(woke).catch(()=>{}).finally(()=>{startUp();if(dark)st.hidden=true /* the opening, already on top, covers it from here */})};
   st.addEventListener("pointerdown",begin);addEventListener("keydown",begin,true)}
 else startUp();
 }

@@ -37,7 +37,7 @@ export async function micCapture({ onAudio }) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
   sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
   src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
-  if (ctx.state === "suspended") await ctx.resume().catch(() => {});
+  if (ctx.state === "suspended") await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); // iOS Safari's resume() can hang (19 Dec)
   return { stop() { try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); } };
 }
 
