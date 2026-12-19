@@ -138,11 +138,12 @@ const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensure
    silence) and reused for every piece of speech; until then, a new element as before. */
 setMicAudio(()=>ac()); /* the microphone listens through the page's own audio, already woken by a tap (iPhone) */
 const VPOOL=[];let vpi=0;
-function wakeVoiceAudio(){if(VPOOL.length)return;for(let i=0;i<3;i++){const a=new Audio();a.preload="auto";a.src=SILENT_WAV;
-  try{const p=a.play();if(p&&p.then)p.then(()=>a.pause(),()=>{})}catch{}VPOOL.push(voiceRoute(a))}
-  removeEventListener("touchend",wakeVoiceAudio,true);removeEventListener("pointerdown",wakeVoiceAudio,true)}
-addEventListener("touchend",wakeVoiceAudio,true);addEventListener("pointerdown",wakeVoiceAudio,true);
-const cloudVoice=createCloudVoice({config,makeAudio:()=>{if(!VPOOL.length)return voiceRoute(new Audio());const a=VPOOL[vpi++%VPOOL.length];a.onended=a.onerror=null;return a}});
+/* 19 Dec (2): Safari counts a touchend or a click as the tap, not a pointerdown, so the waking now happens there, and an
+   element counts as woken only once its silent play really started; until all are, every tap tries again. */
+function wakeVoiceAudio(){if(!VPOOL.length)for(let i=0;i<3;i++){const a=new Audio();a.preload="auto";VPOOL.push(voiceRoute(a))}
+  for(const a of VPOOL){if(a.woken)continue;try{a.src=SILENT_WAV;const p=a.play();if(p&&p.then)p.then(()=>{a.woken=true;a.pause();if(VPOOL.every(x=>x.woken)){removeEventListener("touchend",wakeVoiceAudio,true);removeEventListener("click",wakeVoiceAudio,true)}},()=>{})}catch{}}}
+addEventListener("touchend",wakeVoiceAudio,true);addEventListener("click",wakeVoiceAudio,true);
+const cloudVoice=createCloudVoice({config,makeAudio:()=>{const ready=VPOOL.filter(x=>x.woken);if(!ready.length)return voiceRoute(new Audio());const a=ready[vpi++%ready.length];a.onended=a.onerror=null;return a}});
 /* "Save what Orion just said" (Settings, Voice): the last answer spoken wholly in your voice, downloaded as an MP3 on this computer */
 $("saveans").onclick=()=>{const b=cloudVoice.lastRecording();if(!b){$("savedesc").textContent="Nothing to save yet: ask Orion something with \u201cYour voice\u201d chosen, let it finish speaking, then press Save.";return}
   const u=URL.createObjectURL(b),a=document.createElement("a"),d=new Date(),pad=n=>String(n).padStart(2,"0");a.href=u;a.download=`Orion - last answer ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.mp3`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);

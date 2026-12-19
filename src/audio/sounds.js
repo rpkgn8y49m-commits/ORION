@@ -21,9 +21,9 @@ function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext
   NOISE=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const nd=NOISE.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}catch(e){AC=null}}
   if(AC&&AC.state!=="running"&&AC.state!=="closed")AC.resume().catch(()=>{});return AC}
 /* iOS: a tap is the only moment the audio may start, and a short silent sound played in it keeps it started */
-function unlockOnTap(){const go=()=>{const a=ac();if(!a)return;if(a.state==="running"){removeEventListener("touchend",go,true);removeEventListener("pointerdown",go,true);return}
+function unlockOnTap(){const go=()=>{const a=ac();if(!a)return;if(a.state==="running"){removeEventListener("touchend",go,true);removeEventListener("pointerdown",go,true);removeEventListener("click",go,true);return}
   try{const b=a.createBuffer(1,1,a.sampleRate),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}};
-  addEventListener("touchend",go,true);addEventListener("pointerdown",go,true)}
+  addEventListener("touchend",go,true);addEventListener("pointerdown",go,true);addEventListener("click",go,true)}
 unlockOnTap();
 function bus(t0,dur,v,att,pan,rev){const P=get(),a=AC,g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(.0002,v*P.vol),t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan||0;g.connect(p);n=p}n.connect(OUT);if(rev){const s=a.createGain();s.gain.value=rev;n.connect(s);s.connect(HALL&&REV2?REV2:REV)}return g}
