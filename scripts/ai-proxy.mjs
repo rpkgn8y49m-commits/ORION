@@ -152,7 +152,7 @@ export function createAIHandler({ config, makeClient = defaultClient(config), lo
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host) return json(res, 403, { reason: "default", message: "Not from this page" });
+      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default", message: "Not from this page" });
     }
     let body = "", size = 0;
     try {

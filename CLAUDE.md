@@ -590,6 +590,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 - Keys live only in .env on the machine running the server: never in the browser, the repo,
   logs or messages. The server logs errors without message content.
 - The server listens only on this machine (127.0.0.1) and refuses requests from other sites.
+  Phone and Mac (roadmap 6c, 19 Dec): through Tailscale only. `tailscale serve --bg 5173` on the mini PC gives an https
+  address on the user's own tailnet that forwards to 127.0.0.1, so the server still listens only here; the proxies accept a
+  page whose origin matches the Host or the X-Forwarded-Host that Tailscale's local proxy adds. Never Funnel (public).
 
 ## Commands
 ```bash

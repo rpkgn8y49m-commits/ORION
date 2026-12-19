@@ -234,7 +234,7 @@ export function createLocalHandler({ config, fetchImpl = globalThis.fetch }) {
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host) return reply(403, { reason: "bad-request" });
+      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return reply(403, { reason: "bad-request" });
     }
     let body;
     try { body = JSON.parse(await readBody(req, config.server.maxBodyBytes)); } catch (e) { return reply(e.status || 400, { reason: "bad-request" }); }

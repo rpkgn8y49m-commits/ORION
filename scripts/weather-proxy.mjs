@@ -70,7 +70,7 @@ export function createWeatherHandler({ config, fetchImpl = globalThis.fetch, log
     if (origin) {
       let host = null;
       try { host = new URL(origin).host; } catch { /* malformed origin */ }
-      if (host !== req.headers.host) return json(res, 403, { reason: "default" });
+      if (host !== req.headers.host && host !== req.headers["x-forwarded-host"]) return json(res, 403, { reason: "default" });
     }
     let body = "";
     try {
