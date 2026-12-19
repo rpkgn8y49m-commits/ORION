@@ -33,7 +33,8 @@ export function reviveLocal({ config, what = "server", platform = process.platfo
   if (what === "load" && !model) return false;
   revivedAt[what] = now;
   try {
-    const args = what === "load" ? ["load", model, "-y"] : ["server", "start", "--port", m[2]];
+    const ctx = config?.local?.contextLength; // 19 Dec: LM Studio loaded LFM with 128000 by default, filling the graphics memory
+    const args = what === "load" ? ["load", model, ...(ctx ? ["--context-length", String(ctx)] : []), "-y"] : ["server", "start", "--port", m[2]];
     const child = run(lms, args, { detached: true, stdio: "ignore", windowsHide: true });
     child.on?.("error", () => {}); child.unref?.();
     console.log(what === "load" ? "Orion: LM Studio had no model loaded, so " + model + " is being loaded"

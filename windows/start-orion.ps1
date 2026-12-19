@@ -37,7 +37,10 @@ if ($brainUrl -and (Test-Path $lms)) {
   if ($m -and (BrainUp)) {
     $model = $m.Matches[0].Groups[1].Value.Trim().Trim('"')
     $loaded = (cmd /c "`"$lms`" ps 2>&1" | Out-String)
-    if ($loaded -match "No models") { Start-Process -FilePath $lms -ArgumentList "load $model -y" -WindowStyle Hidden }
+    $ctx = "16384"
+    $c = Select-String -Path $envFile -Pattern '^\s*ORION_LOCAL_CONTEXT\s*=\s*(\d+)' | Select-Object -Last 1
+    if ($c) { $ctx = $c.Matches[0].Groups[1].Value }
+    if ($loaded -match "No models") { Start-Process -FilePath $lms -ArgumentList "load $model --context-length $ctx -y" -WindowStyle Hidden }
   }
 }
 
