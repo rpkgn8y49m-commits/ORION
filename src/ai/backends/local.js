@@ -31,11 +31,13 @@ export function searchWords(words, messages = []) {
 }
 
 /* The search results, given to the local model as a note on the question (this ask only: the history is unchanged). */
-export function withResults(messages, q, results) {
+export function withResults(messages, q, results, feed = null) {
   const at = messages.map((m) => m.role).lastIndexOf("user");
   if (at < 0) return messages;
   const list = results.map((r, i) => `${i + 1}. ${r.title}\n${r.snippet}\n${r.url}`).join("\n\n");
-  const note = `Web search for "${q}" (from this machine, just now):\n\n${list}\n\nAnswer from these results, saying roughly how recent they are. If they don't answer it, reply with only: ESCALATE: none.`;
+  const note = feed // BBC's own top stories (local-proxy feedFor): real headlines, to be read as headlines
+    ? `BBC ${feed === "sport" ? "Sport" : "News"}'s top stories right now (from this machine, just now):\n\n${results.map((r, i) => `${i + 1}. ${r.title}: ${r.snippet}`).join("\n")}\n\nSay these are from BBC ${feed === "sport" ? "Sport" : "News"}, then give the first five as headlines, one short sentence each, in your own words. Nothing else: no web addresses, no page names, no lists of sections.`
+    : `Web search for "${q}" (from this machine, just now):\n\n${list}\n\nAnswer from these results, saying roughly how recent they are. If they don't answer it, reply with only: ESCALATE: none.`;
   const out = messages.slice();
   out[at] = { ...out[at], note: [out[at].note, note].filter(Boolean).join("\n\n") };
   return out;
@@ -71,7 +73,7 @@ export function createLocalBackend({ fetchImpl = (...a) => globalThis.fetch(...a
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
         if (!found.results?.length) { yield* say(found.reason === "no-search" || found.reason === "no-server" ? "no-search" : "not-found"); return; }
-        r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true, webOnly: true }, signal);
+        r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results, found.feed), tools, ...model, canEscalate: true, webOnly: true }, signal);
         if (r.reason) { yield { type: "error", reason: localReason(r.reason) }; return; }
         if (r.escalate) { yield* say("not-found"); return; }
       }
@@ -107,7 +109,7 @@ export function createHybridBackend({ cloud, isOnline = () => true, fetchImpl = 
         const q = searchWords(r.search, messages); // only the local model's search words go out, never the conversation
         yield { type: "progress", steps: STEPS, at: 1 };
         const found = await post(fetchImpl, config.ai.endpoints.search, { q }, signal);
-        if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results), tools, ...model, canEscalate: true }, signal);
+        if (found.results?.length) r = await post(fetchImpl, config.ai.endpoints.local, { system, messages: withResults(messages, q, found.results, found.feed), tools, ...model, canEscalate: true }, signal);
       }
       if (r.reason || r.escalate || (!r.text && !r.calls?.length)) { yield* toClaude(2); return; }
       if (r.text) yield { type: "text", text: r.text };

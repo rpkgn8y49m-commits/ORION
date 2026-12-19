@@ -192,10 +192,37 @@ export function keepWarm({ config, fetchImpl = globalThis.fetch, setTimer = setI
   return () => clearTimer(t);
 }
 
+/* 19 Dec: asked for "the news", a web search gave the local model page headings ("BBC News - Home", "Latest news &
+   headlines") and it read those out. For the news or sport in general, BBC's own list of top stories is read instead:
+   real headlines with a line each. A question about something in particular still searches. */
+const FILLER = /\b(bbc|news|headlines?|sport|sports|uk|british|world|today'?s?|tonight'?s?|latest|top|main|current|breaking|stories|story|the|what|whats|what's|is|are|in|on|of|for|me|tell|give|read|show|any|some|please|now|this|morning|evening|afternoon|\d{1,2}|december|january|2026|2027)\b/gi;
+export function feedFor(words, config) {
+  const w = String(words || "").toLowerCase();
+  if (!/\b(news|headlines?)\b/.test(w) && !/\bsports?\b/.test(w)) return null;
+  if (w.replace(FILLER, " ").replace(/[^a-z]+/g, " ").trim()) return null; // about something in particular: search
+  return /\bsports?\b/.test(w) ? config.search.sportFeed : config.search.newsFeed;
+}
+export function readFeed(xml, n = 8) {
+  const text = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  const tag = (item, t) => text((item.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, "i")) || [])[1]);
+  return [...String(xml).matchAll(/<item\b[\s\S]*?<\/item>/gi)].slice(0, n)
+    .map((m) => ({ title: tag(m[0], "title").slice(0, 160), url: tag(m[0], "link").slice(0, 300), snippet: tag(m[0], "description").slice(0, 300) }))
+    .filter((x) => x.title);
+}
+
 /* The search, through SearXNG (your own, on this machine) or Brave. Only the words go out. */
 export async function webSearch({ config, q, fetchImpl = globalThis.fetch, signal }) {
   const words = String(q || "").trim().slice(0, 120), n = config.search.results;
   if (!words || config.search.kind === "none") return { reason: "no-search" };
+  const feed = feedFor(words, config);
+  if (feed) {
+    try {
+      const f = await fetchImpl(feed, { signal, headers: { accept: "application/rss+xml, application/xml, text/xml" } });
+      const list = f.ok ? readFeed(await f.text()) : [];
+      if (list.length) return { results: list, feed: /sport/i.test(feed) ? "sport" : "news" };
+    } catch (e) { if (signal?.aborted) throw e; } // no feed: search as before
+  }
   let r;
   try {
     if (config.search.kind === "searxng") {
