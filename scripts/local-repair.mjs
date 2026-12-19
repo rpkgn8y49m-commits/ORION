@@ -11,7 +11,11 @@ const SEARCHY = new Set(["escalate", "web_search", "search", "search_web", "brow
 const WEB_QUESTION = /^(?:\w+[, ]+)?(who (won|is winning|scored|plays)|what('?s| is| was| were) the (score|scores|result|results|latest|news|headlines|price)|(the )?(latest|today'?s) (news|headlines|scores?|results?)|any (news|headlines)|(tell me |give me |read me )?(the )?(news|headlines)|news headlines|how did .{1,30} (do|get on|play)|did .{1,30} win|when (is|does|do) .{1,40} (open|close|kick off|start))\b/i;
 const NOTE_NAME = /\b(?:my|the|our)\s+([a-z][\w'-]*(?:\s+[a-z][\w'-]*)?)\s+(?:list|note)s?\b/i;
 const REFUSES = /^\s*(i'?m sorry|sorry|apologies)\b[^.!?]{0,30}\b(i )?(can(no|')t|am unable|'m unable|am not able|'m not able)\b/i;
-const CANT_NOW = /\b(not able to|unable to|can(no|')t)\s+(pull up|give you|tell you|show you|get|fetch|access|check|look up|confirm)\b[^.!?]{0,60}\b(real[- ]?time|live|today|current|latest|right now|at the moment|news|headlines|scores?|results?|prices?|opening)/i;
+const CANT_NOW = /\b(not able to|unable to|can(no|')t)\s+(pull( up)?|give you|tell you|show you|get|fetch|access|check|look up|confirm|see)\b[^.!?]{0,60}\b(real[- ]?time|live|today|tonight|yesterday|last night|current|latest|recent|right now|at the moment|news|headlines|scores?|results?|matches|prices?|opening|hours)|\b(don'?t|do not|doesn'?t) have (any )?(access to )?(current|live|up[- ]to[- ]date|real[- ]?time|recent|today'?s|the latest) (data|information|info|results|scores|news|figures|details)/i;
+// 19 Dec, the last misses: "read me the email from Jordan" answered "I'm unable to read emails…"; "goodnight Orion" answered
+// "Goodnight!" without sleeping. When the words make the tool plain, use it.
+const FROM_EMAIL = /\b(?:read|open|show|what(?:'s| is| does| did)?)\b.{0,25}\b(e-?mail|message|text)s?\b.{0,20}\bfrom\s+([A-Z]?[a-z][\w'-]+)|\b([A-Z][\w-]+)'s\s+(e-?mail|message|text)\b/i;
+const SLEEP = /^(?:ok(?:ay)?\s+|right\s+|alright\s+)?(goodnight|good night|night night|go to sleep|sleep now|time for bed)\b[\s\w,.!]*$/i;
 
 const clean = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
@@ -23,6 +27,13 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
     return { escalate: true, search: said.slice(0, 120) };
   if (!got.calls?.length) {
     const t = clean(got.text);
+    if (SLEEP.test(said) && (have.size === 0 || have.has("go_to_sleep"))) return { text: t, calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "go_to_sleep", input: {} }] };
+    const m = said.match(FROM_EMAIL);
+    if (m) {
+      const kind = (m[1] || m[4] || "").toLowerCase(), who = m[2] || m[3];
+      const name = /mail/.test(kind) ? "read_email" : "read_message";
+      if (who && (have.size === 0 || have.has(name))) return { text: "", calls: [{ id: `local_fix_${Date.now().toString(36)}`, name, input: { from: who } }] };
+    }
     if (canEscalate && (CANT_NOW.test(t) || (REFUSES.test(t) && t.length < 400))) return { escalate: true, search: null };
     return got;
   }
