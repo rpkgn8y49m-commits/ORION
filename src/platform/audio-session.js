@@ -1,8 +1,11 @@
-/* iPhone Safari's audio session (navigator.audioSession, Safari 17+). 19 Dec: forcing "playback" (to be heard with the
- * ringer switch on silent) blocked the microphone, and switching between "playback" and "play-and-record" around each
- * listen made Safari drop the sound of the next answer. So Orion leaves the session to Safari ("auto": it allows the mic
- * while one is open) and plays your voice through a plain audio element there, which the silent switch doesn't mute
- * (app-legacy voiceRoute). These stay as the one place to change it. */
-export function micOpening() {}
-export function micClosed() {}
-export function playbackSession() { try { if (navigator.audioSession && navigator.audioSession.type !== "auto") navigator.audioSession.type = "auto"; } catch { /* not this browser */ } }
+/* iPhone Safari's audio session (navigator.audioSession, Safari 17+; elsewhere nothing happens). 19 Dec, after three goes:
+ * - while a microphone is open: "play-and-record" (the only type that lets it record);
+ * - otherwise: "playback", which sends sound to the loudspeaker. Left to Safari ("auto"), the session stayed in its call
+ *   mode after the mic closed, and your voice came out of the quiet earpiece.
+ * Your voice plays through a plain audio element on the iPhone (app-legacy voiceRoute), which keeps playing through the
+ * switch, and Orion never opens the mic while it speaks there (no interrupt-by-talking). */
+let open = 0;
+const set = (type) => { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch { /* not this browser */ } };
+export function micOpening() { open++; set("play-and-record"); }
+export function micClosed() { open = Math.max(0, open - 1); if (!open) set("playback"); }
+export function playbackSession() { if (!open) set("playback"); }
