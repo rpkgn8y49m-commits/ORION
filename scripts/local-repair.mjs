@@ -25,6 +25,7 @@ const OFF_TOPIC = /\b(location|located|physically|where you are|weather|forecast
 export const SMALL_TALK_REPLIES = ["I'm doing well, thanks for asking. How's your day going?", "All good here, thanks. How about you?",
   "Pretty good, thanks. What are you up to today?", "I'm well, thank you. How are things with you?"];
 let smallTalkN = 0;
+const OPENED = /\b(opened|opening|i'?ve open|it'?s (?:now )?(?:open|up|on (?:the |your )?screen)|now showing|here it is|launched|launching)\b/i;
 // curly quotes and the non-breaking hyphen small models like ("I don’t have real‑time data") read as plain ones
 const clean = (s) => String(s || "").replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u2010-\u2013]/g, "-").replace(/\s+/g, " ").trim();
 
@@ -45,6 +46,10 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
   // 20 Dec: "delete my notes" answered "I can't, because of metadata": the words make it plain, so it is that tool (it asks first)
   if (DELETE_NOTES.test(said.replace(/^(?:orion[, ]+|ok(?:ay)?[, ]+)+/i, "").replace(/[.!?]+$/, "")) && (have.size === 0 || have.has("delete_all_notes")))
     return { text: "", calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "delete_all_notes", input: {} }] };
+  // 20 Dec: "open BBC iPlayer" was answered "I've opened it, it's on the screen" with nothing opened: said it, so do it
+  const openAsk = said.match(/^(?:orion[, ]+)?(?:please |can you |could you )?(?:open|launch|load|take me to|go to|bring up|pull up|visit)\s+(?:the\s+)?(.{2,60}?)[.!?]*$/i);
+  if (openAsk && !got.calls?.length && OPENED.test(clean(got.text)) && (have.size === 0 || have.has("open_website")))
+    return { text: "", calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "open_website", input: { site: openAsk[1] } }] };
   if (!got.calls?.length) {
     const t = clean(got.text);
     if (SLEEP.test(said) && (have.size === 0 || have.has("go_to_sleep"))) return { text: t, calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "go_to_sleep", input: {} }] };

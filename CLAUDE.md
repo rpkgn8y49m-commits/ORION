@@ -437,7 +437,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   search result, DuckDuckGo's !ducky), "search YouTube for …": the site opens in its own window ("orion-web", ui/web-window.js);
   "back to Orion" or "close YouTube" closes it. A browser may block a window not opened by a tap: then a button under the
   message box opens it (the hub's Edge is started with --disable-popup-blocking, start-orion.ps1). Orion's own things ("open
-  settings", "open my shopping list") are never websites (ORION_THINGS).
+  settings", "open my shopping list") are never websites (ORION_THINGS). Names as Whisper writes them ("BBC I player", "you tube", a
+  trailing "please") still match (site-intent tidy, spaces ignored); a local reply that only says it opened a site with no
+  tool really calls open_website (local-repair OPENED, 20 Dec: "open BBC iPlayer" was answered "it's on the screen").
   iPhone (20 Dec): the mic chime plays before the mic opens (330 ms; opening it mid-chime switched the sound to call mode,
   scratchy and quiet), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
   to full scale and about 1.6 times more through a soft limiter (a page can't set its own volume there).

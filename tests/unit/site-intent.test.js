@@ -33,3 +33,13 @@ test("Deezer: only the words are sent, songs come back tidy", async () => {
   await findTracks({ config: { music: { deezerUrl: "https://api.deezer.example" } }, q: "", fetchImpl });
   assert.equal(asked[1], "https://api.deezer.example/chart/0/tracks?limit=8");
 });
+
+test("websites as Whisper writes them, and a model that only says it opened one is made to open it", async () => {
+  assert.equal(siteIntent("open BBC I player")?.name, "BBC iPlayer");
+  assert.equal(siteIntent("Open BBC iPlayer, please.")?.name, "BBC iPlayer");
+  assert.equal(siteIntent("open you tube")?.name, "YouTube");
+  assert.equal(siteIntent("Open settings, please."), null);
+  const { repairReply } = await import("../../scripts/local-repair.mjs");
+  const r = repairReply({ text: "I've opened BBC iPlayer, it's on the screen.", calls: [] }, { asked: "Open the BBC eye player", tools: [{ name: "open_website" }] });
+  assert.deepEqual(r.calls.map((c) => [c.name, c.input.site]), [["open_website", "BBC eye player"]]);
+});

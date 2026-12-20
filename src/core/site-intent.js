@@ -30,7 +30,8 @@ export const SITES = {
 /* things on Orion's own screen, never a website */
 const ORION_THINGS = /^(?:my |the )?(?:settings|sound settings|look settings|voice settings|notes?|.*\b(?:list|note)s?|e-?mails?|inbox|messages?|texts?|briefing|pipeline|conversation|history|calculator|tasks?|to-?do(?: list)?|weather|reminders?|alarms?|timers?|keyboard|last message|first one|second one|third one|next one|it|that|this)$/i;
 const tidy = (s) => String(s || "").toLowerCase().replace(/['\u2019]/g, "'").replace(/[!?]+/g, "").replace(/\s+/g, " ").trim()
-  .replace(/^(?:(?:hey |ok |okay )?orion,? )+/, "").replace(/^(?:please |can you |could you |would you )+/, "").replace(/[.,]+$/, "").replace(/ please$/, "").trim();
+  .replace(/^(?:(?:hey |ok |okay )?orion,? )+/, "").replace(/^(?:please |can you |could you |would you )+/, "").replace(/,/g, "").replace(/[.]+$/, "").replace(/ (?:please|for me|now)$/, "").replace(/[.]+$/, "").trim()
+  .replace(/\b(?:i|eye)[ -]player\b/g, "iplayer").replace(/\byou tube\b/g, "youtube").replace(/\bnet flicks\b/g, "netflix");
 
 export function siteIntent(text) {
   const t = tidy(text);
@@ -41,7 +42,8 @@ export function siteIntent(text) {
   const verb = m[1], said = !!m[3];
   const name = m[2].replace(/ dot /g, ".").replace(/^www\./, "").trim();
   if (!said && ORION_THINGS.test(name)) return null;
-  if (SITES[name]) return { name: SITES[name][0], url: SITES[name][1] };
+  const flat = name.replace(/[\s.'-]/g, ""), key = SITES[name] ? name : Object.keys(SITES).find((k) => k.replace(/\s/g, "") === flat);
+  if (key) return { name: SITES[key][0], url: SITES[key][1] };
   if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(name)) return { name, url: "https://" + name };
   if (said || /^(take me to|go to|visit|navigate to|head to)$/.test(verb)) {
     if (name.split(" ").length > 6 || ORION_THINGS.test(name)) return null;
