@@ -3,7 +3,10 @@
  * together through a small speaker), a low drone that breathes while Orion is compromised, and the dull clunk of the
  * red arcs stepping round.
  *
- * createRogueSounds(ctx, out) → { static(seconds, volume), tone(seconds, volume), clunk(volume), drone(level, seconds), wink(volume) }
+ * 20 Dec: the takeover types its words on black, each letter a dry mechanical key click (key), and ends with one low
+ * alarm tone (alarm); the announcer and the test-card tone are no longer used in it.
+ *
+ * createRogueSounds(ctx, out) → { static(seconds, volume), tone(seconds, volume), clunk(volume), drone(level, seconds), wink(volume), key(volume), alarm(volume) }
  *   ctx/out: the shared AudioContext and its output (audio/sounds.js). volume: the Sounds volume (0..1).
  *   Each does nothing while the audio is held back. */
 export function createRogueSounds(ctx, out) {
@@ -45,6 +48,28 @@ export function createRogueSounds(ctx, out) {
     clunk(volume = 1) {
       if (!ok() || volume <= 0) return;
       blip(0, 95, 0.09, 0.1 * volume); blip(0, 2400, 0.012, 0.018 * volume, "square");
+    },
+    /* one key of an old terminal: a short dry tick, a little different every time */
+    key(volume = 1) {
+      if (!ok() || volume <= 0) return;
+      const t = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = noise(); s.playbackRate.value = 0.8 + Math.random() * 0.5;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2600 + Math.random() * 1400; bp.Q.value = 2.5;
+      const g = ctx.createGain(), v = (0.16 + Math.random() * 0.06) * volume;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.03);
+      s.connect(bp).connect(g).connect(out); s.start(t, Math.random() * 0.5); s.stop(t + 0.04);
+      blip(0, 140 + Math.random() * 40, 0.035, 0.05 * volume);
+    },
+    /* one low alarm: a dark, heavy tone that sags a little and fades, once */
+    alarm(volume = 1) {
+      if (!ok() || volume <= 0) return;
+      const t = ctx.currentTime, len = 2.2, g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(220, t + len); lp.Q.value = 3;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2 * volume, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+      for (const [hz, type] of [[73.4, "sawtooth"], [73.9, "square"], [36.7, "sine"]]) {
+        const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz * 0.94, t + len);
+        o.connect(lp); o.start(t); o.stop(t + len + 0.05);
+      }
+      lp.connect(shaper(2)).connect(g).connect(out);
     },
     /* a single low pulse, under the red wink after Orion is restored */
     wink(volume = 1) { if (ok() && volume > 0) blip(0, 55, 0.6, 0.22 * volume); },

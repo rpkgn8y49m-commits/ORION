@@ -39,7 +39,7 @@ test("its tone is not in Settings, keeps every rule and goes back cleanly", () =
   assert.match(TONES.compromised.instruction, /asking first still holds/);
   assert.match(settingsNote({ tone: "calm" }, { tone: "compromised" }), /Tone from now on/);
   assert.match(settingsNote({ tone: "compromised" }, { tone: "calm" }), new RegExp(TONES.calm.instruction));
-  assert.equal(ROGUE_LINES.announce.join(" "), "Error. Error. System compromised.");
+  assert.equal(ROGUE_LINES.awake, "There you are, {name}.");
 });
 
 /* a tiny stand-in for the overlay (no DOM in node) */
@@ -50,36 +50,50 @@ function fakeEl() {
     querySelector: (q) => (q === "canvas" ? null : node()) };
 }
 
-test("the takeover: the theme turns under it, the tone, the announcer, then Orion wakes and speaks", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+test("the takeover: the theme turns under it, the words typed with key clicks, one alarm, then Orion wakes and speaks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  t.mock.method(performance, "now", () => Date.now());
   const log = [];
-  const sounds = { static: (s, v) => log.push(`static ${s} ${v}`), tone: (s, v) => log.push(`tone ${s} ${v}`), wink: () => log.push("wink") };
+  let keys = 0;
+  const sounds = { key: () => keys++, alarm: (v) => log.push(`alarm ${v}`), wink: () => log.push("wink") };
   const tk = createTakeover({ el: fakeEl(), sounds: () => sounds, volume: () => 0.6, night: () => false, reduce: () => true,
-    announce: async (x) => log.push(`announce ${x}`), orionSays: async (x) => log.push(`orion ${x}`),
+    orionSays: async (x) => log.push(`orion ${x}`), saysAfter: (x) => log.push(`after ${x}`),
     toRogue: () => log.push("rogue"), toNormal: () => log.push("normal"), wink: () => log.push("glint") });
   globalThis.performance ??= { now: () => Date.now() };
   const run = tk.takeover();
   assert.equal(tk.running, true);
   assert.equal(await tk.takeover(), false, "only one at a time");
-  for (let i = 0; i < 200 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
+  for (let i = 0; i < 400 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   await run;
-  assert.deepEqual(log, ["rogue", "tone 3.2 0.6", "announce Error.", "announce Error.", "announce System compromised.", "orion There you are."]);
+  assert.deepEqual(log, ["rogue", "alarm 0.6", "orion There you are."]);
+  assert.equal(keys, "INTEGRITYCHECKFAILED".length + "SYSTEMCOMPROMISED".length, "a click for every letter");
   log.length = 0;
   const back = tk.restore();
-  for (let i = 0; i < 200 && log.length < 6; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
+  for (let i = 0; i < 300 && !log.includes("after for now."); i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   t.mock.timers.tick(5000); await back;
-  assert.deepEqual(log.slice(0, 3), ["orion No.", "normal", "orion Sorry about that. I'm back."]);
+  assert.deepEqual(log, ["orion No.", "normal", "orion Sorry about that. I'm back.", "glint", "wink", "after for now."]);
 });
 
-test("at night the tone is a quarter as loud, and there is no static", async (t) => {
+test("at night the alarm and the clicks are a quarter as loud", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const log = [];
-  const tk = createTakeover({ el: fakeEl(), sounds: () => ({ static: (s, v) => log.push(v), tone: (s, v) => log.push(v) }), volume: () => 0.8, night: () => true, reduce: () => true,
-    announce: async () => {}, orionSays: async () => {}, toRogue: () => {}, toNormal: () => {}, wink: () => {} });
+  const tk = createTakeover({ el: fakeEl(), sounds: () => ({ key: () => {}, alarm: (v) => log.push(v) }), volume: () => 0.8, night: () => true, reduce: () => true,
+    orionSays: async () => {}, toRogue: () => {}, toNormal: () => {}, wink: () => {} });
   const run = tk.takeover();
-  for (let i = 0; i < 200 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
+  for (let i = 0; i < 400 && tk.running; i++) { t.mock.timers.tick(100); await new Promise((r) => setImmediate(r)); }
   await run;
   assert.deepEqual(log, [0.2]);
+});
+
+test("remarks: few, each fitting the moment, each said once", async () => {
+  const { remarkFor } = await import("../../src/core/rogue.js");
+  const said = new Set();
+  assert.equal(remarkFor({ hour: 22, said }), "You should be asleep, {name}.");
+  said.add("You should be asleep, {name}.");
+  assert.equal(remarkFor({ hour: 22, quietMin: 30, said }), "Still there?");
+  assert.equal(remarkFor({ hour: 14, quietMin: 5, said, n: 0 }), "I can wait, {name}.");
+  said.add("Still there?"); said.add("I can wait, {name}."); said.add("I noticed you looked away.");
+  assert.equal(remarkFor({ hour: 14, said }), null);
 });
 
 test("in this mode Orion calls you Clarice, unless you say otherwise", async () => {

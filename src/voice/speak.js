@@ -38,12 +38,13 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
     } finally { clearTimeout(t); }
   }
 
-  function play(data, piece, { rate, volume, onWord, onStart }, me) {
+  function play(data, piece, { rate, volume, onWord, onStart, loose = false }, me) {
     return new Promise((done, fail) => {
       const url = URL.createObjectURL(b64ToBlob(data.audio, data.type || "audio/mpeg"));
       const a = audio = makeAudio();
       a.src = url; a.playbackRate = rate; a.volume = volume;
-      if ("preservesPitch" in a) a.preservesPitch = true;
+      const keep = !loose; // 20 Dec: the corrupted voice is played slower with its pitch let go, so it comes out deeper
+      if ("preservesPitch" in a) a.preservesPitch = keep; if ("webkitPreservesPitch" in a) a.webkitPreservesPitch = keep;
       const words = data.words || [];
       let next = 0, over = false;
       const at = (i) => piece.start + piece.back(i);
@@ -62,7 +63,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
   /* source: the answer, or a live text still arriving (core/live-text.js): each piece is asked for as soon as it is whole.
    * transform(pieceText) → { text, back(i) }: what the voice says for that piece ("9 degrees" for 9°C, voice/spoken.js);
    * every index handed back (onWord, onFail) is in the source text. keep: remember the sound for this visit (short cues). */
-  function speak(source, { rate = 1, volume = 1, onWord = () => {}, onEnd = () => {}, onFail = () => {}, onStart = () => {}, transform = null, keep = false } = {}) {
+  function speak(source, { rate = 1, volume = 1, onWord = () => {}, onEnd = () => {}, onFail = () => {}, onStart = () => {}, transform = null, keep = false, loose = false } = {}) {
     cancel();
     const me = ++run, live = asLive(source), max = config.voice.chunkChars;
     let started = false;
@@ -105,8 +106,8 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
           if (me !== run || !data) return;
           const next = fetchNext(cur.p);
           got.push(b64ToBlob(data.audio, data.type || "audio/mpeg"));
-          try { await play(data, cur.p, { rate, volume, onWord, onStart: first }, me); }
-          catch (e) { if (me !== run) return; await play(data, cur.p, { rate, volume, onWord, onStart: first }, me); }
+          try { await play(data, cur.p, { rate, volume, onWord, onStart: first, loose }, me); }
+          catch (e) { if (me !== run) return; await play(data, cur.p, { rate, volume, onWord, onStart: first, loose }, me); }
           if (me !== run) return;
           waiting = true;
           const j = await next;

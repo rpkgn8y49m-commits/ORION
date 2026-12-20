@@ -92,7 +92,9 @@ export const SCHEMA = [
 
   // ---- music: Deezer's public search, through the Orion server (20 Dec) ----
   { path: "music.endpoint", env: "ORION_PUBLIC_MUSIC_ENDPOINT", type: "string", default: "/api/music", doc: "Orion server route that finds songs on Deezer for \"Orion, play …\"" },
-  { path: "music.widgetUrl", env: "ORION_PUBLIC_MUSIC_WIDGET_URL", type: "string", default: "https://widget.deezer.com/widget/dark/track/", doc: "Leave as it is: Deezer's own player, shown in Orion. Signed in to Deezer in that browser, whole songs play; otherwise 30-second previews" },
+  { path: "music.widgetUrl", env: "ORION_PUBLIC_MUSIC_WIDGET_URL", type: "string", default: "https://widget.deezer.com/widget/dark/track/", doc: "Leave as it is: Deezer's own small player (30-second previews only: Deezer allows no more in it)" },
+  { path: "music.full", env: "ORION_PUBLIC_MUSIC_FULL", type: "bool", default: true, doc: "Whole songs: open each song in Deezer's own web player in Orion's window (sign in to Deezer there once). false = 30-second previews in Orion's small player" },
+  { path: "music.fullUrl", env: "ORION_PUBLIC_MUSIC_FULL_URL", type: "string", default: "https://www.deezer.com/track/", doc: "Leave as it is: Deezer's web player page for one song" },
   { path: "music.deezerUrl", env: "ORION_MUSIC_DEEZER_URL", type: "string", default: "https://api.deezer.com", server: true, doc: "Leave as it is. Tests point this at a stand-in" },
   // ---- weather: the forecast from Open-Meteo (free, no key), through the Orion server ----
   { path: "weather.endpoint", env: "ORION_PUBLIC_WEATHER_ENDPOINT", type: "string", default: "/api/weather", doc: "Orion server route for the forecast and the town search" },

@@ -253,25 +253,35 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   takeover and restore, ui/rogue-orb.js drawn in place of the ring, audio/rogue-sounds.js, styles/rogue.css, shader 9 comC):
   "Orion compromised" (or picking the theme; on every brain, app-legacy rogueCommand) plays the takeover: a short silent burst
   of corruption (idea D from the mock-up, 11 Dec: the #rgx SVG filter on the page, strips sliding sideways and the colours
-  splitting red and blue, as if the bare program shows through; no TV static) (the theme turns under it), the test-card tone of an emergency broadcast while
-  ERROR pulses, a calm announcer (the computer's woman's voice, flat) "Error." "Error." (the second close on the first) "System compromised.", silence, then
-  a low drone, the red rings and the LED eye wake and Orion says "There you are." Compromised: three glowing red arcs
+  splitting red and blue, as if the bare program shows through; no TV static) (the theme turns under it), then black: "INTEGRITY
+  CHECK FAILED" and "SYSTEM COMPROMISED" typed out letter by letter, each a dry key click (rogue-sounds key), one low alarm
+  tone (alarm), silence, then a near-silent hum, the red rings and the eye wake and Orion says "There you are." (20 Dec, the
+  user's choice: the announcer voice and the test-card tone are gone; dev/announcer-lab.html stays for comparing voices). Compromised: three glowing red arcs
   stepping round with a quiet clunk, sixty ticks whose bright patch turns to face the pointer, a counter-turning dashed
   ring, erratic red moons, and in the centre an eye (20 Dec, the user's wish, realistic not gimmicky: a dark glass lens with
   a faint iris ring and one laser point, white-hot core, red bloom and a fine lens streak; it was a grid of red LEDs; the
   arcs, ticks, dashed ring and moons a third of their old weight) that follows the pointer in jumps, looks about,
   never blinks (the user's wish, 20 Dec); wide while listening, narrow and darting while thinking, staring for an OK, dim asleep, drawn 1.12 × the
-  ring; the clock steps aside; the lettering red (#wgR) with a rare twitch; the backdrop red smoke, veins pulsing on a slow
-  double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's own standard voice at
-  its normal pitch and speed (pickRogueVoice, ROGUE_VOICE; not your voice; a bespoke copy of your cloned voice later, docs/ROADMAP.md), in the hidden "compromised" tone (clipped, faintly ominous, still does
-  everything and still asks first); every 4 to 7 minutes resting it says something unprompted ("I'm still here."); a tap
+  ring; the clock steps aside; the lettering red (#wgR) with a rare twitch, and now and then one letter of the
+  logo wrong for a split second (compromised.js wrongLetter); every 20 to 60 s the whole ring flickers for a split second
+  (rogue-orb flickAt); the backdrop red smoke, veins pulsing on a slow
+  double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in your own voice, corrupted (20 Dec, the
+  user's choice; app-legacy sayCorrupt, audio/voice-fx.js): played 0.9 times as fast with the pitch let go (speak.js loose), so
+  deeper, then a heavier body, a metallic comb, a faint whispered double just behind and a soft saturation, and now and then a
+  stutter (two drop-outs). The voice always passes through voice-fx (off = straight through). On the iPhone only the deeper
+  pitch (the voice isn't routed there). Without your voice, the computer's own standard voice as before (pickRogueVoice,
+  ROGUE_VOICE). dev/announcer-lab.html has a "Your voice, corrupted" row to hear it. In the hidden "compromised" tone (clipped, faintly ominous, still does
+  everything and still asks first); now and then resting (every 9 to 15 minutes; fewer, sharper, each said once:
+  core/rogue.js remarkFor) it says something that fits the moment: "You should be asleep, Clarice." from 9 to 11pm, "Still
+  there?" after 20 minutes without you speaking, otherwise "I can wait" or "I noticed you looked away"; a tap
   on it: "Denied." It calls you by its own name for you, Clarice by default (P.rogueName; Settings → General → What Orion calls
   you when compromised, or "when you're compromised, call me …" any time, "call me …" while compromised; core/rogue.js
   rogueNameIntent): in the tone's name, "There you are, Clarice." and some remarks "Orion backup restore" (or another theme picked) brings Orion back to the theme it had before
-  (P.preRogue, Automatic included): "No.", the interference, "Sorry about that. I'm back.", and a few seconds later a red
-  glint winks once on the ring and "for now." shows and fades. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
+  (P.preRogue, Automatic included): "No.", the interference, then a struggle (the red pushes back through twice, body.pushback),
+  "Sorry about that. I'm back.", and a few seconds later a red glint winks once on the ring and "for now." shows and fades,
+  said in the corrupted voice. Asked while the takeover still plays, the restore follows as soon as it ends. Never in Automatic's lists. The chimes turn Sinister (audio/sounds.js
   every event one note (the user's rule): short sour bips (dbip) at their own pitches, a single low growl (dread) for error and sleep; also a choice in Settings → Sounds) unless sounds are off. The name is sung in a key that sounds wrong (launch.js WRONG_NOTES, wrong: true) when Orion starts or wakes compromised. Sounds at the Sounds volume; the
-  tone at a quarter from 11pm to 7am, and no drone, clunks or remarks then (or asleep, or off the assistant page).
+  clicks and alarm at a quarter from 11pm to 7am, and no hum, clunks or remarks then (or asleep, or off the assistant page).
 - Split ring (orb.js splitRing(); off since 16 Dec, see Waiting): only while thinking or working, the ring parts into two arcs (one
   slightly smaller) that turn round each other, faster the harder it works, with the inner dashed ring
   as before; they rejoin with a flash when done. The logo's ring is never split.
@@ -433,8 +443,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   tools/media.js play_music, music_control, open_website for the brain). "Orion, play Bohemian Rhapsody" / "put on some Queen" /
   "play some music" (Deezer's top songs): the Orion server searches Deezer (scripts/music-proxy.mjs, its public search, no
   account; platform/music.js page side) and the music card (ui/music-player.js, #music, bottom right; above the mic on a phone)
-  shows Deezer's own player (config music.widgetUrl): whole songs when signed in to Deezer in that browser, otherwise 30-second
-  previews. "Next song", "previous", "stop" (while playing), "stop the music"; ‹ › Stop on the card. "Take me to BBC News",
+  opens the song in Deezer's own web player in Orion's web window (config music.full, the default, music.fullUrl; 20 Dec:
+  Deezer's small embeddable player only ever plays 30 seconds, signed in or not, which is Deezer's rule), and the card shows what
+  plays with ‹ › Stop. Orion's browser on the hub has its own profile, so Deezer is signed in to there once ("open Deezer").
+  music.full false: 30-second previews in the small player in the card (music.widgetUrl). "Next song", "previous", "stop" (while playing), "stop the music"; ‹ › Stop on the card. "Take me to BBC News",
   "open YouTube", "go to amazon.co.uk", "take me to the Arsenal website" (anything else called a website goes to the first
   search result, DuckDuckGo's !ducky), "search YouTube for …": the site opens in its own window ("orion-web", ui/web-window.js);
   "back to Orion" or "close YouTube" closes it. A browser may block a window not opened by a tap: then a button under the

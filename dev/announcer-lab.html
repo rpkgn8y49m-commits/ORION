@@ -32,8 +32,16 @@
   <div id="status">Press any button to hear it.</div>
   <table id="grid"></table>
   <div id="pick"></div>
+  <h1 style="margin-top:48px">YOUR VOICE, CORRUPTED</h1>
+  <p>Evil Orion in your own cloned voice (Pocket TTS with your recording), through the corruption Orion now uses: deeper,
+    a metallic edge, a faint whispered double and the odd stutter. "As built" is exactly what Orion does; the others are
+    for comparison. Tell Claude if you want it stronger or lighter.</p>
+  <table id="own"></table>
 </main>
 <script type="module">
+import { createVoiceFx } from "/src/audio/voice-fx.js";
+const OWN = [["plain", "Your voice, untouched", 1, false, false], ["light", "Lighter", .95, true, false], ["built", "As built", .9, true, true], ["deeper", "Deeper still", .82, true, true]];
+const OWN_LINES = ["There you are, Clarice.", "You should be asleep, Clarice.", "for now."];
 const VOICES = [["alba", "Alba"], ["fantine", "Fantine"], ["cosette", "Cosette"], ["eponine", "Eponine"], ["azelma", "Azelma"]];
 const STYLES = [["clean", "Clean"], ["ship", "Ship's computer"], ["intercom", "Intercom"], ["cold", "Cold and close"]];
 const LINES = ["Error.", "Error.", "System compromised."];
@@ -44,10 +52,12 @@ let ac = null; const cache = new Map(); let playing = null;
 $("grid").innerHTML = `<tr><th></th>${STYLES.map(([, n]) => `<th>${n}</th>`).join("")}</tr>` +
   VOICES.map(([v, vn]) => `<tr><th>${vn}</th>${STYLES.map(([s, sn]) => `<td><button data-v="${v}" data-s="${s}" aria-label="${vn}, ${sn}">Play</button></td>`).join("")}</tr>`).join("");
 
+$("own").innerHTML = `<tr>${OWN.map(([, n]) => `<th>${n}</th>`).join("")}</tr><tr>${OWN.map(([k, n]) => `<td><button data-own="${k}" aria-label="${n}">Play</button></td>`).join("")}</tr>`;
+
 async function line(voice, text) {
   const key = voice + "|" + text; if (cache.has(key)) return cache.get(key);
   const job = (async () => {
-    const r = await fetch("/api/voice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, preset: voice }) });
+    const r = await fetch("/api/voice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(voice ? { text, preset: voice } : { text }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.audio) throw new Error(d.reason || "no audio");
     const bin = atob(d.audio), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -98,7 +108,28 @@ async function play(voice, style, btn) {
   status(`Playing: ${VOICES.find(([v]) => v === voice)[1]}, ${STYLES.find(([s]) => s === style)[1]}`);
   $("pick").style.display = "block"; $("pick").textContent = `Last played: ${VOICES.find(([v]) => v === voice)[1]} with ${STYLES.find(([s]) => s === style)[1]}.`;
 }
-document.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) play(b.dataset.v, b.dataset.s, b); });
+let glitchT = 0;
+async function playOwn(kind, btn) {
+  ac = ac || new AudioContext(); await ac.resume();
+  if (playing) { try { playing.forEach((s) => s.stop()); } catch {} playing = null; }
+  clearInterval(glitchT);
+  document.querySelectorAll("td button").forEach((b) => b.classList.remove("on"));
+  const [, name, rate, fxOn, glitch] = OWN.find(([k]) => k === kind);
+  btn.classList.add("load"); status("Making your voice's lines on the mini PC…");
+  let bufs;
+  try { bufs = await Promise.all(OWN_LINES.map((t) => line(null, t))); }
+  catch (e) { btn.classList.remove("load"); status(`Couldn't make your voice: ${e.message}. Is Pocket TTS running, with your recording set?`); return; }
+  btn.classList.remove("load"); btn.classList.add("on");
+  const out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6; out.connect(ac.destination);
+  const fx = createVoiceFx(ac); fx.output.connect(out); fx.set(fxOn);
+  let t = ac.currentTime + .1; playing = [];
+  bufs.forEach((b) => { const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; s.connect(fx.input); s.start(t); playing.push(s); t += b.duration / rate + 1.1; });
+  if (glitch) glitchT = setInterval(() => { if (Math.random() < .18) fx.glitch(); }, 1000);
+  setTimeout(() => clearInterval(glitchT), (t - ac.currentTime) * 1000);
+  status(`Playing: your voice, ${name.toLowerCase()}`);
+}
+document.addEventListener("click", (e) => { const o = e.target.closest("button[data-own]"); if (o) return playOwn(o.dataset.own, o);
+  const b = e.target.closest("button[data-v]"); if (b) play(b.dataset.v, b.dataset.s, b); });
 </script>
 </body>
 </html>

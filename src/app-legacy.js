@@ -26,6 +26,7 @@ import { createMusicSearch } from "./platform/music.js";
 import { createPrivateListener, serverTranscribe, setMicAudio } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
+import { createVoiceFx } from "./audio/voice-fx.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice, shortName } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
@@ -82,7 +83,7 @@ import { createReminderRing } from "./ui/reminder-ring.js";
 import { createSettingsActions } from "./ui/settings-actions.js";
 import { wireSettingsControls } from "./ui/settings-controls.js";
 import { createCompromised } from "./ui/compromised.js";
-import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, ANNOUNCER_VOICE, pickRogueVoice, pickAnnouncer, monotone } from "./core/rogue.js";
+import { rogueIntent, rogueNameIntent, named, ROGUE_NAME, ROGUE_LINES, ROGUE_VOICE, pickRogueVoice, monotone } from "./core/rogue.js";
 
 export function startLegacyApp(config){
 const DEF=DEFAULT_SETTINGS;
@@ -128,13 +129,13 @@ const dvoice=createDeviceVoice({select:$("voice"),get:()=>P,esc,onFirstPress:()=
  * otherwise, or if it fails part-way, the device voice says the rest. */
 /* Orion's voice follows the volume (0 to 10, tools/control.js voiceGain): up to 6 the audio's own volume, above that through a
    gain on the shared audio (with a limiter), so 7 to 10 really are louder. Until the audio has started (a click), it tops out at 6. */
-let VG=null;
-function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=8;lim.ratio.value=6;lim.attack.value=.005;lim.release.value=.2;VG.connect(lim).connect(safeOut(c))}return VG}
+let VG=null,VFX=null; /* VFX: your voice, corrupted, while compromised (audio/voice-fx.js); otherwise it passes straight through */
+function ensureVG(){const c=sounds.ctx;if(!c||c.state!=="running")return null;if(!VG||VG.context!==c){VG=c.createGain();const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=8;lim.ratio.value=6;lim.attack.value=.005;lim.release.value=.2;VG.connect(lim).connect(safeOut(c));VFX=createVoiceFx(c);VFX.output.connect(VG)}return VG}
 /* iPhone/iPad: never routed. A plain audio element keeps playing when Safari's audio session changes around the mic, and
    the silent switch doesn't mute it (19 Dec: the answer after a spoken reply often had no sound). The phone's own volume
    buttons set the level there. */
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-function voiceRoute(a){if(IOS)return a;try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(g)}catch{/* left as it is: its own volume still works */}return a}
+function voiceRoute(a){if(IOS)return a;try{const g=ensureVG();if(g)g.context.createMediaElementSource(a).connect(VFX.input)}catch{/* left as it is: its own volume still works */}return a}
 /* With the voice routed through the gain, the whole level is set there (16 Dec: 1 and 3 sounded the same on the mini PC,
    where Edge ignores an audio element's own volume once it is routed); otherwise the element's own volume, up to 6. */
 const voiceVol=()=>voiceGain(P.vol),voiceLevel=()=>{const g=voiceVol();if(ensureVG()){VG.gain.value=g;return 1}return Math.min(1,g)};
@@ -160,13 +161,25 @@ const ownVoice=()=>config.voice.backend==="cloud"&&P.ownVoice&&(P.brain!=="local
 let lastSay=null;const PL={think:null,speak:null};let PV=null; /* the pipeline page, made below */
 function say(shown,onWord,onEnd,force,onStart=()=>{}){if(!P.speak&&!force)return false;
   const live=asLive(shown);
-  if(rogueOn()){const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:t=>{const r=spoken(t);return {...r,text:monotone(r.text)}},onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
+  if(rogueOn()||corruptNext){corruptNext=false;
+    /* 20 Dec, the user's choice: compromised, Orion speaks in your own voice, corrupted (deeper, metallic, a whispered double,
+       the odd stutter: audio/voice-fx.js); without your voice, the computer's own as before */
+    if(ownVoice())return sayCorrupt(live,onWord,onEnd,onStart);
+    const v=pickRogueVoice(dvoice.all);lastSay={by:"device",voice:v?shortName(v.name):"",fell:null};return dvoice.say(live,onWord,onEnd,{transform:t=>{const r=spoken(t);return {...r,text:monotone(r.text)}},onStart,as:{pick:pickRogueVoice,...ROGUE_VOICE}})}
+  ensureVG();VFX?.set(false);
   lastSay=ownVoice()?{by:"own",fell:null}:{by:"device",voice:shortName($("voice").value||""),fell:null};const rec=lastSay;
   if(IOS)playbackSession(); /* iPhone: the loudspeaker, not the earpiece, whatever the mic left behind */
   if(ownVoice()){if(SY)SY.cancel();cloudVoice.speak(live,{rate:+P.rate,volume:voiceLevel(),transform:spoken,onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd,
     onFail:(r,from)=>{rec.fell=r;if(V==="pipeline")PV?.render();notice(VOICE_MESSAGES[r]||VOICE_MESSAGES.default);live.whenEnded().then(()=>{if(!sayDevice(live.text.slice(from),i=>onWord(from+i),onEnd))onEnd()})}});return true}
   return sayDevice(live,onWord,onEnd,onStart)}
 const sayDevice=(text,onWord,onEnd,onStart)=>dvoice.say(text,onWord,onEnd,{transform:spoken,onStart});
+let corruptNext=false,glitchT=0;
+function sayCorrupt(live,onWord,onEnd,onStart=()=>{}){lastSay={by:"own",fell:null};const rec=lastSay;
+  if(IOS)playbackSession();if(SY)SY.cancel();if(ensureVG())VFX.set(true);
+  clearInterval(glitchT);glitchT=setInterval(()=>{if(Math.random()<.18)VFX?.glitch()},1000); /* now and then a stutter */
+  const done=()=>{clearInterval(glitchT);onEnd()};
+  cloudVoice.speak(live,{rate:+P.rate*.9,loose:true,volume:voiceLevel(),transform:t=>{const r=spoken(t);return {...r,text:monotone(r.text)}},onStart,onWord:i=>{dvoice.pulse();onWord(i)},onEnd:done,
+    onFail:(r,from)=>{clearInterval(glitchT);rec.fell=r;live.whenEnded().then(()=>{if(!dvoice.say(live.text.slice(from),i=>onWord(from+i),onEnd,{transform:spoken,as:{pick:pickRogueVoice,...ROGUE_VOICE}}))onEnd()})}});return true}
 
 /* ---------- states ---------- */
 let listener=null,noticeT=0,prog=null,convo=false,autoHeard=false;
@@ -400,7 +413,7 @@ const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null;
 const LW=createListWindow({$,esc,getNote:nm=>NOTES.get(nm),onShow:()=>{if(CW.isOpen())CW.close()}});
 const CW=createCalculatorWindow({$,onShow:()=>LW.close()});
 /* music (Deezer) and websites by voice (20 Dec): ui/music-player.js, ui/web-window.js, core/site-intent.js */
-const MU=createMusicPlayer({$,esc,config,search:createMusicSearch({config})}),WEB=createWebWindow({notice:(t,a)=>notice(t,a),esc});
+const MU=createMusicPlayer({$,esc,config,search:createMusicSearch({config}),web:{open:x=>WEB.open(x),close:()=>WEB.close()}}),WEB=createWebWindow({notice:(t,a)=>notice(t,a),esc});
 const MUSIC_SAY={"no-server":"Music needs the Orion server on the mini PC.","not-found":"I couldn't find that on Deezer.",default:"I couldn't reach Deezer just now."};
 function playMusicSay(q){return MU.play(q).then(r=>({...r,said:r.playing?`Playing ${r.title}${r.artist?` by ${r.artist}`:""}.`:MUSIC_SAY[r.reason]||MUSIC_SAY.default}))}
 function openSiteSay(site,search=""){const s=search?siteIntent(`search youtube for ${search}`):siteIntent(/^(take me to|open|go to)\b/i.test(site)?site:`take me to ${site}`);
@@ -551,7 +564,7 @@ ui.cue=(t,{signal}={})=>new Promise(done=>{if(!P.speak||signal?.aborted)return d
   const gone=setTimeout(end,4000);signal?.addEventListener("abort",end,{once:true});if(!say(t,()=>{},end))end()});
 const core=createAssistant({config,machine:M,ai,tools:createDefaultTools({config}),ui,getSettings:()=>rogueOn()?{...P,tone:"compromised",callme:rogueName()}:P,instant:t=>settingsNow(t)||CW.now(t)}); // plain sums are answered at once, here
 /* Compromised, the fun last theme: ui/compromised.js */
-const RG=createCompromised({$,settings:()=>P,save:()=>save(),sync:()=>sync(),sounds,reduce:{get matches(){return reduce.matches}},dvoice:{say:(...a)=>dvoice.say(...a)},core:{say:t=>core.say(t)},rogueOn:()=>rogueOn(),closeSet:()=>closeSet(),show:v=>show(v),
+const RG=createCompromised({$,settings:()=>P,save:()=>save(),sync:()=>sync(),sounds,reduce:{get matches(){return reduce.matches}},core:{say:t=>core.say(t)},corrupt:t=>{corruptNext=true;return core.say(t)},rogueOn:()=>rogueOn(),closeSet:()=>closeSet(),show:v=>show(v),
   view:()=>({S,V,busy,setOpen,cardsOpen:!!(panelsOpen||setOpen)})});TK=RG.takeover;
 const rogueName=RG.name,rogueCommand=RG.command,rogueSync=RG.sync,rogueStep=RG.step,rogueWink=RG.wink,rogueTick=RG.tick,night=RG.night;
 /* ---------- photos and files: the paperclip, drag and drop, paste ---------- */
@@ -568,7 +581,7 @@ const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
 const wouldAsk=t=>!siteIntent(t)&&!musicIntent(t,{playing:MU.playing})&&!(WEB.isOpen&&webCloseIntent(t))&&!lastMessageIntent(t)&&!(V==="assistant"&&screenIntent(t,{cards:activeOrbit().on||!!setOpen||panelsOpen}))&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
-const send=(t,{voice=false}={})=>{convo=voice;
+const send=(t,{voice=false}={})=>{convo=voice;RG.talked();
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
   /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */

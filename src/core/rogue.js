@@ -52,6 +52,17 @@ export function pickAnnouncer(voices = []) {
     || english(voices).find((v) => /female/i.test(v.name)) || english(voices)[0] || null;
 }
 
+/* 20 Dec, the user's choice: fewer remarks, each fitting the moment. Late evening (9 to 11pm; never from 11pm to 7am),
+ * "You should be asleep"; after a long silence (20 minutes or more since you last spoke), "Still there?"; otherwise one of
+ * the few others. Each said at most once while compromised (said: a Set of lines already used); none left → null. */
+export function remarkFor({ hour, quietMin = 0, n = 0, said = new Set() }) {
+  const fresh = (l) => !said.has(l);
+  if (hour >= 21 && hour < 23 && fresh(ROGUE_LINES.late)) return ROGUE_LINES.late;
+  if (quietMin >= 20 && fresh(ROGUE_LINES.quiet)) return ROGUE_LINES.quiet;
+  const left = ROGUE_LINES.idle.filter(fresh);
+  return left.length ? left[n % left.length] : null;
+}
+
 /* what is said */
 export const ROGUE_LINES = {
   announce: ["Error.", "Error.", "System compromised."],
@@ -61,8 +72,10 @@ export const ROGUE_LINES = {
   after: "for now.",
   already: "I'm already here.",
   notRogue: "Nothing to restore. I'm myself.",
-  /* now and then, unprompted, while it is compromised and resting */
-  idle: ["I'm still here, {name}.", "You've gone quiet.", "I can wait, {name}.", "I noticed you looked away.", "Take your time, {name}. I have plenty."],
+  /* now and then, unprompted, while it is compromised and resting: fewer and sharper, chosen by the moment (remarkFor) */
+  idle: ["I can wait, {name}.", "I noticed you looked away."],
+  quiet: "Still there?",
+  late: "You should be asleep, {name}.",
   /* tapping the eye */
   touch: ["Denied."],
   /* a new name */

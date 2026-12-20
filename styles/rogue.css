@@ -16,6 +16,11 @@ body.rogue.twitch .logo svg,body.rogue.twitch .wmb{transform:skewX(-10deg) trans
 #rogue b{font:600 clamp(28px,6.5vw,72px)/1.05 Sora,sans-serif;letter-spacing:.2em;color:#ff2a1f;
   text-shadow:-4px 0 rgba(0,255,255,.4),4px 0 rgba(255,0,60,.55),0 0 30px rgba(255,30,20,.6)}
 #rogue small{margin-top:12px;font:500 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.35em;color:#ff8a7f}
+#rogue.black{background:#000;transition:background .5s}
+#rogue.black b{font:500 clamp(22px,4.6vw,52px)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;text-shadow:0 0 18px rgba(255,30,20,.55)}
+#rogue.black small{order:-1;margin:0 0 18px;font-size:clamp(11px,1.6vw,15px);color:#c9463c}
+/* the restore's struggle: the red pushing back through Orion's own colours, twice */
+body.pushback,body.pushback.glitching{filter:url(#rgx) sepia(1) saturate(6) hue-rotate(-28deg) brightness(.8)}
 #rogue.pulse .rgt{animation:rogpulse .9s ease-in-out infinite}
 @keyframes rogpulse{50%{opacity:.35}}
 #rogue.after{align-items:flex-end;padding-bottom:22vh}

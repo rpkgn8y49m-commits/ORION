@@ -16,7 +16,7 @@ const lerp=(a,b,k)=>a+(b-a)*k,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 export function createRoguePainter(){
   const st={last:0,step:{from:0,to:0,t0:-9},scan:0,spin:0,gaze:{x:0,y:0,tx:0,ty:0,at:0},mouse:{x:9,y:9,at:-99},
-    lid:1,blinkAt:4,blinkEnd:0,pupil:1,moons:[0,2.1,4.2].map(a=>({a,v:.4,tv:.4}))};
+    lid:1,blinkAt:4,blinkEnd:0,flickAt:20+Math.random()*40,pupil:1,moons:[0,2.1,4.2].map(a=>({a,v:.4,tv:.4}))};
 
   function draw(x,R,t,v){
     const dt=Math.min(.05,Math.max(0,t-st.last));st.last=t;
@@ -25,7 +25,9 @@ export function createRoguePainter(){
     // the pointer: noticed when it moves
     if(v.mouse&&(Math.abs(v.mouse.x-st.mouse.x)>.004||Math.abs(v.mouse.y-st.mouse.y)>.004)){st.mouse.x=v.mouse.x;st.mouse.y=v.mouse.y;st.mouse.at=now}
     const watching=now-st.mouse.at<2.5&&!asleep;
-    x.save();x.globalAlpha=k;x.globalCompositeOperation="source-over";
+    /* 20 Dec: now and then (every 20 to 60 s) the whole thing flickers for a split second, as if it nearly lost hold */
+    let fl=1;if(!RM&&!asleep&&k>.9){if(now>st.flickAt+.16)st.flickAt=now+20+Math.random()*40;else if(now>st.flickAt){const p=(now-st.flickAt)/.16;fl=p<.25||(p>.5&&p<.7)?.15:1}}
+    x.save();x.globalAlpha=k*fl;x.globalCompositeOperation="source-over";
 
     /* the three arcs: a step every 1.25 s (faster while it works), snapping past and settling back */
     const every=busy?.42:asleep?6:S==="confirm"?3:1.25;
