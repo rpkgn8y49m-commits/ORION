@@ -75,6 +75,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Testing models: `npm run models:test -- --model qwen3:8b,qwen3:14b` asks each model 32 everyday Orion requests with the
   real system prompt and tools (scripts/model-test.mjs CASES) and scores them: the right tool with sensible details, a plain
   answer, or handing on what needs current information instead of making it up. Results in test-output/model-tests/.
+- Speed of a model server (20 Dec, the user's DSpark and LFM2.5-24B-A2B tests): `npm run llm:bench -- --url
+  http://127.0.0.1:8080 --label baseline` (scripts/llm-bench.mjs) streams four everyday requests and gives medians of the
+  first token, the first answer word, the first whole sentence (when Orion could start speaking), tokens a second and, on
+  llama-server with speculative decoding, the draft tokens accepted; --out adds rows to a CSV.
 - History is append-only (Claude checks that earlier turns, thinking included, are unchanged):
   the system prompt is fixed for a conversation; a settings change rides on the next user message
   as a note (prompts.settingsNote); every message also carries the time it was sent (prompts.timeNote), so the time

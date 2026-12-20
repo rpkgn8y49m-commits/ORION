@@ -137,3 +137,9 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   (platform/audio-session.js: it blocked the mic, "No microphone found"); three audio elements woken on the first tap and
   reused for your voice (iOS refused play() seconds after Enter); Apple's joke voices left out of the curated list;
   Add to Home Screen (manifest.json); Orion a little lower on an upright phone (PHONE_Y .57, the user's pick).
+
+## 20 Dec
+- The user wants to try, in llama.cpp's own llama-server (Vulkan build): DSpark speculative decoding for lfm2.5-8b-a1b
+  (the LFM2.5-8B-A1B-DSpark draft, Q8_0) and LFM2.5-24B-A2B (reasoning-only, Q4_K_M ~15 GB: tight with 8 GB UMA, see
+  19 Dec). `npm.cmd run llm:bench -- --url http://127.0.0.1:8080 --label <name>` measures both fairly. Steps given in the
+  chat; results not yet back. Idea: quick voice replies on the 8B, heavy reasoning on the 24B, Claude last.
