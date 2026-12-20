@@ -206,7 +206,11 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
     return {
       t,
       /* a tap or key: Orion's own launch starts at once (if it hasn't), and the picture fades quickly */
-      skip() { if (done || (fadeFrom && fadeFrom.len < 0.5)) return; const s = t(); if (!prepared) { prepared = true; onPrepare(true); } fadeFrom = { at: s, len: 0.4, skip: true }; el.style.opacity = 1; },
+      skip() { if (done || (fadeFrom && fadeFrom.len < 0.5)) return; const s = t(); if (!prepared) { prepared = true; onPrepare(true); }
+        // 20 Dec: tapped after Orion's own launch had started underneath, waiting for its cue, the ring was never drawn
+        // (until sleep and wake): give it the cue now
+        else if (hold && !ringed) { ringed = true; onRing(); }
+        fadeFrom = { at: s, len: 0.4, skip: true }; el.style.opacity = 1; },
     };
   }
   return { play };
