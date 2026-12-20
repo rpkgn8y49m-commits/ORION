@@ -2,7 +2,7 @@
  * Three glowing red arcs that lock round in mechanical steps, a ring of sixty ticks whose bright patch turns to
  * face you, an inner dashed ring turning the other way, three red moons that stop dead and reverse, and in the
  * centre an eye (a glass lens with one laser point since 20 Dec; it was a grid of red LEDs): it follows the pointer in quick jumps like a real eye, looks about by
- * itself when you are still, blinks, and brightens with the voice. What it does shows the state:
+ * itself when you are still, and brightens with the voice (it never blinks). What it does shows the state:
  * listening, the pupil opens wide; thinking or working, the arcs and ticks race and the pupil narrows;
  * waiting for your OK, it stares; asleep, the eye closes to a slit. No flashes: everything eases.
  *
@@ -68,8 +68,8 @@ export function createRoguePainter(){
 
   /* the eye (20 Dec, the user's wish: realistic, not pixelated): a dark glass lens in a thin housing, a faint iris ring
      and one laser point at the centre of its gaze, white-hot at the core with a red bloom and a fine lens streak.
-     Same behaviour as before: it follows you in jumps, looks about, blinks (the aperture closes top and bottom),
-     opens wide while listening, narrows and darts while thinking, stares for an OK, a dim slit asleep. */
+     Same behaviour as before: it follows you in jumps, looks about, never blinks (the user's wish, 20 Dec),
+     opens wide while listening, narrows and darts while thinking, stares for an OK, dims asleep. */
   function eye(x,R,now,v,S,watching,busy,asleep,RM){
     const N=11,rc=R*.36,sp=rc*2/N,dot=sp*.62,g=st.gaze;
     // where it looks: at you (in quick jumps), straight ahead while it thinks or waits, about the room otherwise
@@ -80,9 +80,8 @@ export function createRoguePainter(){
     if(busy&&!RM&&Math.random()<.04){g.tx=(Math.random()-.5)*.5;g.ty=(Math.random()-.5)*.3} // darting while it thinks
     const gk=RM?1:.42;g.x=lerp(g.x,g.tx,gk);g.y=lerp(g.y,g.ty,gk);
     // blinks, now and then a double one; shut while asleep
-    if(!RM&&!asleep&&now>st.blinkAt){st.blinkEnd=now+(Math.random()<.25?.55:.16);st.blinkAt=now+4+Math.random()*6}
-    const blinking=now<st.blinkEnd&&!((st.blinkEnd-now)>.3&&(st.blinkEnd-now)<.4);
-    const lidT=asleep?.12:blinking?0:1;st.lid=lerp(st.lid,lidT,RM?1:.35);
+    // 20 Dec, the user's wish: it never blinks (asleep it only dims)
+    st.lid=1;
     const pT=S==="listening"?1.45:busy?.7:S==="confirm"?.85:1;st.pupil=lerp(st.pupil,pT,.08);
     const amp=v.amp||0,px=g.x*rc*.42,py=g.y*rc*.42,dim=asleep?.35:1,lid=Math.max(.04,st.lid),P=st.pupil;
     // the housing: a deep lens with a thin red rim and a faint reflection of the room on the glass

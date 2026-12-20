@@ -260,7 +260,7 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   ring, erratic red moons, and in the centre an eye (20 Dec, the user's wish, realistic not gimmicky: a dark glass lens with
   a faint iris ring and one laser point, white-hot core, red bloom and a fine lens streak; it was a grid of red LEDs; the
   arcs, ticks, dashed ring and moons a third of their old weight) that follows the pointer in jumps, looks about,
-  blinks; wide while listening, narrow and darting while thinking, staring for an OK, a slit asleep, drawn 1.12 × the
+  never blinks (the user's wish, 20 Dec); wide while listening, narrow and darting while thinking, staring for an OK, dim asleep, drawn 1.12 × the
   ring; the clock steps aside; the lettering red (#wgR) with a rare twitch; the backdrop red smoke, veins pulsing on a slow
   double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's own standard voice at
   its normal pitch and speed (pickRogueVoice, ROGUE_VOICE; not your voice; a bespoke copy of your cloned voice later, docs/ROADMAP.md), in the hidden "compromised" tone (clipped, faintly ominous, still does
