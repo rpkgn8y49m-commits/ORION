@@ -42,5 +42,5 @@ export const ATTACH_MESSAGES = {
   size: (name, limit) => `${name} is too big. The limit is ${mb(limit)}.`,
   count: (n) => `Up to ${n} files with one message.`,
   unreadable: (name) => `${name} couldn't be opened in this browser. Try saving it as a JPEG or PNG.`,
-  local: "On Local nothing leaves this machine, and reading photos and files needs Claude for now. Switch the brain to Hybrid or Cloud in Settings, or remove the files. Private reading comes with the mini PC.",
+  local: "On Local nothing leaves this machine, and reading photos and files needs Claude for now. Switch the brain to Hybrid or Cloud in the Control Centre, or remove the files. Private reading comes with the mini PC.",
 };

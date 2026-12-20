@@ -17,7 +17,7 @@ const WEATHERY = /\b(weather|forecast|outside|temperature|degrees?|°|showers?|r
 const DAY = /\b(today|tonight|tomorrow|this (?:morning|afternoon|evening)|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
 const TIME = /\b(?:at|by|from|until|till|around|before|after)?\s*(\d{1,2})(?::([0-5]\d))?\s*(am|pm|a\.m\.|p\.m\.)|\b(\d{1,2}):([0-5]\d)\b/gi;
 const NOT_PLACES = new Set(["I", "The", "A", "An", "This", "That", "It", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
-  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Orion", "Q1", "Q2", "Q3", "Q4", "Delve", "Deep", "Quick", "Settings", "Local", "Hybrid", "Cloud", "Claude", "English", "Preview"]);
+  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Orion", "Q1", "Q2", "Q3", "Q4", "Delve", "Deep", "Quick", "Settings", "Control Centre", "Control", "Centre", "Local", "Hybrid", "Cloud", "Claude", "English", "Preview"]);
 const PLACE = /\b(?:in|near|around|visiting)\s+((?:[A-Z][a-zA-Z'’-]+)(?:\s+(?:[A-Z][a-zA-Z'’-]+|de|del|la|le|on|upon)){0,3})/g;
 
 function weatherCard(s) {

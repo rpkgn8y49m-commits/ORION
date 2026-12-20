@@ -644,10 +644,17 @@ function screenDo(a,{typed=false}={}){
   if(a==="history"){drawer(true);return{done:true,say:"Here's our conversation."}}
   if(a==="pipeline"){show("pipeline");return{done:true,say:"Here's how I hear, think and speak."}}
   if(a==="type"){convo=false;setTyping(true);return{done:true,say:"Go ahead and type."}}
+  if(a==="quiet"){quietMode(true);return{done:true}}
+  if(a==="voice"){quietMode(false);return{done:true,say:"I'll speak again."}}
   if(a==="fullscreen"){if(typed){$("fs").onclick();return{done:true}}return{done:false,say:"Press F11 to switch full screen on or off. A browser won't do that from a spoken request."}}
   return{done:false}}
 const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus()};
 $("kbd").onclick=()=>setTyping(true);
+/* Quiet (20 Dec, the user's wish): stop Orion's voice at once and type instead; answers come as text only (P.speak, the same
+   switch as Settings → Voice) until it is tapped again or "talk to me again" */
+function quietMode(on){P.speak=!on;save();if(on){convo=false;if(S==="speaking"||core.busy())core.stop();if(S==="listening")setState("idle");setTyping(true);notice("Quiet: answers as text only.")}else notice("Orion will speak again.");syncHush();try{sync()}catch{/* still starting */}}
+function syncHush(){const on=!P.speak;$("hush").classList.toggle("on",on);$("hush").setAttribute("aria-pressed",String(on));$("hush").title=on?"Quiet is on: tap for Orion to speak again":"Quiet: answers in text only"};
+$("hush").onclick=()=>quietMode(!!P.speak);syncHush();
 $("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
 /* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
 function micPress(){
@@ -668,7 +675,7 @@ $("mic").addEventListener("contextmenu",e=>e.preventDefault());
 $("mic").onclick=e=>{if(e.detail===0)micPress()}; // keyboard: Enter on the focused button
 const typingIn=t=>/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable;
 addEventListener("keydown",e=>{
-  if(V==="controls"&&e.key===" "&&$("start").hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!typingIn(e.target)&&!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)&&!e.target.closest("[role=button]")){e.preventDefault();if(!e.repeat)pressDown();return} // hold space to talk in Settings too
+  if(V==="controls"&&e.key===" "&&$("start").hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!typingIn(e.target)&&!/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)&&!e.target.closest("[role=button]")){e.preventDefault();if(!e.repeat)pressDown();return} // hold space to talk in the Control Centre too
   if(V!=="assistant"||!$("start").hidden||e.metaKey||e.ctrlKey||e.altKey||typingIn(e.target))return;
   if(e.key===" "&&!/^(BUTTON|A)$/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)pressDown();return}
   if(activeOrbit().on&&(e.key==="ArrowRight"||e.key==="ArrowLeft")&&!document.body.classList.contains("typing")){e.preventDefault();activeOrbit().step(e.key==="ArrowRight"?1:-1);return}
@@ -715,7 +722,7 @@ const cine=createCineLaunch({geometry(){const st=$("stage"),sr=st.getBoundingCli
   const xs=[...$("wmb").querySelectorAll(".wl text")].slice(0,5).map(t=>+t.getAttribute("x"));
   return {cx:sr.left+sr.width/2,cy:Number.isFinite(cy)?sr.top+cy:w.top+w.height/2,R,word:w,letters:xs.length===5&&xs.every(Number.isFinite)?xs:LETTERS.map(l=>l.x)}}});
 function startUp(){if(starting)return;if(!P.startScreen||reduce.matches){runBoot(false,{launch:true});return}
-  if(V!=="assistant")show("assistant"); /* the opening lands on Orion's own ring: opened on another page (a refresh in Settings) it would stay black */
+  if(V!=="assistant")show("assistant"); /* the opening lands on Orion's own ring: opened on another page (a refresh in the Control Centre) it would stay black */
   starting=true;document.body.classList.add("waking","booting");setState("idle");
   const key=P.launch.sound,TL=cineTimeline(letterTimes(key)),a=ac(),sing=P.launch.when!=="never";
   let bus=null;
@@ -765,12 +772,12 @@ clock();setInterval(()=>{clock();if(V==="controls")$("perfdesc").textContent=per
 /* ---------- settings ---------- */
 /* Settings → General → Brain: what leaves this computer with the brain chosen */
 const brainLeaves=()=>{const web=P.abil?.browser!==false;
-  return P.brain==="local"?(P.localWeb&&web?"Only a few search words, when you ask for something up to date (sport, news, opening times). Never your conversation, and nothing goes to Claude.":"Nothing. Your questions and Orion's answers stay on this computer."+(P.localWeb&&!web?" (Web search is off in Settings, Privacy.)":""))
+  return P.brain==="local"?(P.localWeb&&web?"Only a few search words, when you ask for something up to date (sport, news, opening times). Never your conversation, and nothing goes to Claude.":"Nothing. Your questions and Orion's answers stay on this computer."+(P.localWeb&&!web?" (Web search is off in the Control Centre, Privacy.)":""))
     :P.brain==="hybrid"?(web?"A few search words when it needs to look something up, and your conversation only when a question is passed to Claude.":"Your conversation, only when a question is passed to Claude.")
     :"Your conversation goes to Claude with every question."};
 fillSettingsChoices({$,esc}); /* ui/settings-choices.js */
 const wvPrev=[...document.querySelectorAll("#wvopts .op")].map(b=>({k:b.dataset.wv,o:mk(b.querySelector("canvas"))}));
-function sync(){wakeSync();$("sleepafter").value=String(P.sleepAfter??30);if(!PRIV){$("wakenote").textContent="Needs speech-to-text on this computer (Whisper, set up on the mini PC) so it can listen privately.";$("wakerow").querySelector(".sw").disabled=true}
+function sync(){wakeSync();syncHush();$("sleepafter").value=String(P.sleepAfter??30);if(!PRIV){$("wakenote").textContent="Needs speech-to-text on this computer (Whisper, set up on the mini PC) so it can listen privately.";$("wakerow").querySelector(".sw").disabled=true}
   applyMetal(P.metal);$("metal").value=P.metal;$("metaldesc").textContent=metal(P.metal).desc+". The colour of Orion's ring at rest. The lettering always stays the same";
   document.querySelectorAll("#brain [data-b]").forEach(b=>{const on=b.dataset.b===P.brain;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});$("localweb").hidden=P.brain!=="local";$("bleaves").textContent=brainLeaves();
   document.querySelectorAll("#depth button").forEach(b=>b.classList.toggle("on",b.dataset.d===P.depth));$("ddesc").textContent=DEPTHS[P.depth].desc;

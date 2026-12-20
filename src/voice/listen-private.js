@@ -38,8 +38,15 @@ export function encodeWav(chunks, rate) {
 }
 
 /* What Whisper sometimes "hears" in silence or noise: treated as nothing said. */
-const PHANTOM = /^(\[.*\]|\(.*\)|thank you\.?|thanks for watching!?|you|\.+|bye\.?)$/i;
-export const cleanText = (t) => { const s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\s+/g, " ").trim(); return PHANTOM.test(s) ? "" : s; };
+/* 20 Dec (the user: it "hears" words that weren't said, most of all while compromised): Whisper's usual inventions in noise
+ * count as nothing: subtitle and video sign-offs, music marks, a lone filler, and a word or phrase stuck repeating. */
+const PHANTOM = /^(\[.*\]|\(.*\)|thank you( (so|very) much)?( for watching)?\.?|thanks for watching!?|you|\.+|bye\.?|so\.?|(um+|uh+|hmm+|mm+|ah+|oh)[.!?]?|please subscribe.*|subtitles? by.*|captions? by.*|transcribed by.*|(i'?ll )?see you (in the )?next (time|video)\.?|[♪♫\s.*-]+)$/i;
+const STUCK = /\b(\w+(?: \w+){0,3})(?:[,.]? \1\b){3,}/i; // "the the the the", "I don't know. I don't know. I don't know. I don't know."
+export const cleanText = (t) => {
+  let s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]/g, " ").replace(/\s+/g, " ").trim();
+  if (STUCK.test(s)) s = s.replace(new RegExp(STUCK.source, "gi"), "$1").trim(); // a loop is kept once, never four times
+  return PHANTOM.test(s) || !/[a-z0-9]/i.test(s) ? "" : s;
+};
 
 /* The microphone through Web Audio (echo cancellation on, so Orion's own voice is not heard as yours). */
 /* 19 Dec, the iPhone: an AudioContext made with no tap may stay suspended there, so nothing is heard; then the page's own
@@ -74,7 +81,7 @@ export async function micCapture({ onAudio }) {
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };
 
-export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.012, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
+export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.015, minSpeechMs = 350, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
   onInterim = () => {}, onPause = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis, now = () => performance.now() } = {}) {
   let run = 0, active = false, mic = null, chunks = [], rate = 48000, floor = null, talking = false, spoke = false, speechMs = 0,
     lastLoud = 0, startedAt = 0, pre = [], early = null, earlyGen = 0, gen = 0, lastInterim = 0, tick = 0;
@@ -86,7 +93,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
     if (me !== run || !active) return;
     rate = r; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length), t = now(), ms = (x.length / r) * 1000;
     if (floor == null) floor = minLoud < 0.012 ? 0.0008 : 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
-    const loud = rms > Math.max(minLoud, floor * 3.2);
+    const loud = rms > Math.max(minLoud, floor * 4); // 20 Dec: clearly above the room (it was 3.2: hum and clicks counted as talk)
     if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
     if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started
     if (loud) {
@@ -120,7 +127,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
   async function finishNow(me) {
     if (me !== run || !active) return;
     stopMic();
-    if (!spoke || speechMs < 150) return done(me, () => onEnd("nothing"));
+    if (!spoke || speechMs < minSpeechMs) return done(me, () => onEnd("nothing")); // a click, a cough or the hum is not a question
     let txt = null;
     if (early && early.gen === gen) txt = await early.text; // nothing new since: the text made at the early pause
     if (me !== run) return;

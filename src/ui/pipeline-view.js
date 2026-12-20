@@ -157,11 +157,11 @@ export function createPipelineView({ $, esc = escDefault, config, settings, save
         const now = p.cloudModel || config.ai.models.cloud, list = String(config.ai.models.cloudChoices).split(",").map((s) => s.trim()).filter(Boolean);
         if (!list.includes(now)) list.unshift(now);
         body += `<h4>Claude model · online</h4>` + list.map((id) => row(modelName(id), CLAUDE_DESC[(id.match(/^claude-([a-z]+)/) || [])[1]] || "", id === now, `data-use="cloud" data-n="${esc(id)}"`)).join("")
-          + `<p class="pl-add">A different Claude model is used from your next conversation (Clear in Settings → Privacy starts one).</p>`;
+          + `<p class="pl-add">A different Claude model is used from your next conversation (Clear in the Control Centre → Privacy starts one).</p>`;
       } else if (k === "device") {
         const l = deviceVoices(), now = l.find((v) => v.id === p.voice)?.id || l[0]?.id;
         body += `<h4>Voices on this computer</h4>` + (l.length ? l.map((v) => row(v.name, v.desc, v.id === now && !(ownReady() && p.ownVoice && (p.brain !== "local" || !!config.voice.private)), `data-use="device" data-n="${esc(v.id)}"`, v.id)).join("") : `<div class="pl-empty">This browser has no voices of its own.</div>`)
-          + `<p class="pl-add">The full list of voices is in Settings → Voice.</p>`;
+          + `<p class="pl-add">The full list of voices is in the Control Centre → Voice.</p>`;
       }
     }
     if (!keys.length) body = `<div class="pl-empty">Nothing installed for this yet. It comes with the mini PC: once a model for it is downloaded there, it shows here to pick.</div>`;

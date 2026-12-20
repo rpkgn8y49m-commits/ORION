@@ -123,7 +123,7 @@ export const setTheme = {
 
 export const changeSetting = {
   name: "change_setting",
-  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for layout, conversation_pane, minimal or toggle ('show the conversation', 'back to normal view'); for speaking_speed, up or down (faster/slower) or a number 0.7-1.4; for volume, a level 0 to 10 (6 is normal), up or down one level, up 3 or down 3 for much louder or quieter, max or min. Privacy, connections and the brain can't be changed this way: tell the user they're in Settings.`,
+  description: `Change one of Orion's simple settings at once. setting: ${Object.keys(CONTROLS).join(", ")}. value: on or off for switches; for layout, conversation_pane, minimal or toggle ('show the conversation', 'back to normal view'); for speaking_speed, up or down (faster/slower) or a number 0.7-1.4; for volume, a level 0 to 10 (6 is normal), up or down one level, up 3 or down 3 for much louder or quieter, max or min. Privacy, connections and the brain can't be changed this way: tell the user they're in the Control Centre.`,
   input: { type: "object", properties: { setting: { type: "string" }, value: { type: "string" } }, required: ["setting", "value"], additionalProperties: false },
   run: async ({ setting, value }, ctx) => {
     if (!ctx.ui?.changeSetting) return { changed: false, reason: "not-available" };
@@ -133,7 +133,7 @@ export const changeSetting = {
 
 export const setVoice = {
   name: "set_voice",
-  description: "Change the voice Orion speaks in. voice: \"own\" for the user's own voice, a voice's name from Settings → Voice, or \"next\" to try a different one. Only works while 'Change by asking' is on in Settings → Voice; if it is off, say so.",
+  description: "Change the voice Orion speaks in. voice: \"own\" for the user's own voice, a voice's name from the Control Centre → Voice, or \"next\" to try a different one. Only works while 'Change by asking' is on in the Control Centre → Voice; if it is off, say so.",
   input: { type: "object", properties: { voice: { type: "string" } }, required: ["voice"], additionalProperties: false },
   run: async ({ voice }, ctx) => {
     if (!ctx.ui?.setVoice) return { changed: false, reason: "not-available" };
@@ -145,7 +145,7 @@ export const setVoice = {
  * ("can you make the background a bit less strong"): the request in plain words, done by ui/settings-voice.js. */
 export const useSettings = {
   name: "use_settings",
-  description: "Open or close Orion's Settings, go to a section (General, Voice, Look, Sounds, Privacy) or change any option shown there, by its name. command: the request in plain words, like 'open sound settings', 'turn on start-up music', 'set the tone to bright', 'volume up', 'set backdrop strength to 40%', 'pick Nebular', 'test the voice' or 'done' (closes Settings). Then say the result's said, in a few words. Privacy, connections, history, the brain and voice typing only open for a tap. If it isn't understood, the result lists the option names: try again with one of them, or ask the user.",
+  description: "Open or close Orion's Control Centre, go to a section (General, Voice, Look, Sounds, Privacy) or change any option shown there, by its name. command: the request in plain words, like 'open sound settings', 'turn on start-up music', 'set the tone to bright', 'volume up', 'set backdrop strength to 40%', 'pick Nebular', 'test the voice' or 'done' (closes the Control Centre). Then say the result's said, in a few words. Privacy, connections, history, the brain and voice typing only open for a tap. If it isn't understood, the result lists the option names: try again with one of them, or ask the user.",
   input: { type: "object", properties: { command: { type: "string" } }, required: ["command"], additionalProperties: false },
   run: async ({ command }, ctx) => {
     if (!ctx.ui?.settingsCommand) return { done: false, reason: "not-available" };
@@ -163,8 +163,8 @@ export const closeScreen = {
 
 export const screenAction = {
   name: "screen_action",
-  description: "Do something on Orion's main page that the user could otherwise tap: next or previous (move the cards round one place), again (say the last answer again), history (open the whole conversation), pipeline (open the page showing how Orion hears, thinks and speaks), type (open the keyboard), fullscreen (only tells the user to press F11). Use instead of saying you did it.",
-  input: { type: "object", properties: { action: { type: "string", enum: ["next", "previous", "again", "history", "pipeline", "type", "fullscreen"] } }, required: ["action"], additionalProperties: false },
+  description: "Do something on Orion's main page that the user could otherwise tap: next or previous (move the cards round one place), again (say the last answer again), history (open the whole conversation), pipeline (open the page showing how Orion hears, thinks and speaks), type (open the keyboard), fullscreen (only tells the user to press F11), quiet (stop speaking now and answer in text only: 'stop talking', 'text only'), voice (speak answers aloud again). Use instead of saying you did it.",
+  input: { type: "object", properties: { action: { type: "string", enum: ["next", "previous", "again", "history", "pipeline", "type", "fullscreen", "quiet", "voice"] } }, required: ["action"], additionalProperties: false },
   run: async ({ action }, ctx) => ctx.ui?.screenAction?.(action) ?? { done: false },
 };
 

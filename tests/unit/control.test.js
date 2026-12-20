@@ -95,7 +95,7 @@ test("the preview understands everyday ways of asking", () => {
     "hide the clock": "change_setting", "turn off the launch sound": "change_setting", "try a different voice": "set_voice", "back to my voice": "set_voice" };
   for (const [q, name] of Object.entries(cases)) assert.equal(controlIntent(q)?.name, name, q);
   for (const q of ["What's the weather?", "Switch off the lights", "Email Jordan saying hi", "What can you do?"]) assert.equal(controlIntent(q), null, q);
-  assert.match(controlReply("set_voice", { ok: true, data: { changed: false, reason: "change-by-asking-off" } }), /Settings/);
+  assert.match(controlReply("set_voice", { ok: true, data: { changed: false, reason: "change-by-asking-off" } }), /Control Centre/);
 });
 
 test("the voice-control tools are registered and none needs approval", () => {
@@ -204,4 +204,11 @@ test("the curated voices leave out Apple's joke voices (19 Dec: Grandma on the i
   const out = curateVoices(vs).map((v) => v.name);
   assert.ok(out.includes("Daniel (Enhanced)"));
   assert.ok(!out.some((n) => /grandma|grandpa|eddy|rocko/i.test(n)), out.join());
+});
+
+test("the Control Centre by name opens what Settings opened (20 Dec)", async () => {
+  const { parseSettings } = await import("../../src/ui/settings-voice.js");
+  for (const t of ["open the control centre", "control panel", "open the control center"]) assert.equal(parseSettings(t)?.do, "open", t);
+  assert.equal(parseSettings("close the control centre", { open: true })?.do, "close");
+  assert.equal(parseSettings("open sounds in the control centre")?.do ?? "open", "open");
 });

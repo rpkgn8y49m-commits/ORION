@@ -81,5 +81,5 @@ test("what the preview says about the weather", () => {
   const w = { available: true, place: "Leeds", temp: 7, cond: "Partly cloudy", wind: "light wind", low: 2, rainIn: null, next: [] };
   assert.equal(weatherReply(w, "will I need an umbrella?"), "In Leeds, it's 7° and partly cloudy, light wind. No rain expected for the next few hours. Down to 2° tonight.");
   assert.match(weatherReply({ ...w, rainIn: 22 }), /in about 20 minutes/);
-  assert.match(weatherReply({ available: false, reason: "no-place" }), /Settings, under General, then Weather/);
+  assert.match(weatherReply({ available: false, reason: "no-place" }), /Control Centre, under General, then Weather/);
 });

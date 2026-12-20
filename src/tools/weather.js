@@ -11,7 +11,7 @@ export function namedPlace(place, asked) {
 
 export const getWeather = {
   name: "get_weather",
-  description: "Get the current weather and the next few hours for the user's town (set in Settings), or for a named place. Leave place out for the user's own town (never send 'here' or 'my location', and never guess a town the user didn't name). If no town is set, say so and that it's in Settings, General, Weather. Use it for any question about the weather, rain, temperature or what to wear.",
+  description: "Get the current weather and the next few hours for the user's town (set in the Control Centre), or for a named place. Leave place out for the user's own town (never send 'here' or 'my location', and never guess a town the user didn't name). If no town is set, say so and that it's in the Control Centre, General, Weather. Use it for any question about the weather, rain, temperature or what to wear.",
   input: { type: "object", properties: { place: { type: "string" } }, additionalProperties: false },
   label: "Checking the weather",
   run: async ({ place }, ctx) => {

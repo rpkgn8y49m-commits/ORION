@@ -14,7 +14,7 @@ export function createSettingsActions({ $, show, smenu, view, settings, chooseVo
   const fire=(el,...evs)=>evs.forEach(e=>el.dispatchEvent(new Event(e,{bubbles:true})));
   function settingsDo(a){const o=a.opt,open=view()==="controls",P=settings();
     if(a.do==="open"){show("controls");smenu.open(a.group);$("v-ctrl").scrollTop=0;const first=!svTold;svTold=true;
-      return (a.group==="general"?"Here's Settings.":`Here's ${groupName(a.group)}.`)+(first?" Say what to change, or done to close.":"")}
+      return (a.group==="general"?"Here's the Control Centre.":`Here's ${groupName(a.group)}.`)+(first?" Say what to change, or done to close.":"")}
     if(a.do==="group"){smenu.open(a.group);$("v-ctrl").scrollTop=0;return groupName(a.group)+"."}
     if(a.do==="close"){show("assistant");endConversation();return "Done."} // closing Settings ends the conversation: the goodbye chime
     if(a.do==="locked"){svShow(o);return o.kind==="text"?`${o.label} is typed in. It's on screen now.`:`${o.label} needs a tap, so a misheard word can't change it. It's on screen now.`}
@@ -22,7 +22,7 @@ export function createSettingsActions({ $, show, smenu, view, settings, chooseVo
     if(a.do==="switch"){const was=o.el.getAttribute("aria-checked")==="true",want=a.value==="toggle"?!was:a.value;
       if(want===was)return `${o.label} is already ${was?"on":"off"}.`;o.el.click();return `${o.label}: ${want?"on":"off"}.`}
     if(a.do==="pick"){const c=a.choice;
-      if((o.key==="vopts"||o.key==="voice")&&!P.voiceByAsk)return "Change by asking is off in Voice settings, so my voice changes only with a tap.";
+      if((o.key==="vopts"||o.key==="voice")&&!P.voiceByAsk)return "Change by asking is off in the Control Centre, under Voice, so my voice changes only with a tap.";
       if(o.key==="vopts"){chooseVoice(c.value);return `Now I'm speaking as ${c.label}.`}
       if(o.el.tagName==="SELECT"){o.el.value=c.value;fire(o.el,"input","change")}else c.el.click();
       return `${o.label}: ${c.label}.`}

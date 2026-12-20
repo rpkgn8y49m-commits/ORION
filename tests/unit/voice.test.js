@@ -214,3 +214,26 @@ test("interrupt by talking: Orion's own voice getting louder later on never coun
   for (let t = 0; t < 500; t += 20) fired ||= d.feed(-18, 20);           // you, clearly louder, for half a second
   assert.equal(fired, true);
 });
+
+test("hearing less but more precisely: Whisper's inventions and unsure pieces count as nothing (20 Dec)", async () => {
+  const { cleanText } = await import("../../src/voice/listen-private.js");
+  const { keptText } = await import("../../scripts/listen-proxy.mjs");
+  for (const s of ["Thank you so much for watching.", "♪♪", "*sighs*", "Um.", "Subtitles by the Amara.org community", "[MUSIC]"]) assert.equal(cleanText(s), "", s);
+  assert.equal(cleanText("what time is it"), "what time is it");
+  assert.equal(cleanText("yes"), "yes");
+  assert.equal(cleanText("okay"), "okay");
+  assert.equal(cleanText("the the the the the"), "the");
+  assert.equal(keptText({ text: "x", segments: [
+    { text: " What's the weather", no_speech_prob: 0.05, avg_logprob: -0.3 },
+    { text: " Thank you.", no_speech_prob: 0.9, avg_logprob: -0.4 },
+    { text: " blah wobble", no_speech_prob: 0.1, avg_logprob: -1.6 },
+  ] }), "What's the weather");
+  assert.equal(keptText({ text: " plain " }), "plain");
+});
+
+test("quiet: spoken commands to stop speaking and type, and to speak again (20 Dec)", async () => {
+  const { screenIntent } = await import("../../src/core/screen-intent.js");
+  for (const t of ["Stop talking.", "be quiet", "text only", "quiet mode", "don't speak"]) assert.equal(screenIntent(t)?.do, "quiet", t);
+  for (const t of ["talk to me again", "voice on", "you can speak again"]) assert.equal(screenIntent(t)?.do, "voice", t);
+  assert.equal(screenIntent("what's quiet about the weather"), null);
+});

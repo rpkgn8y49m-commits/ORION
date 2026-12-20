@@ -63,7 +63,7 @@
         <div class="tools">
           <button class="tb" id="brief" aria-label="Briefing" title="Briefing"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
           <button class="tb" id="sleep" aria-label="Sleep" title="Sleep, microphone off"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
-          <button class="tb" id="setb" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+          <button class="tb" id="setb" aria-label="Control Centre" title="Control Centre"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
           <button class="tb" id="fs" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </div>
         <span id="rBrain"></span><br><span id="rNet"></span>
@@ -101,6 +101,7 @@
         <button type="button" class="mode" id="mode" title="Answer depth"></button>
         <input id="q" autocomplete="off" placeholder="Ask Orion anything" aria-label="Message">
         <button type="button" class="ib kbd" id="kbd" aria-label="Type instead" title="Type instead"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
+        <button type="button" class="ib hush" id="hush" aria-pressed="false" aria-label="Quiet: stop Orion speaking and type instead" title="Quiet: answers in text only"><svg class="i" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="hx" d="M17 9.5l5 5M22 9.5l-5 5"/><path class="hw" d="M17 9a4 4 0 0 1 0 6"/></svg></button>
         <button class="ib go" id="go" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
       <p class="hint" id="hint"></p>
@@ -139,14 +140,14 @@
 
   <section class="view" id="v-pipe" aria-label="How Orion hears, thinks and speaks">
     <div class="pl-wrap" id="pipe">
-      <div class="pl-top"><button type="button" class="btn" id="pipex">← Settings</button>
+      <div class="pl-top"><button type="button" class="btn" id="pipex">← Control Centre</button>
         <span class="pl-saved" id="pipesaved" aria-live="polite"></span>
         <button type="button" class="btn pri" id="pipedone">Save and back to Orion</button></div>
       <h1>How Orion hears, thinks and speaks</h1>
       <p class="pl-lede">Four steps, each done by its own AI. Pick one way for each step, and Change picks the model it uses: the others stay as they are. The times are from your last answer.</p>
       <section class="pl-flow" id="plflow"></section>
       <section class="pl-grid" id="plgrid"></section>
-      <p class="pl-foot"><b>Change</b> lists what is installed on this computer: download a model on the mini PC and it shows there to pick. <b>Runs on this computer</b> means nothing leaves the house; online steps follow Settings → Privacy. Green shows what your last answer really used; orange, where it had to fall back.</p>
+      <p class="pl-foot"><b>Change</b> lists what is installed on this computer: download a model on the mini PC and it shows there to pick. <b>Runs on this computer</b> means nothing leaves the house; online steps follow Control Centre → Privacy. Green shows what your last answer really used; orange, where it had to fall back.</p>
       <div class="pl-bottom"><button type="button" class="btn pri" id="pipedone2">Save and back to Orion</button></div>
     </div>
     <div id="plshade"><div id="plsheet" role="dialog" aria-label="Change"></div></div>
@@ -155,11 +156,11 @@
   <section class="view" id="v-ctrl">
     <div class="set">
       <button type="button" class="btn setx" id="setx">Done</button>
-      <h1>Settings</h1>
+      <h1>Control Centre</h1>
       <p>How Orion thinks, answers, sounds and shows up on your screen.</p>
-      <nav class="snav" id="snav" aria-label="Settings sections"></nav>
+      <nav class="snav" id="snav" aria-label="Control Centre sections"></nav>
       <div class="spanes">
-        <button type="button" class="sback" id="sback"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Settings</button>
+        <button type="button" class="sback" id="sback"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Control Centre</button>
       <div class="spane" id="g-general" data-g="general" role="region" aria-label="General">
       <div class="grp"><h2>Brain</h2><div class="card">
         <div class="row vhead"><div class="tx"><div>Who answers your questions</div><small>Where Orion does its thinking. You can change this any time</small></div></div>

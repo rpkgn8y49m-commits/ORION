@@ -31,7 +31,7 @@ const HERE=/^(here|home|my (town|place|location|area)|(my |the )?(current|own) (
 async function weatherFor(place){let p=settings().wx;place=String(place||"").trim().replace(/[.?!]+$/,"");
   if(place&&(HERE.test(place)||(hasPlace(settings().wx)&&settings().wx.name&&place.toLowerCase()===settings().wx.name.toLowerCase())))place="";
   if(place){const f=await WX.find(place);if(!f.ok)return{available:false,reason:f.reason};if(!f.places.length)return{available:false,reason:"not-found",place};p=f.places[0]}
-  else if(!hasPlace(p))return{available:false,reason:"no-place",fix:"Settings → General → Weather"};
+  else if(!hasPlace(p))return{available:false,reason:"no-place",fix:"Control Centre → General → Weather"};
   const r=place?await createWeather({config}).forecast(p):await WX.forecast(p);if(!r.ok)return{available:false,reason:r.reason};
   if(p===settings().wx)paintForecast(r.data);const{temp,cond,wind,low,high,rainIn,line,next}=r.data;
   return{available:true,place:p.name==="Your location"?"where you are":p.name,temp,cond,wind,low,high,rainIn,line,next}}

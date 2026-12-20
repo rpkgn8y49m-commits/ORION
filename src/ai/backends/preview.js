@@ -94,7 +94,7 @@ export function mailIntent(text, ctx) {
 
 /* What the preview says once an email or message tool has run. */
 export function mailReply(tool, d) {
-  if (d?.reason === "not-connected") return "Outlook needs signing in again. It's in Settings, Privacy.";
+  if (d?.reason === "not-connected") return "Outlook needs signing in again. It's in the Control Centre, Privacy.";
   if (!d || d.available === false) return "I can't reach your email right now. Try me again in a minute.";
   const sample = d.sample ? " This is a sample inbox until Outlook is connected." : "";
   if (tool === "check_email") {
@@ -127,7 +127,7 @@ export function mailReply(tool, d) {
 export function sentReply(res, to) {
   const d = res?.ok ? res.data : null, name = to && !/@/.test(to) ? first(to) : to;
   if (d?.sent) return `Sent${name ? `. ${d.reply ? "Your reply is" : "It's"} on its way to ${name}` : ""}.`;
-  if (d?.reason) return d.reason === "not-connected" ? "I couldn't send it: Outlook needs signing in again, in Settings → Privacy." : "I couldn't send it just now. Nothing went. Try again in a minute.";
+  if (d?.reason) return d.reason === "not-connected" ? "I couldn't send it: Outlook needs signing in again, in the Control Centre → Privacy." : "I couldn't send it just now. Nothing went. Try again in a minute.";
   if (res?.ok) return `Done${name ? `, that's on its way to ${name}` : ""}. This is a preview, so nothing was actually sent.`;
   if (res && !["declined", "aborted"].includes(res.error) && res.message) return res.message.replace(/\.?$/, ".");
   return "Okay, I won't.";
@@ -137,7 +137,7 @@ export function sentReply(res, to) {
 export function weatherReply(w, asked = "") {
   if (!w || !w.available) {
     const why = w?.reason;
-    if (why === "no-place") return "I don't know where you are yet. Add your town in Settings, under General, then Weather, and I'll keep an eye on it.";
+    if (why === "no-place") return "I don't know where you are yet. Add your town in the Control Centre, under General, then Weather, and I'll keep an eye on it.";
     if (why === "not-found") return `I couldn't find ${w.place || "that place"}. Try adding the country.`;
     if (why === "no-server") return "The weather needs the Orion server on your Mac. Start it with npm run dev and ask me again.";
     if (why === "busy") return "The weather service is busy right now. Try me again in a little while.";
@@ -387,9 +387,9 @@ export function controlReply(name, res) {
   if (name === "go_to_sleep") return "Goodnight. Say my name or tap me when you need me.";
   if (!d) return "I couldn't change that just now.";
   if (name === "set_theme") return d.changed ? (d.said || `Switched to ${d.theme}.`) : `I don't have a theme called that. There's ${listOf(d.themes || [])}.`;
-  if (name === "change_setting") return d.said || (d.reason === "unknown-setting" ? "I can't change that by voice. It's in Settings." : "I didn't catch how to change that.");
+  if (name === "change_setting") return d.said || (d.reason === "unknown-setting" ? "I can't change that by voice. It's in the Control Centre." : "I didn't catch how to change that.");
   if (name === "set_voice") {
-    if (d.reason === "change-by-asking-off") return "Changing my voice by asking is switched off. You can turn it on in Settings, under Voice.";
+    if (d.reason === "change-by-asking-off") return "Changing my voice by asking is switched off. You can turn it on in the Control Centre, under Voice.";
     if (d.reason === "unknown-voice") return (d.voices || []).length > 1 ? `I don't have that voice. I can use ${listOf(d.voices)}.` : "This computer only gives me one voice to use, so there's nothing to switch to.";
     return d.said || `This is ${d.voice === "Your voice" ? "your voice again" : d.voice}. How's this?`;
   }

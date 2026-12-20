@@ -17,7 +17,10 @@ export async function transcribeLocal({ config, wav, fetchImpl = globalThis.fetc
     if (L.language) form.append("language", L.language);
     if (prompt) form.append("prompt", prompt);
   } else {
-    url = base + "/inference"; form.append("response_format", "json"); form.append("temperature", "0");
+    /* 20 Dec: verbose_json, so each piece comes with how sure Whisper is that it was speech at all (keptText drops the
+       unsure ones); no temperature fallback, so it never "tries harder" to find words in noise */
+    url = base + "/inference"; form.append("response_format", "verbose_json"); form.append("temperature", "0"); form.append("temperature_inc", "0");
+    form.append("no_speech_thold", String(L.noSpeech ?? 0.6)); form.append("suppress_nst", "true");
     if (L.language) form.append("language", L.language);
     if (prompt) form.append("prompt", prompt);
   }
@@ -27,7 +30,19 @@ export async function transcribeLocal({ config, wav, fetchImpl = globalThis.fetc
   if (!res.ok) throw { reason: "failed", status: res.status };
   const data = await res.json().catch(() => null);
   if (!data || typeof data.text !== "string") throw { reason: "failed", status: res.status };
-  return data.text.trim();
+  return keptText(data, L);
+}
+
+/* Only the pieces Whisper is fairly sure were speech (20 Dec, the user: "hear less but be more precise"): a piece it rates
+ * as probably not speech (no_speech_prob over listen.noSpeech, 0.6) or a wild guess (avg_logprob under listen.minLogprob,
+ * -1) is dropped. Without pieces (plain json, older servers), the text as it came. */
+export function keptText(data, L = {}) {
+  const segs = Array.isArray(data.segments) ? data.segments : null;
+  if (!segs || !segs.length) return String(data.text || "").trim();
+  const noSpeech = L.noSpeech ?? 0.6, minLog = L.minLogprob ?? -1;
+  return segs.filter((g) => !(typeof g.no_speech_prob === "number" && g.no_speech_prob > noSpeech)
+    && !(typeof g.avg_logprob === "number" && g.avg_logprob < minLog))
+    .map((g) => String(g.text || "").trim()).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 
 /* The HTTP handler for the page's listening route. */

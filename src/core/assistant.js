@@ -42,7 +42,7 @@ const ERROR_MESSAGES = {
   offline: "I'm offline, so I can't reach Claude. Timers, notes, tasks and the Local brain still work on this machine.",
   timeout: "That was taking too long, so I stopped. Try again, or ask it a simpler way.",
   "no-local": "I can't reach the model on this machine. Check that LM Studio is running (restarting Orion starts it), then try again.",
-  "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in Settings to use Claude.",
+  "no-backend": "No local model is set up yet, and on Local nothing leaves this machine. Switch the brain to Hybrid or Cloud in the Control Centre to use Claude.",
   "local-error": "The model on this machine had a problem and didn't answer. Restarting Orion starts LM Studio again; then try once more.",
   "no-server": "I can't reach the Orion server. Restart Orion with its shortcut, then try again.",
   "no-key": "Claude isn't set up yet. Add your API key to the .env file and restart Orion.",

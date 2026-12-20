@@ -116,7 +116,8 @@ export function rangeValue(words, opt, now) {
 }
 
 export function parseSettings(text, { options = [], open = false, group = "general", now = () => 0 } = {}) {
-  const t = tidy(text);
+  /* 20 Dec: on screen it is the Control Centre (the user's wish); "settings" still works */
+  const t = tidy(text).replace(/\bcontrol (centre|center|panel)s?\b/g, "settings");
   if (!t) return null;
   const lock = (a) => (a && a.opt?.locked ? { do: "locked", opt: a.opt } : a);
 

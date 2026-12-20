@@ -385,6 +385,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   While Orion speaks
   the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
+  Quiet (20 Dec, the user's wish; #hush, a small faint speaker beside the message box, app-legacy quietMode): a tap stops
+  Orion's voice at once (the answer stops), closes the mic and opens the message box; answers then come as text only
+  (P.speak, the same switch as Control Centre → Voice) until it is tapped again (lit while on). Said: "stop talking", "be
+  quiet", "text only" / "talk to me again", "voice on" (screen-intent quiet, voice; screen_action for the brain). On a phone
+  it steps aside while the message box is open.
   Keep listening: after answering something you said, the mic opens again until you go quiet.
   Voice typing listens through short pauses (continuous recognition) and sends what you said once you have been quiet
   for config voice.endPauseMs (2 s), or when you tap the mic. Natural conversation (agreed 9 Dec, same waits): after voice.earlyStartMs (0.7 s) of quiet
@@ -511,6 +516,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 
 ## Rules
 - On screen, say "Orion", never "the O" (Settings, hints, captions). "The O" is fine in code and these notes.
+- On screen and in what Orion says, Settings is called the Control Centre (20 Dec, the user's wish: "Control Centre → Voice",
+  "in the Control Centre"). Code, ids and these notes still say settings. "Open the control centre", "control panel" and
+  "open settings" all work (settings-voice parseSettings). The Mac's own "System Settings" keeps its name.
 - One responsibility per module; keep modules small.
 - No new dependencies without asking. Node built-ins only in scripts/, except ai-proxy.mjs, which
   uses @anthropic-ai/sdk (pinned; agreed when Haiku was chosen).
@@ -562,7 +570,12 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   ORION_LISTEN_LOCAL_URL set (whisper.cpp's whisper-server on this machine; config listen.private), the browser's service is
   not used at all: the page records the mic only while listening, notices on this device when you start and stop talking
   (loudness only), and sends that recording to the Orion server, which passes it to Whisper on this machine and returns the
-  words. Nothing leaves the machine, so the mic works on Local too and no consent question is needed. The recording and the
+  words. Nothing leaves the machine, so the mic works on Local too and no consent question is needed.
+  Hearing less but more precisely (20 Dec, the user: Whisper "heard" words nobody said, most of all while compromised): talk
+  must be 4 times the room's level (was 3.2) and at least 0.35 s long (was 0.15); Whisper is asked for verbose_json with no
+  temperature fallback and pieces it rates as probably not speech (listen.noSpeech 0.6) or a wild guess (listen.minLogprob -1)
+  are dropped (listen-proxy keptText); its usual inventions (sign-offs, music marks, a lone "um", a phrase stuck repeating)
+  count as nothing (listen-private cleanText). Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
   words are never stored or logged; Whisper's phantom words in silence ("Thank you.", [BLANK_AUDIO]) count as nothing.
   No words appear while you talk (they come when you stop); at the early pause what you said so far is turned into words for
   Natural conversation, and if you stay quiet that same text is sent, with no second wait. The Windows shortcut starts

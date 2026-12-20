@@ -40,13 +40,15 @@ export function createCompromised({ $, settings, save, sync, sounds, reduce, cor
     setTimeout(()=>{if(view().setOpen)closeSet();if(view().V!=="assistant")show("assistant");TK.takeover()},60)}
   else TK.k=0}
   /* the arcs' clunk as they step, quietly; never asleep, at night or off the assistant page */
-  function rogueStep(){const {S,V}=view(),P=settings();if(V==="assistant"&&S!=="sleeping"&&!document.hidden&&!night()&&P.uiSounds)RS()?.clunk(P.vol*.35)}
+  /* 20 Dec: nothing while a mic listens (yours, or the wake word's): Whisper took the clunks and the hum for words */
+  const ears=()=>view().S==="listening"||$("wakemark")?.hidden===false;
+  function rogueStep(){const {S,V}=view(),P=settings();if(V==="assistant"&&S!=="sleeping"&&!document.hidden&&!night()&&P.uiSounds&&!ears())RS()?.clunk(P.vol*.35)}
   const rogueWink=()=>{const a=(performance.now()-winkAt)/1600;return a<0||a>1?0:Math.sin(Math.PI*a)};
   /* every second: the drone (while the eye is awake, Orion is awake on this page and it isn't night), the lettering's twitch,
    and now and then something said unprompted while it rests (every 4 to 7 minutes; never at night, with cards or Settings open) */
   let droneOn=false,idleSince=0,remarkGap=300000,remarkN=0;
   function rogueTick(){const {S,V,busy,cardsOpen}=view(),on=rogueOn(),k=on?TK.k:0,now=Date.now();
-  const want=on&&k>.5&&S!=="sleeping"&&!night()&&!document.hidden&&V==="assistant"&&sounds.ctx?.state==="running";
+  const want=on&&k>.5&&S!=="sleeping"&&!night()&&!document.hidden&&V==="assistant"&&sounds.ctx?.state==="running"&&!ears();
   if(want!==droneOn){droneOn=want;RS()?.drone(want?.06:0,want?3:1.5)} /* 20 Dec: near silent, felt more than heard */
   if(on&&k>.9&&!reduce.matches&&Math.random()<.06){document.body.classList.add("twitch");setTimeout(()=>document.body.classList.remove("twitch"),140)}
   if(on&&k>.9&&!reduce.matches&&S!=="sleeping"&&Math.random()<.012)wrongLetter();
