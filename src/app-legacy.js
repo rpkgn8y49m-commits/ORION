@@ -226,7 +226,7 @@ function listenForOK(){if(!convo||S!=="confirm"||!core.awaiting||!canHear()||doc
 function listenAgain(){if(!convo||S!=="idle"||busy||!P.keepListening||!canHear()||document.hidden){convo=false;return}
   autoHeard=true;listenStart();if(S==="listening")$("hint").textContent="Listening… just talk. Tap Orion to finish.";else autoHeard=false}
 /* Interrupt by talking: Orion stops, then listens (voice typing; on Local it only stops). */
-const barge=createBargeIn({config,onSpeech:()=>{if(S!=="speaking")return;stop();
+const barge=createBargeIn({config,ready:()=>ownVoice()?!cloudVoice.waiting:!!(SY&&SY.speaking),onSpeech:()=>{if(S!=="speaking")return;stop();
   if(canHear())listenStart();else notice("Stopped. Go ahead and type.")}});
 
 // anything that throws while Orion is busy ends in error, then idle

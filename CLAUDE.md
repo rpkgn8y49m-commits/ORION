@@ -588,6 +588,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
 - Interrupt by talking (Settings → Voice, on by default): while Orion speaks, and only once you
   have allowed the microphone, its loudness is measured on this device to notice you starting to
   talk. No sound is recorded, kept or sent; the microphone closes when Orion stops speaking.
+  (20 Dec: Orion cut itself off part-way through answers, its own voice from the TV speakers taken for you. Nothing is measured
+  until its voice is really playing (barge-in ready(): your voice takes a moment to arrive from the mini PC, and it had been
+  learning from that silence); it keeps learning its own level as it speaks; you must be 10 dB louder for 0.45 s.)
   What you then say goes through voice typing under its own rule above.
 - Keep listening (Settings → Voice, on by default): after Orion answers something you said, the
   microphone opens again for your reply, through voice typing under its rule above. It closes when

@@ -77,10 +77,10 @@ export const SCHEMA = [
   { path: "voice.earlyStartMs", env: "ORION_PUBLIC_VOICE_EARLY_START_MS", type: "int", min: 0, max: 8000, default: 700, doc: "Voice typing: after this much quiet, the question goes to the brain in the background while the mic waits out the end pause; dropped if you carry on talking (0 turns it off)" },
   { path: "voice.cueAfterMs", env: "ORION_PUBLIC_VOICE_CUE_AFTER_MS", type: "int", min: 0, max: 10000, default: 900, doc: "In a spoken conversation, a short \"One moment.\" when a web search or the inbox has kept you waiting this long with nothing said (0 turns it off)" },
   { path: "voice.keepListeningDelayMs", env: "ORION_PUBLIC_KEEP_LISTENING_DELAY_MS", type: "int", min: 0, default: 350, doc: "Keep listening: pause after Orion finishes speaking before the mic opens again" },
-  { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 600, doc: "First this long of each reply: learn how loud Orion itself sounds at the microphone" },
-  { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 8, doc: "How much louder than Orion's own voice your voice must be, in dB" },
+  { path: "voice.bargeInCalibrateMs", env: "ORION_PUBLIC_BARGE_IN_CALIBRATE_MS", type: "int", min: 100, default: 1200, doc: "First this long of each reply, once its voice is playing: learn how loud Orion itself sounds at the microphone" },
+  { path: "voice.bargeInMarginDb", env: "ORION_PUBLIC_BARGE_IN_MARGIN_DB", type: "int", min: 1, max: 40, default: 10, doc: "How much louder than Orion's own voice your voice must be, in dB" },
   { path: "voice.bargeInMinDb", env: "ORION_PUBLIC_BARGE_IN_MIN_DB", type: "int", min: -90, max: 0, default: -50, doc: "Quietest sound that can count as you talking, in dB" },
-  { path: "voice.bargeInHoldMs", env: "ORION_PUBLIC_BARGE_IN_HOLD_MS", type: "int", min: 50, default: 280, doc: "You must be talking this long before Orion stops" },
+  { path: "voice.bargeInHoldMs", env: "ORION_PUBLIC_BARGE_IN_HOLD_MS", type: "int", min: 50, default: 450, doc: "You must be talking this long before Orion stops" },
 
   // ---- photos and files added to a message ----
   { path: "files.maxCount", env: "ORION_PUBLIC_FILES_MAX_COUNT", type: "int", min: 1, max: 20, default: 5, doc: "Most photos and files with one message" },

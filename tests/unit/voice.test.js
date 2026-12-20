@@ -202,3 +202,15 @@ test("on the iPhone your voice comes louder: a quiet WAV is brought up, smoothly
   assert.ok(b > a * 4, `louder (${a} → ${b})`); assert.ok(b <= 32767 * 0.98);
   assert.equal(louder(Buffer.from("not a wav")).toString(), "not a wav");
 });
+
+test("interrupt by talking: Orion's own voice getting louder later on never counts as you; your voice still does", async () => {
+  const { createVoiceDetector } = await import("../../src/voice/barge-in.js");
+  const d = createVoiceDetector({ marginDb: 10, minDb: -50, holdMs: 450, calibrateMs: 1200 });
+  let fired = false;
+  for (let t = 0; t < 1200; t += 20) fired ||= d.feed(-40, 20);         // learning Orion's voice
+  for (let db = -40; db <= -32; db += 0.2) fired ||= d.feed(db, 20);     // Orion gets a little louder, bit by bit
+  for (let t = 0; t < 600; t += 20) fired ||= d.feed(-31, 20);           // and stays there
+  assert.equal(fired, false, "its own voice never stops it");
+  for (let t = 0; t < 500; t += 20) fired ||= d.feed(-18, 20);           // you, clearly louder, for half a second
+  assert.equal(fired, true);
+});
