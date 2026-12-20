@@ -14,9 +14,6 @@ export function createSounds({get,reduceMotion=()=>false}){
 let AC=null,OUT=null,REV=null,REV2=null,HALL=false,NOISE=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.connect(safeOut(AC));OUT=AC.createGain();OUT.connect(comp);
-  /* 20 Dec: on the iPhone the chimes were faint through its small speaker: louder there (the compressor and the soft
-     clipper after it keep the peaks clean) */
-  if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))OUT.gain.value=2.4;
   const len=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,len,AC.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
   const cv=AC.createConvolver();cv.buffer=ir;const pre=AC.createBiquadFilter();pre.type="highpass";pre.frequency.value=300;pre.connect(cv);cv.connect(OUT);REV=pre;
   const hall=AC.createConvolver();hall.buffer=studioRoom(AC,2.8,9,{predelay:.02});const hpre=AC.createBiquadFilter();hpre.type="highpass";hpre.frequency.value=220;hpre.connect(hall);

@@ -423,6 +423,20 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   whole answer never appears afterwards (the conversation button still shows everything). "Show me the last message",
   "what did you say?", "show that again" (preview.js lastMessageIntent, on every brain) open a frosted box above the mic
   with Orion's last answer, Again and Copy (ui/last-message.js, #lastbox); ✕, Escape, "close it" or the next request close it.
+- Music and websites by voice (20 Dec, the user's wish; core/site-intent.js, on every brain in app-legacy send(), and
+  tools/media.js play_music, music_control, open_website for the brain). "Orion, play Bohemian Rhapsody" / "put on some Queen" /
+  "play some music" (Deezer's top songs): the Orion server searches Deezer (scripts/music-proxy.mjs, its public search, no
+  account; platform/music.js page side) and the music card (ui/music-player.js, #music, bottom right; above the mic on a phone)
+  shows Deezer's own player (config music.widgetUrl): whole songs when signed in to Deezer in that browser, otherwise 30-second
+  previews. "Next song", "previous", "stop" (while playing), "stop the music"; ‹ › Stop on the card. "Take me to BBC News",
+  "open YouTube", "go to amazon.co.uk", "take me to the Arsenal website" (anything else called a website goes to the first
+  search result, DuckDuckGo's !ducky), "search YouTube for …": the site opens in its own window ("orion-web", ui/web-window.js);
+  "back to Orion" or "close YouTube" closes it. A browser may block a window not opened by a tap: then a button under the
+  message box opens it (the hub's Edge is started with --disable-popup-blocking, start-orion.ps1). Orion's own things ("open
+  settings", "open my shopping list") are never websites (ORION_THINGS).
+  iPhone (20 Dec): the mic chime plays before the mic opens (330 ms; opening it mid-chime switched the sound to call mode,
+  scratchy and quiet), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
+  to full scale and about 1.6 times more through a soft limiter (a page can't set its own volume there).
 - Sound out (audio/safe-out.js, 18 Dec: scratchy at times on the mini PC's speakers): everything played through Web Audio
   (the chimes' compressor, the voice's gain and limiter) ends in one soft clipper per context: untouched below about -3 dB,
   smoothly rounded above, oversampled, so a compressor's make-up gain or a loud peak can never clip hard.
@@ -576,6 +590,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   first. Never on Local: Orion says that reading files needs Claude for now (private reading comes
   with the mini PC). Saved history keeps only each file's name and, for a photo, a small
   thumbnail, never the file; "Clear" deletes those too.
+- Music (Deezer) and websites: "play …" sends only the song or artist words to Deezer, through the Orion server (nothing
+  logged or kept); the player is Deezer's own, so Deezer sees what plays, as on its site. A website Orion opens is the browser
+  visiting it, as if typed; Orion reads nothing from it.
 - Your birthday (Settings → General): only if you enter it; kept in this browser only, never sent anywhere (not to
   Claude, not in the repository; tests use a made-up date). Used only for the birthday touches.
 - Weather (Settings → General → Weather): off until you give a town or press "Use my location".

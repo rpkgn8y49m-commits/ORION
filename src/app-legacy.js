@@ -19,6 +19,10 @@ import { findRecognition, createListener, LISTEN_MESSAGES } from "./voice/listen
 import { createWakeWord } from "./voice/wake-word.js";
 import { startSleepWhenIdle } from "./ui/sleep-when-idle.js";
 import { screenIntent } from "./core/screen-intent.js";
+import { siteIntent, musicIntent, webCloseIntent } from "./core/site-intent.js";
+import { createMusicPlayer } from "./ui/music-player.js";
+import { createWebWindow } from "./ui/web-window.js";
+import { createMusicSearch } from "./platform/music.js";
 import { createPrivateListener, serverTranscribe, setMicAudio } from "./voice/listen-private.js";
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
@@ -395,6 +399,12 @@ const MAIL=createSampleSource(),OL=createOutlook({config});let setOpen=null;
 /* the note window and the calculator, beside Orion; each closes the other (ui/list-window.js, ui/calculator-window.js) */
 const LW=createListWindow({$,esc,getNote:nm=>NOTES.get(nm),onShow:()=>{if(CW.isOpen())CW.close()}});
 const CW=createCalculatorWindow({$,onShow:()=>LW.close()});
+/* music (Deezer) and websites by voice (20 Dec): ui/music-player.js, ui/web-window.js, core/site-intent.js */
+const MU=createMusicPlayer({$,esc,config,search:createMusicSearch({config})}),WEB=createWebWindow({notice:(t,a)=>notice(t,a),esc});
+const MUSIC_SAY={"no-server":"Music needs the Orion server on the mini PC.","not-found":"I couldn't find that on Deezer.",default:"I couldn't reach Deezer just now."};
+function playMusicSay(q){return MU.play(q).then(r=>({...r,said:r.playing?`Playing ${r.title}${r.artist?` by ${r.artist}`:""}.`:MUSIC_SAY[r.reason]||MUSIC_SAY.default}))}
+function openSiteSay(site,search=""){const s=search?siteIntent(`search youtube for ${search}`):siteIntent(/^(take me to|open|go to)\b/i.test(site)?site:`take me to ${site}`);
+  if(!s)return{opened:false,said:"I couldn't tell which website you meant."};const r=WEB.open(s);return{...r,site:s.name,said:r.opened?`Opening ${s.name}.`:`Tap the button to open ${s.name}.`}}
 const MC=createMailCards({$,esc,config,machine:M,mail:MAIL,outlook:OL,findItem,brief,closeLists:()=>LW.close(),setCards:c=>setCards(c),
   closeBriefing:()=>{if(panelsOpen){panelsOpen=false;$("panels").classList.remove("open");$("brief").classList.remove("on");$("brief").setAttribute("aria-pressed",false)}},
   placeCards:()=>placeCards(),syncOrbit:()=>syncOrbit(),send:t=>core.send(t),onOpen:k=>{setOpen=k}});
@@ -481,7 +491,8 @@ const ui={
   /* voice control (tools/control.js): look-and-feel only, at once */
   sleepSoon(){sleepAfter=true},
   screenAction(a){return screenDo(a,{})},
-  closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen());LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
+  playMusic(q){return playMusicSay(q)},musicControl(a){return MU.control(a)},openSite(site,search){return openSiteSay(site,search)},
+  closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||WEB.isOpen);WEB.close();LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
   /* reminders, timers and alarms (core/reminders.js) */
   addReminder({kind,text="",at,in_minutes,briefing}){
     const due=kind==="alarm"?alarmWhen({at,in_minutes}):resolveWhen({at,in_minutes}); // alarmWhen: "9:21" at night is tonight, "wake me at 7" the morning
@@ -556,7 +567,7 @@ const willListen=()=>convo&&P.keepListening&&canHear()&&!document.hidden;
 const byeChime=()=>sfx("done");
 function endChime(){if(ending){ending=false;byeChime()}else if(!willListen())sfx("done")}
 /* whether send(t) would go to the brain (not "stop", "goodbye", a sum, a setting…): only then is it started during your pause */
-const wouldAsk=t=>!lastMessageIntent(t)&&!(V==="assistant"&&screenIntent(t,{cards:activeOrbit().on||!!setOpen||panelsOpen}))&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
+const wouldAsk=t=>!siteIntent(t)&&!musicIntent(t,{playing:MU.playing})&&!(WEB.isOpen&&webCloseIntent(t))&&!lastMessageIntent(t)&&!(V==="assistant"&&screenIntent(t,{cards:activeOrbit().on||!!setOpen||panelsOpen}))&&!rogueIntent(t)&&!rogueNameIntent(t,rogueOn())&&!ringing&&!core.awaiting&&!tray.count()&&V!=="controls"&&!endIntent(t)&&!sleepIntent(t)&&!closeIntent(t,!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()))&&!svParse(t)&&!CW.wants(t);
 const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
@@ -571,6 +582,13 @@ if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="
   /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
   {const r=!tray.count()&&rogueIntent(t);if(r){convo=false;core.stop();rogueCommand(r);return}
    const nm=!tray.count()&&rogueNameIntent(t,rogueOn());if(nm){P.rogueName=nm;save();sync();core.say(named(rogueOn()?ROGUE_LINES.renamed:ROGUE_LINES.renamedLater,nm));return}}
+  /* websites and music by voice, on every brain (core/site-intent.js; 20 Dec, the user's wish) */
+  if(!tray.count()&&V!=="controls"){const idle=()=>{if(S==="listening")setState("idle")};
+    if(WEB.isOpen&&webCloseIntent(t)){WEB.close();idle();if(voice&&convo)core.say("Back to Orion.");return}
+    const mu=musicIntent(t,{playing:MU.playing});
+    if(mu){idle();if(mu.control){const r=MU.control(mu.control);core.say(mu.control==="stop"?(r.done?"Music stopped.":"There's no music playing."):r.done?`${r.title}${r.artist?` by ${r.artist}`:""}.`:"There's no music playing.");return}
+      playMusicSay(mu.play).then(r=>core.say(r.said));return}
+    const si=siteIntent(t);if(si){idle();const r=WEB.open(si);core.say(r.opened?`Opening ${si.name}.`:`Tap the button to open ${si.name}.`);return}}
   if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();if(S==="listening")setState("idle");return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t,true)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);
     /* never left half-way (17 Dec: Orion stayed "listening" and heard nothing more): rest, and in a spoken conversation say so,
        so Keep listening carries on */

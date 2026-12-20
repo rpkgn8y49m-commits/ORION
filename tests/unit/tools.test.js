@@ -70,7 +70,7 @@ test("prepare fills in details before asking, and can stop a tool before it asks
 test("the default tools: send_message needs approval and sends nothing in the preview", async () => {
   const r = createDefaultTools({ config: DEFAULTS });
   const list = r.list();
-  assert.deepEqual(list.map((t) => t.name).sort(), ["add_note", "add_task", "calculator", "cancel_reminder", "change_setting", "check_email", "check_messages", "close_screen", "complete_task", "delete_all_notes", "get_weather", "go_to_sleep", "list_reminders", "read_email", "read_message", "read_notes", "read_tasks", "remove_from_note", "remove_task", "screen_action", "send_message", "set_alarm", "set_reminder", "set_theme", "set_timer", "set_voice", "show_briefing", "use_settings"]);
+  assert.deepEqual(list.map((t) => t.name).sort(), ["add_note", "add_task", "calculator", "cancel_reminder", "change_setting", "check_email", "check_messages", "close_screen", "complete_task", "delete_all_notes", "get_weather", "go_to_sleep", "list_reminders", "music_control", "open_website", "play_music", "read_email", "read_message", "read_notes", "read_tasks", "remove_from_note", "remove_task", "screen_action", "send_message", "set_alarm", "set_reminder", "set_theme", "set_timer", "set_voice", "show_briefing", "use_settings"]);
   assert.deepEqual(list.filter((t) => t.needsApproval).map((t) => t.name).sort(), ["cancel_reminder", "delete_all_notes", "remove_from_note", "remove_task", "send_message"]); // reading never asks; sending always does
   const res = await r.run("send_message", { text: "Hi Jordan" }, { requestApproval: async () => true });
   assert.deepEqual(res, { ok: true, data: { sent: false, preview: true } });

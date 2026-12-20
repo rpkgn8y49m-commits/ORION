@@ -190,3 +190,15 @@ test("a slow or failed piece is asked for once more in your voice before the com
   const out = await new Promise((r) => v.speak("First sentence here. Second part of the story.", { onEnd: () => r("end"), onFail: (why) => r("fail " + why) }));
   assert.equal(out, "end"); assert.equal(calls, 3);
 });
+
+test("on the iPhone your voice comes louder: a quiet WAV is brought up, smoothly, never past full scale", async () => {
+  const { louder } = await import("../../scripts/voice-proxy.mjs");
+  const n = 1000, buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(24000, 24); buf.writeUInt32LE(48000, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(i / 7) * 6000), 44 + i * 2);
+  const out = louder(buf);
+  let a = 0, b = 0; for (let i = 0; i < n; i++) { a = Math.max(a, Math.abs(buf.readInt16LE(44 + i * 2))); b = Math.max(b, Math.abs(out.readInt16LE(44 + i * 2))); }
+  assert.ok(b > a * 4, `louder (${a} → ${b})`); assert.ok(b <= 32767 * 0.98);
+  assert.equal(louder(Buffer.from("not a wav")).toString(), "not a wav");
+});

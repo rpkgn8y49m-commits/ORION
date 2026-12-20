@@ -116,5 +116,6 @@ $browser = @(
   (Join-Path $env:ProgramFiles "Google\Chrome\Application\chrome.exe")
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 $flags = @("--app=$url", "--start-fullscreen", "--user-data-dir=`"$(Join-Path $data 'browser')`"",
-  "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--disable-features=Translate")
+  "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", "--disable-features=Translate",
+  "--disable-popup-blocking") # 20 Dec: "take me to BBC News" opens the site in its own window without a tap
 if ($browser) { Start-Process -FilePath $browser -ArgumentList $flags } else { Start-Process $url }

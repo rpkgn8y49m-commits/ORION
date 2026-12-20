@@ -44,13 +44,33 @@ export function wavSeconds(buf) {
   return byteRate ? data / byteRate : 0;
 }
 
+/* 20 Dec: Orion's voice was quiet on the iPhone, where a page can't set its own volume. A 16-bit WAV clip is made louder
+   here instead: brought up to full scale (at most 4 times), then about one and a half times again through a soft limiter, so the peaks
+   round off smoothly instead of clipping. Anything else comes back as it was. */
+export function louder(buf, boost = 1.6) {
+  if (buf.length < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return buf;
+  let bits = 0, fmt = 0, at = 0, len = 0;
+  for (let p = 12; p + 8 <= buf.length;) {
+    const id = buf.toString("ascii", p, p + 4), size = buf.readUInt32LE(p + 4);
+    if (id === "fmt ") { fmt = buf.readUInt16LE(p + 8); bits = buf.readUInt16LE(p + 22); }
+    if (id === "data") { at = p + 8; len = Math.min(size === 0xffffffff || size === 0 ? buf.length - at : size, buf.length - at); break; }
+    p += 8 + size + (size & 1);
+  }
+  if (fmt !== 1 || bits !== 16 || !at) return buf;
+  const out = Buffer.from(buf), n = Math.floor(len / 2);
+  let peak = 1; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(buf.readInt16LE(at + i * 2)));
+  const g = Math.min(4, 32767 * 0.95 / peak) * boost, k = Math.tanh(g);
+  for (let i = 0; i < n; i++) { const x = buf.readInt16LE(at + i * 2) / 32768; out.writeInt16LE(Math.round(Math.max(-1, Math.min(1, Math.tanh(x * g) / k * 0.97)) * 32767), at + i * 2); }
+  return out;
+}
+
 /* Is your voice made on this machine? Pocket TTS needs only its address (the voice is the server's --default-voice);
    Voicebox also needs the profile's name. */
 export const hasLocalVoice = (v) => !!v.localUrl && ((v.localEngine || "pocket") === "pocket" || !!v.localVoice);
 
 /* Ask the program on this machine for one piece. Pocket TTS: POST /tts (a form with the text, and voice_url if a voice is
    named); Voicebox: OpenAI-style /audio/speech. Words are spread over the clip's length. */
-export async function synthesizeLocal({ config, text, fetchImpl = globalThis.fetch, signal }) {
+export async function synthesizeLocal({ config, text, loud = false, fetchImpl = globalThis.fetch, signal }) {
   const base = config.voice.localUrl.replace(/\/+$/, ""), pocket = (config.voice.localEngine || "pocket") === "pocket";
   let url, init;
   if (pocket) {
@@ -66,16 +86,17 @@ export async function synthesizeLocal({ config, text, fetchImpl = globalThis.fet
   try { res = await fetchImpl(url, init); }
   catch (e) { throw { reason: e?.name === "AbortError" || e?.name === "TimeoutError" ? "timeout" : "offline" }; }
   if (!res.ok) { const detail = (await res.text().catch(() => "")).slice(0, 300); throw { reason: voiceReason(res.status, detail), status: res.status, detail }; }
-  const buf = Buffer.from(await res.arrayBuffer());
+  let buf = Buffer.from(await res.arrayBuffer());
   if (!buf.length) throw { reason: "default", status: res.status, detail: "No audio in the reply" };
   const type = (res.headers.get("content-type") || "audio/wav").split(";")[0];
+  if (loud && type.includes("wav")) buf = louder(buf);
   const secs = type.includes("wav") ? wavSeconds(buf) : buf.length / 16000; // mp3 at about 128 kbit/s
   return { audio: buf.toString("base64"), type, words: wordTimes(text, { character_end_times_seconds: [secs] }) };
 }
 
 /* Ask for one piece of speech: your voice made on this machine if set, else ElevenLabs. Returns { audio, type, words } or throws { reason, status, detail }. */
-export async function synthesize({ config, text, previous = "", next = "", fetchImpl = globalThis.fetch, signal }) {
-  if (hasLocalVoice(config.voice)) return synthesizeLocal({ config, text, fetchImpl, signal });
+export async function synthesize({ config, text, previous = "", next = "", loud = false, fetchImpl = globalThis.fetch, signal }) {
+  if (hasLocalVoice(config.voice)) return synthesizeLocal({ config, text, loud, fetchImpl, signal });
   const key = config.secrets.elevenlabsApiKey, voiceId = config.voice.elevenlabsVoiceId;
   if (!key || !voiceId) throw { reason: "no-key" };
   const url = `${config.voice.elevenlabsBaseUrl.replace(/\/+$/, "")}/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`;
@@ -119,7 +140,7 @@ export function createVoiceHandler({ config, fetchImpl = globalThis.fetch, log =
     const ctl = new AbortController();
     res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
     try {
-      const out = await synthesize({ config, text, previous: String(body.previous || "").slice(-MAX_TEXT), next: String(body.next || "").slice(0, MAX_TEXT), fetchImpl, signal: ctl.signal });
+      const out = await synthesize({ config, text, previous: String(body.previous || "").slice(-MAX_TEXT), next: String(body.next || "").slice(0, MAX_TEXT), loud: body.loud === true, fetchImpl, signal: ctl.signal });
       json(res, 200, out);
     } catch (e) {
       if (ctl.signal.aborted) return;

@@ -13,6 +13,8 @@
 
 import { asLive, readyPiece } from "../core/live-text.js";
 
+/* the iPhone: a page can't turn its own sound up, so the server makes your voice louder there (voice-proxy louder) */
+const LOUD = typeof navigator !== "undefined" && (/iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const b64ToBlob = (b64, type) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); };
 
 export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetch(...a), makeAudio = () => new Audio(), raf = (f) => requestAnimationFrame(f) }) {
@@ -24,7 +26,7 @@ export function createCloudVoice({ config, fetchImpl = (...a) => globalThis.fetc
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), config.voice.timeoutMs * slow);
     try {
       const res = await fetchImpl(config.voice.endpoint, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
-        body: JSON.stringify({ text: p.say, previous, next }) });
+        body: JSON.stringify({ text: p.say, previous, next, ...(LOUD ? { loud: true } : {}) }) });
       const data = await res.json().catch(() => ({}));
       if (me !== run) return null;
       if (!res.ok || typeof data.audio !== "string") throw { reason: data.reason || (res.status === 404 ? "no-server" : "default") };

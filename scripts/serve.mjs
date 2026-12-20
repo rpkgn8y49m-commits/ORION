@@ -64,7 +64,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
     if (publicOverrides["voice.private"] === undefined || publicOverrides["voice.private"] === "false") publicOverrides["voice.private"] = "true";
   }
   if (server.listen.localUrl && unset("listen.private", "false")) publicOverrides["listen.private"] = "true"; // Whisper on this machine
-  let listen = null, ai = null, voice = null, weather = null, outlook = null, local = null, models = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
+  let listen = null, ai = null, voice = null, weather = null, outlook = null, local = null, models = null, music = null; // the cloud brain, voice, weather and Outlook handlers, loaded on first use
   const loadVoice = async () => (await import("./voice-proxy.mjs")).createVoiceHandler({ config: server });
   const loadAI = async () => {
     try {
@@ -105,6 +105,7 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       if (rel === server.voice.endpoint) return (voice ??= await loadVoice())(req, res);
       if (rel === server.listen.endpoint) return (listen ??= (await import("./listen-proxy.mjs")).createListenHandler({ config: server }))(req, res);
       if (rel === server.outlook.endpoint) return (outlook ??= (await import("./outlook-proxy.mjs")).createOutlookHandler({ config: server, root }))(req, res);
+      if (rel === server.music.endpoint) return (music ??= (await import("./music-proxy.mjs")).createMusicHandler({ config: server }))(req, res);
       if (rel === server.weather.endpoint) return (weather ??= (await import("./weather-proxy.mjs")).createWeatherHandler({ config: server }))(req, res);
       if (rel.endsWith("/")) rel += "index.html";
       const file = normalize(join(root, rel));
