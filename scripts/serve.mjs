@@ -84,7 +84,8 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       try {
         const e = JSON.parse(body || "{}"), clean = (v, n) => String(v ?? "").replace(/[^\x20-\x7e]/g, " ").slice(0, n);
         const ua = clean(e.browser, 160), who = /iPhone|iPad/.test(ua) ? "iPhone/iPad Safari " + ((ua.match(/OS (\d+[_\d]*)/) || [])[1] || "").replace(/_/g, ".") : /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "browser";
-        console.log(`Orion page error (${who}): ${clean(e.message, 300)}${e.file ? ` at ${clean(e.file, 120)}:${+e.line || 0}` : ""}`);
+        if (e.stage) console.log(`Orion page (${who}): ${clean(e.stage, 40)}`);
+        else console.log(`Orion page error (${who}): ${clean(e.message, 300)}${e.file ? ` at ${clean(e.file, 120)}:${+e.line || 0}` : ""}`);
       } catch { /* not worth a reply */ }
       res.writeHead(204); res.end();
     });
@@ -108,6 +109,10 @@ export async function start({ port, host, root = ROOT, env = readEnv(root), quie
       if (rel === server.music.endpoint) return (music ??= (await import("./music-proxy.mjs")).createMusicHandler({ config: server }))(req, res);
       if (rel === server.weather.endpoint) return (weather ??= (await import("./weather-proxy.mjs")).createWeatherHandler({ config: server }))(req, res);
       if (rel.endsWith("/")) rel += "index.html";
+      // 20 Dec: a page asked for from another device (through Tailscale) is noted, so a blank phone can be told from one that never got here
+      if (rel === "/index.html" && (req.headers["tailscale-user-login"] || req.headers["x-forwarded-for"])) {
+        const ua = String(req.headers["user-agent"] || ""); console.log(`Orion page (${/iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Macintosh/.test(ua) ? "Mac" : "another device"}): sent`);
+      }
       const file = normalize(join(root, rel));
       const blocked = !file.startsWith(root + sep) || /(^|[\\/])\./.test(file.slice(root.length)); // no hidden files: .env, .git, the Outlook sign-in
       if (blocked) { res.writeHead(403); return res.end("Forbidden"); }

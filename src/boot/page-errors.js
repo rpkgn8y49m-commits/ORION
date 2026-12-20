@@ -30,6 +30,13 @@
   /* 20 Dec: on the phone Orion sometimes opened to a blank white screen that did nothing. Until Orion has started the page is
      dark (never a white flash), and if it hasn't started after 12 seconds it says so, with what went wrong if anything did,
      and a Retry button, instead of a blank screen. */
+  /* 20 Dec: the phone showed a blank white screen and logged nothing. A page opened from another device (the phone or the
+     Mac, through Tailscale) now tells the Orion server how far it got: loading, then started. Only those words and the
+     browser's name, never anything said or shown. */
+  var remote = !/^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+  function stage(what) { if (!remote) return; try { var b = JSON.stringify({ stage: what, browser: navigator.userAgent.slice(0, 160) }); if (navigator.sendBeacon) navigator.sendBeacon(ROUTE, new Blob([b], { type: "application/json" })); else fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: b, keepalive: true }); } catch (e) {} }
+  stage("loading");
+  document.addEventListener("DOMContentLoaded", function () { stage("page read"); });
   var errs = [], root = document.documentElement;
   root.style.background = "#05060b";
   window.addEventListener("error", function (e) { errs.push((e && (e.message || (e.target && (e.target.src || e.target.href)))) || "error"); }, true);
@@ -46,5 +53,5 @@
     b.onclick = function () { location.reload(); };
     d.appendChild(h); d.appendChild(t); d.appendChild(b); (document.body || root).appendChild(d);
   }, 12000);
-  var clear = setInterval(function () { if (window.orion) { root.style.background = ""; clearInterval(clear); } }, 500);
+  var clear = setInterval(function () { if (window.orion) { root.style.background = ""; clearInterval(clear); stage("started"); } }, 500);
 })();
