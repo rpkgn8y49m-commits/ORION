@@ -621,7 +621,7 @@ function listenStart(){
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
   /* 20 Dec: on the iPhone, opening the mic switches the sound to call mode part-way through the chime, which made it
      scratchy and quiet: the chime plays first, then the mic opens (a third of a second later) */
-  if(IOS&&!autoHeard&&P.sound!=="off"){const L=listener;setTimeout(()=>{if(S==="listening"&&listener===L)L.start()},330)}else listener.start()}
+  if(IOS&&!autoHeard&&P.sound!=="off"){const L=listener;setTimeout(()=>{if(S==="listening"&&listener===L)L.start()},420)}else listener.start()}
 const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show-all",o);$("hist").setAttribute("aria-pressed",o);if(o)$("convo").scrollTop=1e6};
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
 /* what each spoken screen command does; say: a few words for a spoken conversation (the brain's tool gets the result) */

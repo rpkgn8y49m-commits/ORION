@@ -440,8 +440,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   settings", "open my shopping list") are never websites (ORION_THINGS). Names as Whisper writes them ("BBC I player", "you tube", a
   trailing "please") still match (site-intent tidy, spaces ignored); a local reply that only says it opened a site with no
   tool really calls open_website (local-repair OPENED, 20 Dec: "open BBC iPlayer" was answered "it's on the screen").
-  iPhone (20 Dec): the mic chime plays before the mic opens (330 ms; opening it mid-chime switched the sound to call mode,
-  scratchy and quiet), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
+  iPhone (20 Dec): the mic chime plays before the mic opens (420 ms; opening it mid-chime switched the sound to call mode,
+  scratchy and quiet), and every chime there is a soft short pure tone an octave lower with no reverb (sounds.js PHONE,
+  VO.soft: the bells' high partials, long tails and reverbs sounded harsh and stuttered; Sinister keeps its own), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
   to full scale and about 1.6 times more through a soft limiter (a page can't set its own volume there).
 - Sound out (audio/safe-out.js, 18 Dec: scratchy at times on the mini PC's speakers): everything played through Web Audio
   (the chimes' compressor, the voice's gain and limiter) ends in one soft clipper per context: untouched below about -3 dB,

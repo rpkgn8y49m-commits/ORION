@@ -28,7 +28,12 @@ unlockOnTap();
 function bus(t0,dur,v,att,pan,rev){const P=get(),a=AC,g=a.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(Math.max(.0002,v*P.vol),t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   let n=g;if(a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan||0;g.connect(p);n=p}n.connect(OUT);if(rev){const s=a.createGain();s.gain.value=rev;n.connect(s);s.connect(HALL&&REV2?REV2:REV)}return g}
 function osc(type,f,t0,dur,dest,det){const o=AC.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(dest);o.start(t0);o.stop(t0+dur+.1);return o}
+/* 20 Dec: on the iPhone the chimes sounded harsh and stuttered (high bell partials, long tails and two reverbs on a small
+   speaker and a busy phone). There each chime is a soft, short pure tone, an octave lower, with no reverb: gentle, cheap to
+   play, and over before the mic opens (app-legacy waits for it). Sinister keeps its own sound. */
+const PHONE=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const VO={
+  soft(f,t,o){const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.max(.0002,o.v*get().vol),t+.018);g.gain.setTargetAtTime(0,t+.05,o.dur/4);g.connect(OUT);osc("sine",f,t,o.dur,g)},
   bell(f,t,o){[[1,1,1],[2,.45,.7],[2.76,.32,.5],[4.07,.14,.35],[5.4,.08,.25]].forEach(([m,a,d])=>osc("sine",f*m,t,o.dur*d,bus(t,o.dur*d,o.v*a,.004,o.pan,o.rev)))},
   pluck(f,t,o){osc(o.wave||"triangle",f,t,o.dur,bus(t,o.dur,o.v,.003,o.pan,o.rev));osc("sine",f*2,t,o.dur*.3,bus(t,o.dur*.3,o.v*.25,.003,-(o.pan||0),o.rev))},
   fm(f,t,o){const g=bus(t,o.dur,o.v,.003,o.pan,o.rev),c=osc("sine",f,t,o.dur,g),m=AC.createOscillator(),mg=AC.createGain();m.frequency.value=f*3.5;mg.gain.setValueAtTime(f*2.4,t);mg.gain.exponentialRampToValueAtTime(1,t+o.dur);m.connect(mg);mg.connect(c.frequency);m.start(t);m.stop(t+o.dur)},
@@ -72,6 +77,8 @@ function uiSound(kind){const P=get();if(!P.uiSounds||P.sound==="off"||reduceMoti
   else if(kind==="listening"){thock(t0+.1,130,.08)}
   else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
 function sfx(ev,set){const P=get(),k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;HALL=!!Z.hall;
+  if(PHONE&&k!=="sinister"){const t=a.currentTime+.02,notes=EV[ev].slice(0,3),soft=ev==="error"||ev==="sleep";
+    notes.forEach((s,i)=>VO.soft(440*2**(s/12),t+i*.085,{dur:.3,v:(soft?.07:.09)}));return}
   const t=a.currentTime+.03,notes=(Z.ev?.[ev]||EV[ev]).slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
   const alt=Z.alt?.[ev]||{};
   notes.forEach((s,i)=>{const f=(alt.base||Z.base)*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:alt.dur||Z.dur,v:(alt.vol||Z.vol)*(soft?.8:1),rev:alt.rev??Z.rev,pan,wave:Z.wave};
