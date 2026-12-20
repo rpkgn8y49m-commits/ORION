@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- Announcer lab (20 Dec, the user's wish): hear the Compromised announcer ("Error. Error. System compromised.") in
+     Pocket TTS's own stock voices on the mini PC, each through a few treatments added live here, and pick one.
+     Open it on the hub: http://127.0.0.1:5173/dev/announcer-lab.html  (a development page: not shipped). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orion · Announcer lab</title>
+<style>
+  body{margin:0;background:radial-gradient(ellipse at 50% 30%,#2a0606,#070101 70%);color:#f3dcd6;font:18px/1.5 system-ui,sans-serif;min-height:100vh}
+  main{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+  h1{font-weight:300;letter-spacing:.3em;font-size:26px;margin:0 0 6px;color:#ff5a48}
+  p{color:#caa;margin:0 0 24px;max-width:46em}
+  table{border-collapse:separate;border-spacing:10px;width:100%;table-layout:fixed}
+  th:first-child{width:110px}
+  th{font-weight:500;text-align:left;color:#e9b0a6;font-size:15px}
+  td button{width:100%;min-height:56px;border-radius:14px;border:1px solid rgba(255,90,72,.35);background:rgba(255,60,40,.08);color:#ffd9d2;font:inherit;font-size:16px;cursor:pointer}
+  td button:hover,td button:focus-visible{background:rgba(255,60,40,.2);outline:none;border-color:#ff5a48}
+  td button.on{background:#ff3b2a;color:#1a0302;border-color:#ff3b2a}
+  td button.load{opacity:.6}
+  #status{min-height:1.5em;color:#ffb3a6;margin:16px 0}
+  #pick{display:none;margin-top:20px;padding:18px 22px;border-radius:16px;background:rgba(255,60,40,.1);border:1px solid rgba(255,90,72,.35)}
+</style>
+</head>
+<body>
+<main>
+  <h1>ANNOUNCER LAB</h1>
+  <p>Each button says "Error. Error. System compromised." in one of the mini PC's own stock voices (Pocket TTS, recorded with
+    the speakers' permission), through one treatment. The first press of each voice takes a few seconds while the mini PC
+    makes it; after that it plays at once. Tell Claude the voice and treatment you like best.</p>
+  <div id="status">Press any button to hear it.</div>
+  <table id="grid"></table>
+  <div id="pick"></div>
+</main>
+<script type="module">
+const VOICES = [["alba", "Alba"], ["fantine", "Fantine"], ["cosette", "Cosette"], ["eponine", "Eponine"], ["azelma", "Azelma"]];
+const STYLES = [["clean", "Clean"], ["ship", "Ship's computer"], ["intercom", "Intercom"], ["cold", "Cold and close"]];
+const LINES = ["Error.", "Error.", "System compromised."];
+const $ = (id) => document.getElementById(id), status = (t) => { $("status").textContent = t; };
+let ac = null; const cache = new Map(); let playing = null;
+
+// the grid of buttons: a row per voice, a column per treatment
+$("grid").innerHTML = `<tr><th></th>${STYLES.map(([, n]) => `<th>${n}</th>`).join("")}</tr>` +
+  VOICES.map(([v, vn]) => `<tr><th>${vn}</th>${STYLES.map(([s, sn]) => `<td><button data-v="${v}" data-s="${s}" aria-label="${vn}, ${sn}">Play</button></td>`).join("")}</tr>`).join("");
+
+async function line(voice, text) {
+  const key = voice + "|" + text; if (cache.has(key)) return cache.get(key);
+  const job = (async () => {
+    const r = await fetch("/api/voice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text, preset: voice }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.audio) throw new Error(d.reason || "no audio");
+    const bin = atob(d.audio), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return await ac.decodeAudioData(u.buffer);
+  })();
+  cache.set(key, job); job.catch(() => cache.delete(key)); return job;
+}
+
+// a short metallic room, made here (no files)
+function room(sec, decay, bright) {
+  const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; lp += (w - lp) * bright; d[i] = lp * Math.pow(1 - i / n, decay); } }
+  return b;
+}
+function chain(style, out) {
+  const g = (v) => { const x = ac.createGain(); x.gain.value = v; return x; };
+  const f = (type, freq, q = .7, gain = 0) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = freq; x.Q.value = q; x.gain.value = gain; return x; };
+  const input = g(1), dry = g(1), wet = g(0);
+  let last = input;
+  const add = (n) => { last.connect(n); last = n; return n; };
+  let rate = 1;
+  if (style === "clean") { rate = .97; }
+  if (style === "ship") { rate = .93; add(f("highpass", 200)); add(f("lowpass", 5600)); add(f("peaking", 2600, 1, 3));
+    const cv = ac.createConvolver(); cv.buffer = room(.9, 3, .5); wet.gain.value = .32; last.connect(cv); cv.connect(wet); }
+  if (style === "intercom") { rate = .95; add(f("highpass", 450)); add(f("lowpass", 3200)); add(f("peaking", 1500, 1.2, 5));
+    const sh = ac.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; k[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); } sh.curve = k; add(sh);
+    const cv = ac.createConvolver(); cv.buffer = room(.35, 4, .6); wet.gain.value = .18; last.connect(cv); cv.connect(wet); }
+  if (style === "cold") { rate = .9; add(f("highpass", 80)); add(f("lowshelf", 220, .7, 3)); add(f("lowpass", 9000));
+    const cv = ac.createConvolver(); cv.buffer = room(2.6, 2.2, .35); wet.gain.value = .38; last.connect(cv); cv.connect(wet); }
+  last.connect(dry); dry.connect(out); wet.connect(out);
+  return { input, rate };
+}
+
+async function play(voice, style, btn) {
+  ac = ac || new AudioContext(); await ac.resume();
+  if (playing) { try { playing.forEach((s) => s.stop()); } catch {} playing = null; }
+  document.querySelectorAll("td button").forEach((b) => b.classList.remove("on"));
+  btn.classList.add("load"); status(`Making ${voice}'s lines on the mini PC…`);
+  let bufs;
+  try { bufs = await Promise.all(LINES.map((t) => line(voice, t))); }
+  catch (e) { btn.classList.remove("load"); status(`Couldn't make that voice: ${e.message}. Is Pocket TTS running on the mini PC?`); return; }
+  btn.classList.remove("load"); btn.classList.add("on");
+  const out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 3; out.connect(ac.destination);
+  const { input, rate } = chain(style, out);
+  const gaps = [.12, .6]; let t = ac.currentTime + .1; playing = [];
+  bufs.forEach((b, i) => { const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; s.connect(input); s.start(t); playing.push(s); t += b.duration / rate + (gaps[i] ?? 0); });
+  status(`Playing: ${VOICES.find(([v]) => v === voice)[1]}, ${STYLES.find(([s]) => s === style)[1]}`);
+  $("pick").style.display = "block"; $("pick").textContent = `Last played: ${VOICES.find(([v]) => v === voice)[1]} with ${STYLES.find(([s]) => s === style)[1]}.`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) play(b.dataset.v, b.dataset.s, b); });
+</script>
+</body>
+</html>

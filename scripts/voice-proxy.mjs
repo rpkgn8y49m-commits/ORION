@@ -70,12 +70,16 @@ export const hasLocalVoice = (v) => !!v.localUrl && ((v.localEngine || "pocket")
 
 /* Ask the program on this machine for one piece. Pocket TTS: POST /tts (a form with the text, and voice_url if a voice is
    named); Voicebox: OpenAI-style /audio/speech. Words are spread over the clip's length. */
-export async function synthesizeLocal({ config, text, loud = false, fetchImpl = globalThis.fetch, signal }) {
+/* Pocket TTS's own stock voices (made with their speakers' permission), for the Compromised announcer (dev/announcer-lab.html,
+   20 Dec). Only these names are passed on; anything else uses the usual voice. */
+export const STOCK_VOICES = ["alba", "fantine", "cosette", "eponine", "azelma", "marius", "javert", "jean"];
+export async function synthesizeLocal({ config, text, loud = false, preset = "", fetchImpl = globalThis.fetch, signal }) {
   const base = config.voice.localUrl.replace(/\/+$/, ""), pocket = (config.voice.localEngine || "pocket") === "pocket";
   let url, init;
   if (pocket) {
     const form = new FormData(); form.append("text", text);
-    if (config.voice.localVoice) form.append("voice_url", config.voice.localVoice);
+    if (STOCK_VOICES.includes(preset)) form.append("voice_url", preset);
+    else if (config.voice.localVoice) form.append("voice_url", config.voice.localVoice);
     url = base + "/tts"; init = { method: "POST", body: form, signal };
   } else {
     const body = { input: text, voice: config.voice.localVoice, response_format: "wav" };
@@ -95,8 +99,8 @@ export async function synthesizeLocal({ config, text, loud = false, fetchImpl = 
 }
 
 /* Ask for one piece of speech: your voice made on this machine if set, else ElevenLabs. Returns { audio, type, words } or throws { reason, status, detail }. */
-export async function synthesize({ config, text, previous = "", next = "", loud = false, fetchImpl = globalThis.fetch, signal }) {
-  if (hasLocalVoice(config.voice)) return synthesizeLocal({ config, text, loud, fetchImpl, signal });
+export async function synthesize({ config, text, previous = "", next = "", loud = false, preset = "", fetchImpl = globalThis.fetch, signal }) {
+  if (hasLocalVoice(config.voice)) return synthesizeLocal({ config, text, loud, preset, fetchImpl, signal });
   const key = config.secrets.elevenlabsApiKey, voiceId = config.voice.elevenlabsVoiceId;
   if (!key || !voiceId) throw { reason: "no-key" };
   const url = `${config.voice.elevenlabsBaseUrl.replace(/\/+$/, "")}/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`;
@@ -140,7 +144,7 @@ export function createVoiceHandler({ config, fetchImpl = globalThis.fetch, log =
     const ctl = new AbortController();
     res.on("close", () => { if (!res.writableEnded) ctl.abort(); });
     try {
-      const out = await synthesize({ config, text, previous: String(body.previous || "").slice(-MAX_TEXT), next: String(body.next || "").slice(0, MAX_TEXT), loud: body.loud === true, fetchImpl, signal: ctl.signal });
+      const out = await synthesize({ config, text, previous: String(body.previous || "").slice(-MAX_TEXT), next: String(body.next || "").slice(0, MAX_TEXT), loud: body.loud === true, preset: typeof body.preset === "string" ? body.preset : "", fetchImpl, signal: ctl.signal });
       json(res, 200, out);
     } catch (e) {
       if (ctl.signal.aborted) return;
