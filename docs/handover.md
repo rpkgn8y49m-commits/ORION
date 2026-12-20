@@ -143,3 +143,11 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   (the LFM2.5-8B-A1B-DSpark draft, Q8_0) and LFM2.5-24B-A2B (reasoning-only, Q4_K_M ~15 GB: tight with 8 GB UMA, see
   19 Dec). `npm.cmd run llm:bench -- --url http://127.0.0.1:8080 --label <name>` measures both fairly. Steps given in the
   chat; results not yet back. Idea: quick voice replies on the 8B, heavy reasoning on the 24B, Claude last.
+- PAUSED by the user (20 Dec evening: "too complex now, revisit tomorrow"). Pick it up when they ask, one step at a time.
+  The steps given: free memory (`lms unload --all`); llama.cpp Windows Vulkan zip to C:\llama; check `--version`,
+  `--list-devices`, `--help | findstr /i "dspark spec-type"` (llama.cpp's docs still say DSpark drafts must be Qwen3-based);
+  baseline `llama-server -hf LiquidAI/LFM2.5-8B-A1B-GGUF:Q4_K_M -ngl 99 -fa on -c 8192 --jinja --port 8080`; then add
+  `-hfd LiquidAI/LFM2.5-8B-A1B-DSpark-GGUF:Q8_0 --spec-type draft-dspark --spec-draft-n-max 7 -ngld 99` (also n-max 3, 5,
+  and without --spec-type for auto-detect); 24B: `-hf LiquidAI/LFM2.5-24B-A2B-GGUF:Q4_K_M -ngl 99 --n-cpu-moe 10 -fa on -c 8192
+  -ctk q8_0 -ctv q8_0 --jinja` (BIOS UMA is 8 GB: don't raise it back to 16). Each bench with --max 1024 --out
+  test-output\bench.csv. Hugging Face repo names unverified. Liquid's own figure for DSpark on this 8B: only ~1.18x.
