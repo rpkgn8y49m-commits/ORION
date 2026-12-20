@@ -79,7 +79,6 @@ export function createRoguePainter(){
       else if(!RM){const a=Math.random()*Math.PI*2,m=Math.random()<.3?0:.3+Math.random()*.6;g.tx=Math.cos(a)*m;g.ty=Math.sin(a)*m*.7}}
     if(busy&&!RM&&Math.random()<.04){g.tx=(Math.random()-.5)*.5;g.ty=(Math.random()-.5)*.3} // darting while it thinks
     const gk=RM?1:.42;g.x=lerp(g.x,g.tx,gk);g.y=lerp(g.y,g.ty,gk);
-    // blinks, now and then a double one; shut while asleep
     // 20 Dec, the user's wish: it never blinks (asleep it only dims)
     st.lid=1;
     const pT=S==="listening"?1.45:busy?.7:S==="confirm"?.85:1;st.pupil=lerp(st.pupil,pT,.08);
@@ -90,7 +89,7 @@ export function createRoguePainter(){
     x.strokeStyle=rgba(RED,.35*dim);x.lineWidth=Math.max(.75,R*.004);x.stroke();
     x.strokeStyle=rgba(RED,.12*dim);x.beginPath();x.arc(0,0,rc*.92,0,Math.PI*2);x.stroke();
     x.strokeStyle="rgba(255,235,230,.07)";x.lineWidth=Math.max(1,rc*.05);x.lineCap="round";x.beginPath();x.arc(0,0,rc*.8,Math.PI*1.08,Math.PI*1.42);x.stroke();x.lineCap="butt";
-    // the aperture: everything inside closes top and bottom as it blinks
+    // the aperture (open: it never blinks)
     x.save();x.beginPath();x.ellipse(0,py*.3,rc*1.05,rc*1.05*lid,0,0,Math.PI*2);x.clip();
     // the iris: a fine glowing ring round the point, wider while it listens, tighter while it thinks
     const ir=rc*(.34*P+amp*.04);
