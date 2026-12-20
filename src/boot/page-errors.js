@@ -26,4 +26,25 @@
   }, true);
   window.addEventListener("unhandledrejection", function (e) { var r = e && e.reason; report("unhandled: " + (r && (r.message || r.reason) || r), r && r.fileName, r && r.lineNumber); });
   if (debug) document.addEventListener("DOMContentLoaded", function () { show("debug on: page errors show here (" + navigator.userAgent.slice(0, 80) + ")"); });
+
+  /* 20 Dec: on the phone Orion sometimes opened to a blank white screen that did nothing. Until Orion has started the page is
+     dark (never a white flash), and if it hasn't started after 12 seconds it says so, with what went wrong if anything did,
+     and a Retry button, instead of a blank screen. */
+  var errs = [], root = document.documentElement;
+  root.style.background = "#05060b";
+  window.addEventListener("error", function (e) { errs.push((e && (e.message || (e.target && (e.target.src || e.target.href)))) || "error"); }, true);
+  setTimeout(function () {
+    if (window.orion) { root.style.background = ""; return; }
+    report("Orion had not started after 12 s" + (errs.length ? ": " + errs[0] : ""), "", 0);
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#05060b;color:#e9dcc0;font:16px/1.5 system-ui,sans-serif;text-align:center";
+    var h = document.createElement("div"); h.style.cssText = "font-size:20px;letter-spacing:.3em"; h.textContent = "ORION";
+    var t = document.createElement("div"); t.style.maxWidth = "28em";
+    t.textContent = errs.length ? "Orion couldn't start: " + String(errs[0]).slice(0, 160) : "Orion is taking too long to load. On a phone or the Mac, check Tailscale is on, and that Orion is running on the mini PC.";
+    var b = document.createElement("button"); b.textContent = "Retry";
+    b.style.cssText = "min-width:120px;height:48px;border-radius:24px;border:1px solid rgba(233,220,192,.5);background:transparent;color:#e9dcc0;font:inherit";
+    b.onclick = function () { location.reload(); };
+    d.appendChild(h); d.appendChild(t); d.appendChild(b); (document.body || root).appendChild(d);
+  }, 12000);
+  var clear = setInterval(function () { if (window.orion) { root.style.background = ""; clearInterval(clear); } }, 500);
 })();
