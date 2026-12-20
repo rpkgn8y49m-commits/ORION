@@ -390,6 +390,11 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   (P.speak, the same switch as Control Centre → Voice) until it is tapped again (lit while on). Said: "stop talking", "be
   quiet", "text only" / "talk to me again", "voice on" (screen-intent quiet, voice; screen_action for the brain). On a phone
   it steps aside while the message box is open.
+  While Quiet is on, the conversation is written in the Quiet window (ui/quiet-window.js, #quietwin, frosted, above the
+  message box; 20 Dec, the user's wish): what you type and Orion's answers stay there and it scrolls with them; the message
+  box stays open. ✕, Escape, "close it", the button again or "talk to me again" turn Quiet off (Orion speaks again). Each
+  time Quiet is turned on the window starts clean (only what is said from then; the drawer still has everything). The
+  caption, suggestions and last-message box step back while it shows.
   Keep listening: after answering something you said, the mic opens again until you go quiet.
   Voice typing listens through short pauses (continuous recognition) and sends what you said once you have been quiet
   for config voice.endPauseMs (2 s), or when you tap the mic. Natural conversation (agreed 9 Dec, same waits): after voice.earlyStartMs (0.7 s) of quiet

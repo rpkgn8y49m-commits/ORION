@@ -154,3 +154,25 @@ body.asleep .sugg{opacity:0;pointer-events:none;transition:opacity 2.5s ease}
 @media (prefers-reduced-motion:reduce){.lastbox{animation:none}}
 /* on a phone the message box needs the room while typing: Quiet steps aside there and is back when the box closes */
 @media (max-width:520px){body.typing .hush{display:none}}
+
+/* the Quiet window: the conversation in text above the message box, scrolling, until Quiet is turned off */
+.quietwin{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:19;
+  display:flex;flex-direction:column;max-height:min(58vh,560px);border-radius:18px;background:color-mix(in srgb,var(--bg) 78%,transparent);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(var(--st),.3);box-shadow:0 10px 40px rgba(0,0,0,.3);animation:lbin .35s ease}
+.quietwin[hidden]{display:none}
+.quietwin .qhead{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 4px 18px}
+.quietwin .qhead b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.quietwin .qhead button{width:30px;height:30px;border-radius:50%;border:0;background:none;color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.quietwin .qhead button:hover{color:var(--ink)}.quietwin .qhead .i{width:16px;height:16px}
+.quietwin .qlist{overflow:auto;padding:4px 18px 16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+.quietwin .qm{font-size:16px;line-height:1.5;white-space:pre-wrap;max-width:88%}
+.quietwin .qm.me{align-self:flex-end;color:var(--mute);text-align:right}
+.quietwin .qm.or{align-self:flex-start;color:var(--ink)}
+.quietwin .qm.ask{color:var(--ink)}.quietwin .qm.ask b{color:var(--acc);font-weight:600}
+.quietwin .qm em{color:var(--mute);font-style:normal;font-size:14px}
+.quietwin .qempty{margin:6px 0 2px;color:var(--mute);font-size:14px}
+.quietwin .qdots{display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:currentColor;opacity:.5;animation:qd 1s ease-in-out infinite}
+@keyframes qd{50%{opacity:.1}}
+/* while it shows, the caption and the suggestions step back: the window holds the words */
+body.quiet :is(.cap,.sugg,#lastbox){display:none!important}
+@media (max-width:520px){.quietwin{bottom:calc(96px + env(safe-area-inset-bottom,0px));max-height:50vh}}

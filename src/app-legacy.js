@@ -27,6 +27,7 @@ import { createPrivateListener, serverTranscribe, setMicAudio } from "./voice/li
 import { conditionOf, WEATHER_ICONS } from "./ui/weather-icons.js";
 import { createBargeIn } from "./voice/barge-in.js";
 import { createVoiceFx } from "./audio/voice-fx.js";
+import { createQuietWindow } from "./ui/quiet-window.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice, shortName } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
@@ -442,7 +443,7 @@ function render(){const cut=msgs.map(m=>m.w).lastIndexOf("me"),lastOr=msgs.map(m
   if(m.w==="ask")return `<div class="ask${o}"><b>Needs your OK</b><p>${esc(m.t)}</p>${m.res?`<div class="res">${esc(m.res)}</div>`:`<div class="row2"><button class="btn pri" data-act="yes">Approve</button><button class="btn" data-act="no">Not now</button></div>`}</div>`;
   const ctl=i===lastOr&&m.done!==false&&m.t?`<div class="racts"><button type="button" data-ra="again" aria-label="Play this answer again"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg>Again</button><button type="button" data-ra="speed" aria-label="Speaking speed, ${speedLabel()}">${speedLabel()}</button></div>`:"";
   return `<div class="msg or${o}"><b>Orion</b><p>${esc(m.t)}${m.stopped?"<em>Stopped</em>":""}</p><span class="cap" aria-hidden="true">${i===lastOr&&m.done!==false?esc(lastCap):""}</span>${ctl}</div>`}),keep.length).join("");putCards(keep);
-  $("convo").scrollTop=1e6;
+  $("convo").scrollTop=1e6;if(QW?.isOpen())QW.render(msgs);
   const lo=[...msgs].reverse().find(m=>m.w==="or"||m.w==="ask");if(lo)$("bubtx").textContent=lo.t;$("bask").hidden=!(lo&&lo.w==="ask"&&!lo.res)}
 /* Speaking speed: the quick button steps through these (Settings → Speed has the fine control). */
 /* The words Orion showed last: Minimal leaves only these after it speaks (then they fade), never the whole answer. */
@@ -505,7 +506,7 @@ const ui={
   sleepSoon(){sleepAfter=true},
   screenAction(a){return screenDo(a,{})},
   playMusic(q){return playMusicSay(q)},musicControl(a){return MU.control(a)},openSite(site,search){return openSiteSay(site,search)},
-  closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||WEB.isOpen);WEB.close();LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
+  closeScreen(){const was=!!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||WEB.isOpen||QW.isOpen());if(QW.isOpen())quietMode(false);WEB.close();LB.close();LW.close();CW.close?.();closeSet();setCards([]);if(panelsOpen)panels(false);return{closed:true,wasOpen:was}},
   /* reminders, timers and alarms (core/reminders.js) */
   addReminder({kind,text="",at,in_minutes,briefing}){
     const due=kind==="alarm"?alarmWhen({at,in_minutes}):resolveWhen({at,in_minutes}); // alarmWhen: "9:21" at night is tonight, "wake me at 7" the morning
@@ -602,7 +603,7 @@ if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="
     if(mu){idle();if(mu.control){const r=MU.control(mu.control);core.say(mu.control==="stop"?(r.done?"Music stopped.":"There's no music playing."):r.done?`${r.title}${r.artist?` by ${r.artist}`:""}.`:"There's no music playing.");return}
       playMusicSay(mu.play).then(r=>core.say(r.said));return}
     const si=siteIntent(t);if(si){idle();const r=WEB.open(si);core.say(r.opened?`Opening ${si.name}.`:`Tap the button to open ${si.name}.`);return}}
-  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();if(S==="listening")setState("idle");return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t,true)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);
+  if(!tray.count()&&sleepIntent(t)&&!(V==="controls"&&svParse(t)?.do==="close")){core.stop();goSleep();return}if(!tray.count()&&lastMessageIntent(t)){showLast();if(S==="listening")setState("idle");return}if(!tray.count()&&QW.isOpen()&&!(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen())&&closeIntent(t,true)){quietMode(false);return}if(!tray.count()&&(setOpen||panelsOpen||LW.names()||CW.isOpen()||LB.isOpen()||(cardsKey&&cardsKey!=="[]"))&&closeIntent(t,true)&&!CW.isOpen()){LB.close();LW.close();closeSet();setCards([]);if(panelsOpen)panels(false);
     /* never left half-way (17 Dec: Orion stayed "listening" and heard nothing more): rest, and in a spoken conversation say so,
        so Keep listening carries on */
     if(S==="listening")setState("idle");if(voice&&convo)core.say("Done.");return}
@@ -652,10 +653,14 @@ const setTyping=o=>{document.body.classList.toggle("typing",o);if(o)$("q").focus
 $("kbd").onclick=()=>setTyping(true);
 /* Quiet (20 Dec, the user's wish): stop Orion's voice at once and type instead; answers come as text only (P.speak, the same
    switch as Settings → Voice) until it is tapped again or "talk to me again" */
-function quietMode(on){P.speak=!on;save();if(on){convo=false;if(S==="speaking"||core.busy())core.stop();if(S==="listening")setState("idle");setTyping(true);notice("Quiet: answers as text only.")}else notice("Orion will speak again.");syncHush();try{sync()}catch{/* still starting */}}
+function quietMode(on){P.speak=!on;save();if(on){convo=false;if(S==="speaking"||core.busy())core.stop();if(S==="listening")setState("idle");LB.close();
+    QW.open(msgs.length,msgs);setTyping(true);notice("")} /* a clean window each time: only what is said from now on */
+  else{QW.close();notice("Orion will speak again.")}document.body.classList.toggle("quiet",on);syncHush();try{sync()}catch{/* still starting */}}
+var QW=createQuietWindow( /* var: render() may run before this line */ {el:$("quietwin"),esc,onClose:()=>quietMode(false)});
+if(!P.speak){document.body.classList.add("quiet");queueMicrotask(()=>{QW.open(msgs.length,msgs);setTyping(true)})} /* Quiet was on: it opens again, clean */
 function syncHush(){const on=!P.speak;$("hush").classList.toggle("on",on);$("hush").setAttribute("aria-pressed",String(on));$("hush").title=on?"Quiet is on: tap for Orion to speak again":"Quiet: answers in text only"};
 $("hush").onclick=()=>quietMode(!!P.speak);syncHush();
-$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!=="listening")setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
+$("q").addEventListener("blur",()=>{if(!$("q").value.trim()&&!tray.count()&&S!=="listening"&&P.speak) /* Quiet keeps the message box open */setTimeout(()=>{if(document.activeElement!==$("q"))setTyping(false)},150)});
 /* Tap the mic to start, tap again to send. Or hold it (or the space bar) while you talk and let go to send. */
 function micPress(){
   if(S==="sleeping")wakeUp(true);/* the mic wakes Orion and starts listening straight away */
@@ -829,7 +834,7 @@ addEventListener("keydown",e=>{
   if(e.key==="Escape"&&V==="pipeline"&&!$("dev").classList.contains("open")){if(PV?.sheetOpen)PV?.close();else show("controls");return}
   if(e.key==="Escape"&&V!=="assistant"&&!$("dev").classList.contains("open")&&!e.target.closest?.("input,textarea,select,dialog")){show("assistant");return}
   if(e.key==="Escape"){if(busy||S==="speaking")stop();else if(S==="listening"){convo=autoHeard=false;setState("idle")}else if(document.body.classList.contains("show-all"))drawer(false);
-    else if(document.body.classList.contains("typing")&&!$("q").value){$("q").blur();setTyping(false)}else if(LB.isOpen())LB.close();else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
+    else if(document.body.classList.contains("typing")&&!$("q").value&&P.speak){$("q").blur();setTyping(false)}else if(LB.isOpen())LB.close();else if(QW.isOpen())quietMode(false);else if(LW.names())LW.close();else if(setOpen)closeSet();else if(panelsOpen)panels(false);else{dev(false);$("bub").classList.remove("open")}}});
 
 /* ---------- loop ---------- */
 const reduce=matchMedia("(prefers-reduced-motion: reduce)");
