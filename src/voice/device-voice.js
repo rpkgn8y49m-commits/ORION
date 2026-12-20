@@ -35,7 +35,10 @@ function loadVoices(){if(!SY)return;const all=SY.getVoices();voices=all.filter(v
   sel.innerHTML=voices.length?voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join(""):`<option value="">No voices found</option>`;
   if(P().voice&&voices.some(v=>v.name===P().voice))sel.value=P().voice;else{const pref=voices.find(v=>/premium|enhanced|natural|neural|siri|samantha|daniel|google uk|aria|jenny|sonia/i.test(v.name));if(pref)sel.value=pref.name}}
 if(SY){loadVoices();SY.onvoiceschanged=()=>{loadVoices();onVoices()}}
-addEventListener("pointerdown",()=>{onFirstPress();try{if(SY)SY.speak(new SpeechSynthesisUtterance(""))}catch(e){}},{once:true});
+/* the computer's voice may only start after a tap. 20 Dec: on the iPhone the Compromised announcer ("Error. System compromised.")
+   stayed silent: Safari counts a touchend or a click as the tap, not a pointerdown, and wants a real (silent) utterance */
+let unlocked=false;const unlock=()=>{if(unlocked)return;unlocked=true;onFirstPress();try{if(SY){const u=new SpeechSynthesisUtterance(" ");u.volume=0;SY.speak(u)}}catch(e){}};
+["pointerdown","touchend","click","keydown"].forEach(ev=>addEventListener(ev,unlock,{once:true,capture:true}));
 const TV={calm:[.95,1],bright:[1.06,1.12],precise:[1.05,.96],professor:[.92,.94]};
 /* src: the answer, or a live text still arriving (core/live-text.js): each sentence is spoken as soon as it is whole.
    transform(sentence) → { text, back(i) }: what the voice says (voice/spoken.js); onWord gets places in src. */

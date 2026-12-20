@@ -1,7 +1,7 @@
 /* Orion compromised (the Compromised theme, agreed from the mock-up 10 Dec): drawn in place of the ring.
  * Three glowing red arcs that lock round in mechanical steps, a ring of sixty ticks whose bright patch turns to
  * face you, an inner dashed ring turning the other way, three red moons that stop dead and reverse, and in the
- * centre a grid of red LEDs forming an eye: it follows the pointer in quick jumps like a real eye, looks about by
+ * centre an eye (a glass lens with one laser point since 20 Dec; it was a grid of red LEDs): it follows the pointer in quick jumps like a real eye, looks about by
  * itself when you are still, blinks, and brightens with the voice. What it does shows the state:
  * listening, the pupil opens wide; thinking or working, the arcs and ticks race and the pupil narrows;
  * waiting for your OK, it stares; asleep, the eye closes to a slit. No flashes: everything eases.
@@ -33,12 +33,12 @@ export function createRoguePainter(){
     const p=clamp((now-st.step.t0)/.28,0,1),ease=1+2.2*Math.pow(p-1,3)+1.2*Math.pow(p-1,2);
     const A=p<1?lerp(st.step.from,st.step.to,ease):st.step.to;
     const glowK=asleep?.35:1;
-    x.lineCap="butt";x.shadowColor=rgba(RED,.9*glowK);x.shadowBlur=R*.16;
-    x.strokeStyle=rgba(RED,(.95*glowK)*(1+.08*(v.amp||0)));x.lineWidth=R*.07;
+    x.lineCap="butt";x.shadowColor=rgba(RED,.8*glowK);x.shadowBlur=R*.07;
+    x.strokeStyle=rgba(RED,(.92*glowK)*(1+.08*(v.amp||0)));x.lineWidth=Math.max(1.5,R*.022); // 20 Dec: a third of the old weight, the user's wish
     for(let i=0;i<3;i++){const s0=A+i*Math.PI*2/3;x.beginPath();x.arc(0,0,R,s0+.12,s0+Math.PI*2/3-.12);x.stroke()}
     x.shadowBlur=0;
-    x.strokeStyle="rgba(8,2,3,.9)";x.lineWidth=Math.max(1.5,R*.008);
-    for(let i=0;i<12;i++){const s0=A+i*Math.PI/6;x.beginPath();x.moveTo(Math.cos(s0)*R*.965,Math.sin(s0)*R*.965);x.lineTo(Math.cos(s0)*R*1.035,Math.sin(s0)*R*1.035);x.stroke()}
+    x.strokeStyle="rgba(8,2,3,.9)";x.lineWidth=Math.max(1,R*.006);
+    for(let i=0;i<12;i++){const s0=A+i*Math.PI/6;x.beginPath();x.moveTo(Math.cos(s0)*R*.985,Math.sin(s0)*R*.985);x.lineTo(Math.cos(s0)*R*1.015,Math.sin(s0)*R*1.015);x.stroke()}
 
     /* sixty ticks: the bright patch turns to face the pointer, or sweeps round by itself */
     const pAng=Math.atan2(-st.mouse.y,st.mouse.x);
@@ -46,11 +46,11 @@ export function createRoguePainter(){
     if(watching&&!busy){const d=Math.atan2(Math.sin(pAng-st.scan),Math.cos(pAng-st.scan));st.scan+=d*(1-Math.exp(-dt*6))}
     else if(!RM)st.scan+=dt*(asleep?.1:.6+st.spin);
     for(let i=0;i<60;i++){const an=i/60*Math.PI*2,d=Math.abs(Math.atan2(Math.sin(an-st.scan),Math.cos(an-st.scan))),hi=Math.max(0,1-d/.5)*glowK;
-      const r0=R*1.13,r1=R*(1.13+(i%5===0?.08:.045)+hi*.05);x.strokeStyle=rgba(hi>.05?RED:DIM,.35+.65*hi);x.lineWidth=Math.max(1,R*(i%5===0?.01:.006));
+      const r0=R*1.09,r1=R*(1.09+(i%5===0?.05:.028)+hi*.03);x.strokeStyle=rgba(hi>.05?RED:DIM,.25+.6*hi);x.lineWidth=Math.max(.75,R*(i%5===0?.006:.0035));
       x.beginPath();x.moveTo(Math.cos(an)*r0,Math.sin(an)*r0);x.lineTo(Math.cos(an)*r1,Math.sin(an)*r1);x.stroke()}
 
     /* the inner dashed ring, turning the other way */
-    x.save();x.rotate(RM?0:-t*(.22+(busy?.9:0))-A*.25);x.setLineDash([R*.06,R*.035]);x.strokeStyle=rgba(RED,.55*glowK);x.lineWidth=Math.max(1,R*.018);
+    x.save();x.rotate(RM?0:-t*(.22+(busy?.9:0))-A*.25);x.setLineDash([R*.05,R*.04]);x.strokeStyle=rgba(RED,.4*glowK);x.lineWidth=Math.max(.75,R*.007);
     x.beginPath();x.arc(0,0,R*.74,0,Math.PI*2);x.stroke();x.restore();x.setLineDash([]);
     x.strokeStyle=rgba(RED,.28*glowK);x.lineWidth=1;x.beginPath();x.arc(0,0,R*.5,0,Math.PI*2);x.stroke();
 
@@ -59,14 +59,17 @@ export function createRoguePainter(){
       if(!RM&&Math.random()<dt*.5)m.tv=(Math.random()<.25?-1:1)*(Math.random()<.3?0:.3+Math.random()*1.4);
       const tv=asleep?0:S==="listening"?0:busy?2.2:m.tv;m.v=lerp(m.v,tv,1-Math.exp(-dt*3));if(!RM)m.a+=m.v*dt;
       if(S==="listening"){let d=-1.75+i*.18-m.a;d=Math.atan2(Math.sin(d),Math.cos(d));m.a+=d*Math.min(1,dt*2.4)}
-      x.fillStyle=rgba(RED,.9*glowK);x.shadowColor=rgba(RED,1);x.shadowBlur=R*.05;
-      x.beginPath();x.arc(Math.cos(m.a)*R*.86,Math.sin(m.a)*R*.86,Math.max(2,R*.028),0,Math.PI*2);x.fill();x.shadowBlur=0});
+      x.fillStyle=rgba(RED,.85*glowK);x.shadowColor=rgba(RED,1);x.shadowBlur=R*.03;
+      x.beginPath();x.arc(Math.cos(m.a)*R*.86,Math.sin(m.a)*R*.86,Math.max(1.5,R*.016),0,Math.PI*2);x.fill();x.shadowBlur=0});
 
     eye(x,R,now,v,S,watching,busy,asleep,RM);
     x.restore();
   }
 
-  /* the eye: an 11 × 11 grid of red LEDs inside a dark housing */
+  /* the eye (20 Dec, the user's wish: realistic, not pixelated): a dark glass lens in a thin housing, a faint iris ring
+     and one laser point at the centre of its gaze, white-hot at the core with a red bloom and a fine lens streak.
+     Same behaviour as before: it follows you in jumps, looks about, blinks (the aperture closes top and bottom),
+     opens wide while listening, narrows and darts while thinking, stares for an OK, a dim slit asleep. */
   function eye(x,R,now,v,S,watching,busy,asleep,RM){
     const N=11,rc=R*.36,sp=rc*2/N,dot=sp*.62,g=st.gaze;
     // where it looks: at you (in quick jumps), straight ahead while it thinks or waits, about the room otherwise
@@ -81,20 +84,31 @@ export function createRoguePainter(){
     const blinking=now<st.blinkEnd&&!((st.blinkEnd-now)>.3&&(st.blinkEnd-now)<.4);
     const lidT=asleep?.12:blinking?0:1;st.lid=lerp(st.lid,lidT,RM?1:.35);
     const pT=S==="listening"?1.45:busy?.7:S==="confirm"?.85:1;st.pupil=lerp(st.pupil,pT,.08);
-    const amp=v.amp||0,px=g.x*sp*2.6,py=g.y*sp*2.6,pr=sp*(2.05*st.pupil+amp*.45),dim=asleep?.4:1;
-    x.fillStyle="rgba(10,2,2,.88)";x.beginPath();x.arc(0,0,rc*1.12,0,Math.PI*2);x.fill();
-    x.strokeStyle=rgba(RED,.18);x.lineWidth=1;x.stroke();
-    const gg=x.createRadialGradient(px,py,0,px,py,pr*3.2);gg.addColorStop(0,rgba(RED,.45*st.lid*dim*(.8+.2*amp)));gg.addColorStop(1,rgba(RED,0));
-    x.fillStyle=gg;x.beginPath();x.arc(0,0,rc*1.1,0,Math.PI*2);x.fill();
-    const lit=new Path2D(),mid=new Path2D(),off=new Path2D(),r=dot/2;
-    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-      const lx=-rc+sp*(i+.5),ly=-rc+sp*(j+.5);if(Math.hypot(lx,ly)>rc)continue;
-      const d=Math.hypot(lx-px,ly-py);let b=d<pr?(d<pr*.42?.6:1):d<pr+sp*1.6?.32:.06;
-      if(Math.abs(ly-py*.4)>rc*st.lid)b=.03;
-      (b>.9?lit:b>.2?mid:off).rect(lx-r,ly-r,dot,dot)}
-    x.fillStyle=rgba(DIM,.55);x.fill(off);
-    x.fillStyle=rgba([255,60,40],.4*dim);x.fill(mid);
-    x.shadowColor=rgba(RED,1);x.shadowBlur=dot*1.6*dim;x.fillStyle=rgba([255,Math.round(46+60*amp),32],dim);x.fill(lit);x.shadowBlur=0;
+    const amp=v.amp||0,px=g.x*rc*.42,py=g.y*rc*.42,dim=asleep?.35:1,lid=Math.max(.04,st.lid),P=st.pupil;
+    // the housing: a deep lens with a thin red rim and a faint reflection of the room on the glass
+    const hg=x.createRadialGradient(0,0,rc*.2,0,0,rc*1.12);hg.addColorStop(0,"rgba(14,3,4,.96)");hg.addColorStop(.82,"rgba(6,1,2,.97)");hg.addColorStop(1,"rgba(30,4,4,.9)");
+    x.fillStyle=hg;x.beginPath();x.arc(0,0,rc*1.12,0,Math.PI*2);x.fill();
+    x.strokeStyle=rgba(RED,.35*dim);x.lineWidth=Math.max(.75,R*.004);x.stroke();
+    x.strokeStyle=rgba(RED,.12*dim);x.beginPath();x.arc(0,0,rc*.92,0,Math.PI*2);x.stroke();
+    x.strokeStyle="rgba(255,235,230,.07)";x.lineWidth=Math.max(1,rc*.05);x.lineCap="round";x.beginPath();x.arc(0,0,rc*.8,Math.PI*1.08,Math.PI*1.42);x.stroke();x.lineCap="butt";
+    // the aperture: everything inside closes top and bottom as it blinks
+    x.save();x.beginPath();x.ellipse(0,py*.3,rc*1.05,rc*1.05*lid,0,0,Math.PI*2);x.clip();
+    // the iris: a fine glowing ring round the point, wider while it listens, tighter while it thinks
+    const ir=rc*(.34*P+amp*.04);
+    x.strokeStyle=rgba(RED,.42*dim);x.lineWidth=Math.max(.75,rc*.012);x.shadowColor=rgba(RED,.9);x.shadowBlur=rc*.12;
+    x.beginPath();x.arc(px*.6,py*.6,ir,0,Math.PI*2);x.stroke();x.shadowBlur=0;
+    x.strokeStyle=rgba(RED,.14*dim);x.beginPath();x.arc(px*.6,py*.6,ir*1.45,0,Math.PI*2);x.stroke();
+    // the laser point: red bloom, a white-hot core, a fine horizontal streak as from a lens
+    const bl=rc*(.55+.25*P+.3*amp),bg=x.createRadialGradient(px,py,0,px,py,bl);
+    bg.addColorStop(0,rgba(RED,.75*dim));bg.addColorStop(.18,rgba(RED,.38*dim));bg.addColorStop(1,rgba(RED,0));
+    x.fillStyle=bg;x.beginPath();x.arc(px,py,bl,0,Math.PI*2);x.fill();
+    const cr=rc*(.045+.02*P+.03*amp),cg=x.createRadialGradient(px,py,0,px,py,cr*2.2);
+    cg.addColorStop(0,`rgba(255,246,240,${dim})`);cg.addColorStop(.45,`rgba(255,120,95,${.9*dim})`);cg.addColorStop(1,rgba(RED,0));
+    x.fillStyle=cg;x.beginPath();x.arc(px,py,cr*2.2,0,Math.PI*2);x.fill();
+    const sw=rc*(.9+.4*amp),sg=x.createLinearGradient(px-sw,0,px+sw,0);
+    sg.addColorStop(0,rgba(RED,0));sg.addColorStop(.5,`rgba(255,170,150,${.5*dim})`);sg.addColorStop(1,rgba(RED,0));
+    x.fillStyle=sg;x.fillRect(px-sw,py-Math.max(.5,rc*.006),sw*2,Math.max(1,rc*.012));
+    x.restore();
   }
   return {draw};
 }

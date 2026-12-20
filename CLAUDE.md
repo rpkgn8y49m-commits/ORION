@@ -257,8 +257,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   ERROR pulses, a calm announcer (the computer's woman's voice, flat) "Error." "Error." (the second close on the first) "System compromised.", silence, then
   a low drone, the red rings and the LED eye wake and Orion says "There you are." Compromised: three glowing red arcs
   stepping round with a quiet clunk, sixty ticks whose bright patch turns to face the pointer, a counter-turning dashed
-  ring, erratic red moons, and in the centre a grid of red LEDs forming an eye (follows the pointer in jumps, looks about,
-  blinks; wide while listening, narrow and darting while thinking, staring for an OK, a slit asleep), drawn 1.12 × the
+  ring, erratic red moons, and in the centre an eye (20 Dec, the user's wish, realistic not gimmicky: a dark glass lens with
+  a faint iris ring and one laser point, white-hot core, red bloom and a fine lens streak; it was a grid of red LEDs; the
+  arcs, ticks, dashed ring and moons a third of their old weight) that follows the pointer in jumps, looks about,
+  blinks; wide while listening, narrow and darting while thinking, staring for an OK, a slit asleep, drawn 1.12 × the
   ring; the clock steps aside; the lettering red (#wgR) with a rare twitch; the backdrop red smoke, veins pulsing on a slow
   double heartbeat, a dim crawling band and scanlines (no flashes). Orion speaks in the computer's own standard voice at
   its normal pitch and speed (pickRogueVoice, ROGUE_VOICE; not your voice; a bespoke copy of your cloned voice later, docs/ROADMAP.md), in the hidden "compromised" tone (clipped, faintly ominous, still does
