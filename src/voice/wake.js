@@ -16,7 +16,16 @@ const ALONE = /^(?:(?:hey|hi|ok|okay)\s+)?(?:brian|ryan|or am i|oh,? brian|o'?br
 /* the words Whisper used to be prompted with (19 Dec), which it repeated over noise: heard alone after the name they only
  * wake Orion to listen, so a phantom "set a timer" is never carried out */
 const PROMPT_ECHO = /^(set a timer|hey orion|orion)[.?!]*$/i; // (a phantom "what's the time?" only tells the time: kept, as the real question is common)
-export function wakeText(text) {
+/* 20 Dec: asleep, Orion woke by itself. Whisper, hearing only noise, repeats its prompt ("Orion. Hey Orion."): the name
+   two or more times with nothing else is that echo, never a wake. Asleep, only the name itself wakes it (none of the
+   look-alikes such as "Brian", "orange" or "orient" that a TV or a conversation may say). */
+const NAME = "(?:orion|orions|orian|oryan|o'?ryan|arion|oreon|orien|oriyan)";
+const ECHO = new RegExp(`^(?:(?:hey|hi|ok|okay)\\s+)?${NAME}(?:\\s+(?:(?:hey|hi|ok|okay)\\s+)?${NAME})+$`, "i");
+const STRICT = new RegExp(`^\\W*(?:(?:hey|hi|ok|okay)[\\s,]+)?${NAME}\\b`, "i");
+export function wakeText(text, { asleep = false } = {}) {
+  const flat = String(text || "").trim().replace(/[.,!?…]+/g, " ").replace(/\s+/g, " ").trim();
+  if (ECHO.test(flat)) return null;
+  if (asleep && !STRICT.test(String(text || "").trim())) return null;
   if (ALONE.test(String(text || "").trim().replace(/[.,!?…]+/g, " ").replace(/\s+/g, " ").trim())) return "";
   const m = String(text || "").trim().match(WAKE);
   if (!m) return null; // not for Orion
@@ -24,7 +33,7 @@ export function wakeText(text) {
   return PROMPT_ECHO.test(rest) ? "" : rest; // "" : just its name (an echo of Whisper's old prompt only wakes Orion, never acts)
 }
 
-export function createWakeListener({ transcribe, onWake = () => {}, onError = () => {}, onHearing = () => {}, onHeard = () => {}, capture = micCapture,
+export function createWakeListener({ transcribe, asleep = () => false, onWake = () => {}, onError = () => {}, onHearing = () => {}, onHeard = () => {}, capture = micCapture,
   minMs = 250, maxMs = 4000, quietMs = 600, timers = globalThis, now = () => performance.now() } = {}) {
   let run = 0, on = false, mic = null, tick = 0, floor = null, spoke = false, lastLoud = 0, began = 0, speechMs = 0, chunks = [], pre = [], rate = 48000, busy = false;
 
@@ -48,7 +57,7 @@ export function createWakeListener({ transcribe, onWake = () => {}, onError = ()
     if (ms < minMs || busy) return; // a cough or a click; or still busy with the last snippet
     busy = true;
     Promise.resolve(transcribe(new Blob([encodeWav(list, rate)], { type: "audio/wav" })))
-      .then((txt) => { if (me !== run) return; const said = cleanText(txt), rest = wakeText(said); onHeard(said, rest != null); if (rest != null) onWake(rest); })
+      .then((txt) => { if (me !== run) return; const said = cleanText(txt), rest = wakeText(said, { asleep: asleep() }); onHeard(said, rest != null); if (rest != null) onWake(rest); })
       .catch((e) => { if (me === run) onError(e?.reason || "failed"); })
       .finally(() => { busy = false; });
   }

@@ -187,8 +187,10 @@ export function approvalIntent(text) {
   const t = String(text || "").toLowerCase().replace(/['\u2019]/g, "").replace(/[.!?,]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/^((hey |ok |okay )?orion )+/, "").replace(/( (please|thanks|thank you|orion|mate|then))+$/, "").trim();
   if (!t || t.split(" ").length > 6) return null;
-  if (/^(no|nope|nah|no no|cancel( it| that)?|stop|dont|do not|dont (send|do) (it|that)|not now|not yet|decline|wait|hold on|never mind|nevermind|leave it|no thanks|forget it|scrap (it|that))$/.test(t)) return false;
+  if (/^(no|nope|nah|no no|no way|no thank you|no dont|cancel( it| that)?|stop|dont|do not|dont (send|do|delete|add|note) (it|that|them|this)|not now|not yet|decline|wait|hold on|never mind|nevermind|leave it|leave them|keep (it|them)|no thanks|forget it|scrap (it|that))$/.test(t)) return false;
   if (/^((yes|yeah|yep|yup|ya|sure|ok|okay|approve|approved|confirm|correct|absolutely|definitely|alright|all right|fine|perfect|great|lovely)( (yes|yeah|ok|okay|sure))?( (send it|do it|go ahead|go for it|thats (fine|right|good)|please do))?|go ahead|go for it|do it|send it|send|please do|thats (fine|right|good|perfect|great)|sounds good|looks good)$/.test(t)) return true;
+  // 20 Dec: more ways of saying yes, and what Whisper writes for a quick "yes" ("yeah go on", "yes delete them", "yea", "aye")
+  if (/^((yes|yeah|yea|yah|yep|yup|ya|aye|ok|okay|sure)( please| thank you| thanks)?( (go on|delete (it|them|all of them|everything)|add (it|that)|note (it|that)|do that|yes))?|go on|of course|yes yes|please|delete (it|them|all of them)|add it|note it|yes i do|i do|yes i would|i would)$/.test(t)) return true;
   return null;
 }
 
@@ -343,14 +345,16 @@ export function reminderReply(name, res) {
 
 /* Notes in the preview: "note that the boiler code is 4471", "add milk to my shopping list", "what's on my shopping list?",
  * "take milk off the shopping list", "delete my shopping list". */
-const NOTE_TOOLS = new Set(["add_note", "read_notes", "remove_from_note"]);
+const NOTE_TOOLS = new Set(["add_note", "read_notes", "remove_from_note", "delete_all_notes"]);
 const LIST = "(?:the |my )?([\\w' -]+?) (?:list|note)";
+export const DELETE_ALL_NOTES = /^(?:please )?(?:delete|clear|remove|wipe|erase|get rid of|bin|scrap)(?: all)?(?: of)?(?: my| the)?(?: (?:saved|old))? notes(?: (?:please|now))?$|^(?:delete|clear|remove|wipe|erase) (?:all|everything) (?:in |from )?(?:my |the )?notes$/i;
 export function noteIntent(text) {
   const t = String(text).replace(/[!?]+/g, "").replace(/\s+/g, " ").trim().replace(/^(orion,? |please |can you |could you )+/i, "").replace(/\.$/, "");
   let m;
   if ((m = t.match(/^(?:make a |take a )?note(?: down)?(?: that|:)? (.+)$/i)) && !/^(?:of )?my\b/i.test(m[1])) return { name: "add_note", input: { text: m[1].replace(/^of /i, "") } };
   if ((m = t.match(new RegExp(`^(?:add|put) (.+?) (?:to|on) ${LIST}$`, "i")))) return { name: "add_note", input: { text: m[1], note: m[2] } };
   if ((m = t.match(new RegExp(`^(?:take|cross) (.+?) off ${LIST}$`, "i")) || t.match(new RegExp(`^remove (.+?) from ${LIST}$`, "i")))) return { name: "remove_from_note", input: { text: m[1], note: m[2] } };
+  if (DELETE_ALL_NOTES.test(t)) return { name: "delete_all_notes", input: {} };
   if ((m = t.match(new RegExp(`^(?:delete|clear|remove) ${LIST}$`, "i")))) return { name: "remove_from_note", input: { note: m[1] } };
   if ((m = t.match(new RegExp(`^(?:what'?s|what is) (?:on|in) ${LIST}$`, "i")) || t.match(new RegExp(`^(?:read|open|show|bring up|pull up) (?:me )?${LIST}$`, "i")))) return { name: "read_notes", input: { note: m[1] } };
   if (/^(?:read (?:me )?my notes|what (?:are|'?s in) my notes|what notes do i have|(?:show|list) my notes)$/i.test(t)) return { name: "read_notes", input: {} };
@@ -359,6 +363,12 @@ export function noteIntent(text) {
 const listOfLines = (l) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`;
 export function noteReply(name, res) {
   const d = res?.ok ? res.data : null;
+  if (name === "delete_all_notes") {
+    if (res?.error === "declined") return "Okay, I've kept them.";
+    if (res?.error === "not-found") return res.message || "You haven't got any notes.";
+    return d?.removed ? "Done, all your notes are gone." : "I couldn't delete them.";
+  }
+  if (name === "add_note" && res?.error === "declined") return "Okay, I won't note it.";
   if (name === "remove_from_note") {
     if (res?.error === "declined") return "Okay, I've left it as it is.";
     if (res?.error === "not-found") return res.message || "I couldn't find that note.";

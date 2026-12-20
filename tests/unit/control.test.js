@@ -153,6 +153,9 @@ test("a spoken answer to Needs your OK", async () => {
   const { approvalIntent } = await import("../../src/ai/backends/preview.js");
   for (const t of ["Yes", "yes please", "Yeah, send it.", "go ahead", "OK Orion", "Sure, do it", "approve", "that's fine", "yep"]) assert.equal(approvalIntent(t), true, t);
   for (const t of ["No", "no thanks", "cancel", "Don't send it", "not now", "hold on", "nope"]) assert.equal(approvalIntent(t), false, t);
+  for (const t of ["Yeah, go on.", "yes delete them", "Yea", "aye", "delete them", "of course", "yes I would"]) assert.equal(approvalIntent(t), true, t);
+  for (const t of ["keep them", "no thank you", "don't delete them"]) assert.equal(approvalIntent(t), false, t);
+  assert.equal(approvalIntent("pregnant"), null); // unclear: the screen asks again
   for (const t of ["change it to 3pm", "what time is it", "", "yes but make it Friday instead of Thursday please"]) assert.equal(approvalIntent(t), null, t);
 });
 

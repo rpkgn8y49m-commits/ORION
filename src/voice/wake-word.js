@@ -10,7 +10,7 @@ export function createWakeWord({ $, config, priv, settings, view, onWake }) {
   let wakeL=null,wakeErr=0;
   const wakeWanted=()=>{const P=settings(),{S,busy,ringing,takeover}=view();return P.wakeOn&&priv&&(S==="idle"||S==="sleeping")&&!busy&&!ringing&&!document.hidden&&!takeover&&Date.now()>wakeErr};
   function wakeSync(){let want=false;try{want=wakeWanted()}catch{/* still starting up */}if(!$("wakemark"))return;
-    if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint+"?for=wake"}),
+    if(want&&!wakeL?.active){wakeL=wakeL||createWakeListener({transcribe:serverTranscribe({endpoint:config.listen.endpoint+"?for=wake"}),asleep:()=>view().S==="sleeping",
       onWake:rest=>{if(!wakeWanted())return;wakeL.stop();onWake(rest)},
       onHearing:on=>$("wakemark").classList.toggle("hear",on),
       onHeard:(said,ok)=>{if(!settings().wakeTest)return;const w=$("wakeheard");w.textContent=said?(ok?"Heard “Orion”: ":"Heard: ")+"“"+said+"”":"Heard talking, but no words";w.hidden=false;clearTimeout(w._t);w._t=setTimeout(()=>{w.hidden=true},5000)},

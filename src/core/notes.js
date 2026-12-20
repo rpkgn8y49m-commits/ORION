@@ -36,6 +36,7 @@ export function createNotes({ storage, key, now = () => Date.now() }) {
       if (i < 0) return false; n.lines.splice(i, 1); n.updated = now();
       store(n.lines.length ? all : all.filter((x) => x !== n)); return true;
     },
+    removeAll() { const n = load().length; store([]); return n; },
     remove(words) { const all = load(), n = find(all, words); if (!n) return false; store(all.filter((x) => x !== n)); return true; },
     setLines(words, lines) {
       const all = load(), n = find(all, words); if (!n) return false;

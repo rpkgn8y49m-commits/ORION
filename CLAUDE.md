@@ -310,7 +310,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
 - Notes (core/notes.js, tools/notes.js: add_note, read_notes, remove_from_note): named notes of lines ("shopping",
   "ideas"; none named goes to the general "Notes"), kept in this browser's storage (settingsKey + ".notes"). Adding and
   reading are instant; remove_from_note (a line, or the whole note) asks first. Notes have no briefing card (the user's choice: ask Orion instead); "open my shopping list" opens it in its own frosted window right of Orion (#listwin, never among the rotating cards), which follows changes and stays until "close it" (closeIntent), Escape, or the briefing or email cards; no limit on lines, long lists scroll;
-  Settings → General → Notes lists them all to edit (one line each) or delete. The preview understands
+  Settings → General → Notes lists them all to edit (one line each) or delete. A note the user's words didn't ask for
+  (add_note needsApproval(input, ctx): ASKED_TO_NOTE, 20 Dec) asks first: "Would you like to add this as a new note: …?";
+  "delete my notes" (delete_all_notes; preview DELETE_ALL_NOTES, local-repair DELETE_NOTES) deletes every note after one OK. The preview understands
   "note that…", "add … to my … list", "what's on my … list", "take … off …", "delete my … list", "read my notes".
 - Tasks (core/tasks.js, tools/tasks.js: add_task, read_tasks, complete_task, remove_task): one list of things to do,
   kept in this browser's storage (settingsKey + ".tasks"), in the order added. Adding, reading and ticking off are instant
@@ -383,7 +385,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   goodbye (farewellReply: "Goodbye! Talk soon."), so a goodbye is never followed by the mic opening again. "That's all for tonight", "goodnight" and "go to sleep" still sleep.
   Approve by voice: when something needs your OK in a spoken conversation, the mic opens for the answer ("Say yes to
   approve, or no."). approvalIntent (ai/backends/preview.js): "yes", "send it", "go ahead" approve; "no", "cancel",
-  "not now" decline; anything else declines and goes on as a new request ("change it to 3pm"). Typed answers work
+  "not now" decline; a short unclear answer (four words or fewer: 20 Dec, a misheard "yes" became "pregnant") asks "Sorry,
+  was that a yes or a no?" and the card waits; anything longer declines and goes on as a new request ("change it to 3pm"). Typed answers work
   the same way. Listening while the card waits never cancels it. Approved or Declined shows for config
   ui.approvalGoneMs (1.5 s), then the card goes (the user found it stayed too long).
   Alarms: a bare time ("9:21", "7") is the next one, unless that is the evening one more than three hours away and the
@@ -551,7 +554,9 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   if it starts with "Orion", Orion wakes and listens (or answers what followed: "Orion, what's the time?"); anything else is
   dropped at once. Nothing is recorded, kept, logged or sent anywhere: never to Claude, the internet or the browser's speech
   service. It pauses while the mic is open for you, while Orion thinks or speaks, while something rings and when the page is
-  hidden. A tiny dim mic mark (#wakemark, bottom left) shows whenever it is listening. Never changed by voice (Settings by
+  hidden. A tiny dim mic mark (#wakemark, bottom left) shows whenever it is listening. Whisper's echo of its prompt (the name
+  two or more times, nothing else) never wakes it, and asleep only the name itself does (no look-alikes; wake.js wakeText
+  asleep, 20 Dec: it woke by itself). Never changed by voice (Settings by
   voice opens it and says it needs a tap).
 - Starting early (voice typing, natural conversation): when you pause for a moment, what you have said so far may go
   to the brain before the mic has closed, so the answer is ready sooner. It goes where the finished question would go

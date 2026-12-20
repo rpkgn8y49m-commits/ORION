@@ -3,7 +3,7 @@
  * Tool: {
  *   name, description,
  *   input: { type: "object", properties: { key: { type: "string"|"number"|"boolean" } }, required: [] },
- *   needsApproval: true for anything that sends, buys, books, posts or deletes,
+ *   needsApproval: true for anything that sends, buys, books, posts or deletes (or (input, ctx) → true when this call needs it),
  *   prepare(input, ctx) → { input } with details filled in (an email address, say) before asking, or { error },
  *   summary(input) → the question shown when asking for approval (after prepare),
  *   label: what the working step says while it runs (omit for instant, silent tools),
@@ -50,7 +50,7 @@ export function createToolRegistry({ config }) {
       if (p?.error) return { ok: false, error: p.error, ...(p.message ? { message: p.message } : {}) };
       if (p?.input) input = p.input;
     }
-    if (tool.needsApproval) {
+    if (typeof tool.needsApproval === "function" ? tool.needsApproval(input, ctx) : tool.needsApproval) {
       if (!ctx.requestApproval) return { ok: false, error: "no-approval" };
       const yes = await ctx.requestApproval(tool.summary(input));
       if (yes === null || ctx.signal?.aborted) return { ok: false, error: "aborted" };
@@ -73,6 +73,6 @@ export function createToolRegistry({ config }) {
     register, run,
     get: (name) => tools.get(name),
     /* what a model is told it can use */
-    list: () => [...tools.values()].map(({ name, description, input, needsApproval }) => ({ name, description, input, needsApproval: !!needsApproval })),
+    list: () => [...tools.values()].map(({ name, description, input, needsApproval }) => ({ name, description, input, needsApproval: needsApproval === true })),
   };
 }

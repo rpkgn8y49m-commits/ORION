@@ -17,6 +17,7 @@ const CANT_NOW = /\b(not able to|unable to|can(no|')t)\s+(pull( up)?|give you|te
 const FROM_EMAIL = /\b(?:read|open|show|what(?:'s| is| does| did)?)\b.{0,25}\b(e-?mail|message|text)s?\b.{0,20}\bfrom\s+([A-Z]?[a-z][\w'-]+)|\b([A-Z][\w-]+)'s\s+(e-?mail|message|text)\b/i;
 const SLEEP = /^(?:ok(?:ay)?\s+|right\s+|alright\s+)?(goodnight|good night|night night|go to sleep|sleep now|time for bed)\b[\s\w,.!]*$/i;
 
+const DELETE_NOTES = /^(?:please |can you |could you )?(?:delete|clear|remove|wipe|erase|get rid of|bin|scrap)(?: all)?(?: of)?(?: my| the)?(?: (?:saved|old))? notes(?: (?:please|now))?$/i;
 // curly quotes and the non-breaking hyphen small models like ("I don’t have real‑time data") read as plain ones
 const clean = (s) => String(s || "").replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u2010-\u2013]/g, "-").replace(/\s+/g, " ").trim();
 
@@ -28,6 +29,9 @@ export function repairReply(got, { asked = "", tools = [], canEscalate = false }
   const newsy = /\b(news|headlines?)\b/i.test(said) && !/\b(e-?mails?|messages?|texts?|notes?|lists?|remind|newsletters?)\b/i.test(said);
   if (canEscalate && got.calls?.length && (WEB_QUESTION.test(said) || newsy) && !(got.calls.some((c) => c.name === "get_weather") && /\bweather\b/i.test(said)))
     return { escalate: true, search: said.slice(0, 120) };
+  // 20 Dec: "delete my notes" answered "I can't, because of metadata": the words make it plain, so it is that tool (it asks first)
+  if (DELETE_NOTES.test(said.replace(/^(?:orion[, ]+|ok(?:ay)?[, ]+)+/i, "").replace(/[.!?]+$/, "")) && (have.size === 0 || have.has("delete_all_notes")))
+    return { text: "", calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "delete_all_notes", input: {} }] };
   if (!got.calls?.length) {
     const t = clean(got.text);
     if (SLEEP.test(said) && (have.size === 0 || have.has("go_to_sleep"))) return { text: t, calls: [{ id: `local_fix_${Date.now().toString(36)}`, name: "go_to_sleep", input: {} }] };

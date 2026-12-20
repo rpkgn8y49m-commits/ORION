@@ -59,3 +59,12 @@ test("long talk (the TV) is cut into short snippets, and stop releases the mic",
   assert.equal(r.w.active, false);
   assert.equal(r.feeding, false);
 });
+
+test("asleep, only the name itself wakes Orion, and Whisper's echo of its prompt never does", async () => {
+  const { wakeText } = await import("../../src/voice/wake.js");
+  assert.equal(wakeText("Orion. Hey Orion."), null);
+  assert.equal(wakeText("Orion. Hey Orion.", { asleep: true }), null);
+  assert.equal(wakeText("Orion.", { asleep: true }), "");
+  assert.equal(wakeText("Orion, what's the time?", { asleep: true }), "what's the time?");
+  for (const t of ["Brian.", "Orange.", "Orient yourself", "O'Brien"]) assert.equal(wakeText(t, { asleep: true }), null, t);
+});

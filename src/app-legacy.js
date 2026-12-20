@@ -500,6 +500,7 @@ const ui={
   addNote(note,text){const n=NOTES.add(note,text);paintNotes();return n?{added:true,note:n.name,lines:n.lines.length}:{added:false,reason:"empty"}},
   readNotes(note){if(note){const n=NOTES.get(note);if(n)LW.show([n.name]);return n?{notes:[{name:n.name,lines:n.lines}],shown:true}:{notes:[],missing:note}}const all=NOTES.list();if(all.length)LW.show(all.map(n=>n.name));return {notes:all.map(n=>({name:n.name,lines:n.lines})),shown:all.length>0}},
   findNote(note){const n=NOTES.get(note);return n?{name:n.name,lines:n.lines}:null},
+  countNotes(){return NOTES.list().length},removeAllNotes(){const n=NOTES.removeAll();paintNotes();LW.close?.();return n},
   removeNote(note,text){const ok=text?NOTES.removeLine(note,text):NOTES.remove(note);paintNotes();return ok},
   setTheme(words){const f=findTheme(THEMES,words);if(!f||(!f.auto&&!f.key))return {changed:false,reason:"unknown-theme",themes:Object.values(THEMES).map(t=>t.name)};
     if(f.auto){P.auto.on=true;bgDirty=true;sync();save();return {changed:true,theme:"automatic",said:`Automatic: ${THEMES[P.auto.day].name} by day, ${THEMES[P.auto.night].name} in the evening.`}}
@@ -560,7 +561,11 @@ const send=(t,{voice=false}={})=>{convo=voice;
   /* while an alarm, timer or reminder rings: "stop" or "snooze (for 15 minutes)", spoken or typed */
   if(ringing){const r=ringIntent(t);if(r){convo=false;if(S==="listening")setState("idle");stopRing(!!r.snooze,r.snooze);return}}
   /* a spoken or typed answer to "Needs your OK": yes approves, no declines; anything else declines and goes on as a new request */
-  if(!tray.count()&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}core.answerApproval(false)}
+  if(!tray.count()&&core.awaiting){const yes=approvalIntent(t);if(S==="listening")setState("confirm");if(yes!==null){core.answerApproval(yes);return}
+    /* 20 Dec: a misheard "yes" became a new request ("pregnant"). A short unclear answer now asks again, and the card waits;
+       only something longer declines and goes on as a new request ("change it to 3pm") */
+    if(t.split(/\s+/).filter(Boolean).length<=4){$("hint").textContent="Say yes to approve, or no.";Promise.resolve(ui.cue("Sorry, was that a yes or a no?")).then(()=>{if(core.awaiting&&S==="confirm")listenForOK()});return}
+    core.answerApproval(false)}
 /* "that's all", "goodbye": Orion answers briefly ("As you wish."), then the done chime; the mic stays closed */
 if(!tray.count()&&V!=="controls"&&endIntent(t)){convo=false;core.stop();if(S!=="idle")setState("idle");lastBye=endReply(lastBye);ending=true;core.say(lastBye);return}
   /* "Orion compromised" / "Orion backup restore" (the Compromised theme): handled here, on every brain */
@@ -596,7 +601,9 @@ function listenStart(){
     onEnd:heardNothing,onError:heardNothing});
   setState("listening");if(S!=="listening")return;
   $("mic").classList.add("live");$("q").value="";$("q").placeholder="Listening…";clearTimeout(noticeT);$("hint").textContent="Listening. Tap the mic when you've finished.";
-  listener.start()}
+  /* 20 Dec: on the iPhone, opening the mic switches the sound to call mode part-way through the chime, which made it
+     scratchy and quiet: the chime plays first, then the mic opens (a third of a second later) */
+  if(IOS&&!autoHeard&&P.sound!=="off"){const L=listener;setTimeout(()=>{if(S==="listening"&&listener===L)L.start()},330)}else listener.start()}
 const drawer=o=>{if(LAY!=="minimal")o=false;document.body.classList.toggle("show-all",o);$("hist").setAttribute("aria-pressed",o);if(o)$("convo").scrollTop=1e6};
 $("hist").onclick=()=>drawer(!document.body.classList.contains("show-all"));
 /* what each spoken screen command does; say: a few words for a spoken conversation (the brain's tool gets the result) */
