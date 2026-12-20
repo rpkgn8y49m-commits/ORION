@@ -103,7 +103,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Close on where the first O will be: nothing of the name is there at the start (16 Dec, the user's wish: the close-up is
   only the light in the dark); a point of light appears on Orion's ring, just above the name (RING_START), on the
   first heartbeat (never before) and pulses with each beat; on the hit it blooms (no sparks) and the ring shines into
-  existence there, drawing itself round as the view pulls back; then the name appears from nothing letter by letter, each
+  existence there, drawing itself round (20 Dec, the user's wish: no close-up and no pull back, everything starts where it
+  ends; cine-launch.js ZOOM, ?launch=zoom shows the old camera); then the name appears from nothing letter by letter, each
   fading up and rising on its note as Orion sings its name, the first O first (the launch sound, when the music has finished); then a white bar crosses the letters on a slight diagonal, seen only on the letters, in
   silence (the crystal-glass tap, audio/glass-tap.js, was dropped 16 Dec: the user hated the ding); then the picture fades onto Orion's own ring and name, whose normal launch started silently underneath. A
   faint "Tap to skip": a tap or any key goes to Orion's own launch at once (sung, unless the name is already being sung).

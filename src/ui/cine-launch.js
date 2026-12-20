@@ -93,6 +93,7 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
     };
 
     // the camera: scale s about point F (ring space), drawn at screen point C
+    const ZOOM = /[?&]launch=zoom\b/.test(globalThis.location?.search || "");
     const cam = el.querySelector(".cam"), CAM = { s: 1, F: { x: 0, y: 0 }, C: { x: G.cx, y: G.cy } };
     const toScreen = (x, y) => ({ x: CAM.C.x + (x - CAM.F.x) * CAM.s, y: CAM.C.y + (y - CAM.F.y) * CAM.s });
     const s0 = (0.58 * H) / capPx, F0 = { x: (oX + P1.x) / 2, y: oY - capPx * 0.6 }; // the first O and the point of light, both in view
@@ -136,8 +137,11 @@ export function createCineLaunch({ geometry, root = document.body, now = () => p
       for (let k = 0; k < 3; k++) { const x = W * (0.3 + 0.4 * Math.sin(t * 0.11 + k * 2.1)), y = H * (0.45 + 0.2 * Math.cos(t * 0.09 + k)), r = (520 + 140 * k) * Z;
         const gr = BG.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(200,175,135,${(haze * 0.12).toFixed(3)})`); gr.addColorStop(1, "rgba(0,0,0,0)"); BG.fillStyle = gr; BG.fillRect(0, 0, W, H); }
       const dr = inout((t - DR0) / (DR1 - DR0)), pull = inout((t - DR0) / (DR1 - DR0 + 0.25)), p2 = out(pull, 2);
-      CAM.s = mix(s0 * (1 + 0.09 * io(t / DR0)), 1, pull) * (1 + 0.012 * io((t - 6) / 3) * (1 - io((t - handOff + 1) / 1)));
-      CAM.F = { x: mix(F0.x, 0, p2), y: mix(F0.y, 0, p2) }; CAM.C = { x: mix(W / 2, G.cx, p2), y: mix(H / 2, G.cy, p2) };
+      // 20 Dec, the user's wish: no close-up and no pull back; everything starts where it ends (?launch=zoom shows the old one)
+      if (ZOOM) {
+        CAM.s = mix(s0 * (1 + 0.09 * io(t / DR0)), 1, pull) * (1 + 0.012 * io((t - 6) / 3) * (1 - io((t - handOff + 1) / 1)));
+        CAM.F = { x: mix(F0.x, 0, p2), y: mix(F0.y, 0, p2) }; CAM.C = { x: mix(W / 2, G.cx, p2), y: mix(H / 2, G.cy, p2) };
+      } else { CAM.s = 1; CAM.F = { x: 0, y: 0 }; CAM.C = { x: G.cx, y: G.cy }; }
       for (const s of stars) { const k = 1 + (CAM.s - 1) * (0.002 + s.z * 0.005), x = W / 2 + s.x * W * 0.7 * k, y = H / 2 + s.y * H * 0.7 * k;
         BG.fillStyle = `rgba(255,246,230,${(starA * (0.15 + 0.6 * s.z) * (0.65 + 0.35 * Math.sin(s.tw + t * 1.7))).toFixed(3)})`; BG.fillRect(x, y, 0.6 + s.z * 0.9, 0.6 + s.z * 0.9); }
       cam.style.transform = `translate(${(CAM.C.x - CAM.F.x * CAM.s).toFixed(2)}px,${(CAM.C.y - CAM.F.y * CAM.s).toFixed(2)}px) scale(${CAM.s.toFixed(4)})`;
