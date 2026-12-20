@@ -27,3 +27,17 @@ test("\"delete my notes\" deletes them all after one OK, on every brain", async 
   const fixed = repairReply({ text: "I'm unable to delete notes due to metadata.", calls: [] }, { asked: "Delete my notes", tools: [{ name: "delete_all_notes" }] });
   assert.equal(fixed.calls[0].name, "delete_all_notes");
 });
+
+test("small talk is answered as small talk, never tied to the weather or a tool", async () => {
+  const { repairReply, SMALL_TALK_REPLIES } = await import("../../scripts/local-repair.mjs");
+  const tools = [{ name: "get_weather" }];
+  const a = repairReply({ text: "I'm not able to know your present location, as you're not physically here.", calls: [] }, { asked: "How are you today?", tools });
+  assert.ok(SMALL_TALK_REPLIES.includes(a.text)); assert.deepEqual(a.calls, []);
+  const b = repairReply({ text: "", calls: [{ id: "1", name: "get_weather", input: {} }] }, { asked: "Orion, how are you doing?", tools, canEscalate: true });
+  assert.deepEqual(b.calls, []); assert.ok(b.text);
+  const c = repairReply({ escalate: true, search: null }, { asked: "how's your day going", tools, canEscalate: true });
+  assert.ok(!c.escalate);
+  const good = { text: "Doing well, thanks! How about you?", calls: [] };
+  assert.equal(repairReply(good, { asked: "how are you", tools }), good);
+  assert.equal(repairReply({ text: "x", calls: [] }, { asked: "how is the weather today", tools }).text, "x");
+});

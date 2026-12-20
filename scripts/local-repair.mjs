@@ -18,12 +18,25 @@ const FROM_EMAIL = /\b(?:read|open|show|what(?:'s| is| does| did)?)\b.{0,25}\b(e
 const SLEEP = /^(?:ok(?:ay)?\s+|right\s+|alright\s+)?(goodnight|good night|night night|go to sleep|sleep now|time for bed)\b[\s\w,.!]*$/i;
 
 const DELETE_NOTES = /^(?:please |can you |could you )?(?:delete|clear|remove|wipe|erase|get rid of|bin|scrap)(?: all)?(?: of)?(?: my| the)?(?: (?:saved|old))? notes(?: (?:please|now))?$/i;
+/* 20 Dec: "how are you today?" after a weather question got a reply about not knowing where the user is. Small talk is
+   answered as small talk: the model's own words if they fit, otherwise a short friendly line (never a tool). */
+const SMALL_TALK = /^(?:(?:hey|hi|hello|morning|good (?:morning|afternoon|evening))[ ,]+)?(?:orion[ ,]+)?(?:how are you(?: doing| today| doing today| this (?:morning|afternoon|evening))?|how'?s it going|how are things|how'?s your day(?: going| been)?|how have you been|you (?:ok|alright|all right)|are you (?:ok|alright|all right|well)|what have you been up to|what'?s up|how do you feel(?: today)?)(?:[ ,]+orion)?[?.! ]*$/i;
+const OFF_TOPIC = /\b(location|located|physically|where you are|weather|forecast|temperature|rain|sunny|can'?t (?:see|tell|know|access)|don'?t (?:know|have)|as an ai|i(?:'m| am) (?:just )?(?:a|an) (?:ai|language model|program))\b/i;
+export const SMALL_TALK_REPLIES = ["I'm doing well, thanks for asking. How's your day going?", "All good here, thanks. How about you?",
+  "Pretty good, thanks. What are you up to today?", "I'm well, thank you. How are things with you?"];
+let smallTalkN = 0;
 // curly quotes and the non-breaking hyphen small models like ("I don’t have real‑time data") read as plain ones
 const clean = (s) => String(s || "").replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u2010-\u2013]/g, "-").replace(/\s+/g, " ").trim();
 
 export function repairReply(got, { asked = "", tools = [], canEscalate = false } = {}) {
-  if (!got || got.escalate || got.reason) return got;
+  if (!got || got.reason) return got;
   const said = clean(asked), have = new Set(tools.map((t) => t.name));
+  if (SMALL_TALK.test(said)) {
+    const t = clean(got.text);
+    if (!got.escalate && !got.calls?.length && t && !OFF_TOPIC.test(t) && t.length < 300) return got;
+    return { text: SMALL_TALK_REPLIES[smallTalkN++ % SMALL_TALK_REPLIES.length], calls: [] };
+  }
+  if (got.escalate) return got;
   // the question is plainly about the news, sport, prices or opening times, and the model did something else: hand it on
   // 19 Dec: "what are the headlines" opened the briefing (weather cards) instead: news anywhere in the question counts
   const newsy = /\b(news|headlines?)\b/i.test(said) && !/\b(e-?mails?|messages?|texts?|notes?|lists?|remind|newsletters?)\b/i.test(said);

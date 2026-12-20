@@ -220,7 +220,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   names that don't exist (read_messages → check_messages; an "escalate" or "web_search" call → hand on), read_email with
   nobody named → check_email, the note's name from "my shopping list", "take eggs off…" → remove_from_note, a news / sport /
   price / opening-times question answered with an unrelated tool → hand on, "I'm not able to … in real time" or "Sorry, I
-  can't …" → hand on (Hybrid).
+  can't …" → hand on (Hybrid). Small talk ("how are you today?", SMALL_TALK, 20 Dec: it answered about not knowing where
+  the user is, after a weather question) keeps the model's own short reply, or else a friendly line (SMALL_TALK_REPLIES),
+  never a tool or a hand-on; the system prompt says conversations wander and a message is tied to the last topic only
+  when it clearly refers back.
 - Sleep when idle (16 Dec, the user's wish; Settings → General → Go to sleep when idle: 10, 20 or 30 minutes (default) or
   Never, P.sleepAfter): resting on the assistant page with no touch, key or state change for that long, Orion sleeps quietly
   (no chime). Say "Orion" (wake word) or tap to wake.
