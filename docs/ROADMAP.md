@@ -271,6 +271,7 @@ design showcase.
 **Phase 8: errands (the user's request, 13 Dec; after the mini PC is set up)**: 23. Orion books and buys for you
 (flights, restaurants, shopping), in three steps; see Details 18. Step 1 mock-up shown 13 Dec (flight cards on the desktop, restaurant
 tables on the phone, each with Open on site; nothing booked) and fine for now; it will use Orion's own ring and orbiting cards.
+Then 24. hand bigger jobs to Hermes Agent (Details 19).
 
 Not now: knowing when you're in the room (privacy first), banking (no).
 17. **TV mode** (the user's request, 7 Dec; after the mini PC is set up): a TV mode switch, and Orion controls the TV
@@ -290,6 +291,14 @@ Not now: knowing when you're in the room (privacy first), banking (no).
    Orion never sees or keeps card numbers: payment uses what the site or browser already holds (saved card, PayPal).
    Costs a few pence to a few tens of pence of Claude per errand; websites change, so sometimes it hands back to you.
    Memory and privacy rules for it are agreed and written in CLAUDE.md before it is built.
+19. **Hand jobs to Hermes Agent** (the user's request, 21 Dec; Nous Research's open-source agent, installed by the user on the
+   mini PC that day): "Orion, get Hermes to …" passes a bigger job (research, a script, a file job) to Hermes, which works in
+   the background; when it's done Orion chimes and tells you (fills Phase 4's "background jobs with a chime"). Orion stays
+   the face and voice; Hermes is the worker behind it. Later Hermes could be the hands for errands (Details 18), with
+   Orion's approval card before anything is booked or paid. The user's aim: Orion's own experience stays as good as
+   possible; Hermes is a helpful extra, never a reason for Orion to feel slower or less reliable. First: the user tries
+   Hermes on its own; then plan how Orion talks to it. Before wiring: agree and write in CLAUDE.md what Hermes may see and
+   do (e.g. never the email), and keep its model off the local one while Orion is using it (memory).
 
 ## Only if Orion is ever published
 - The plain name "Orion" is crowded in software and AI (Kagi's Orion browser has filed ORION in
