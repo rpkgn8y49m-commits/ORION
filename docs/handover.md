@@ -160,3 +160,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   2. Speak sooner: the first spoken piece cut at the first comma (core/live-text.js readyPiece first), since Pocket TTS
      takes ~1.5 s a sentence.
   Plan first, show the user, nothing changed without their OK. Also still paused: the DSpark / 24B tests (20 Dec).
+- 21 Dec, model options discussed (nothing changed): the user is on lfm2.5-8b-a1b (8B total, 1B active), already the best fit
+  for 8 GB UMA. Within 8 GB: the same model at Q6_K if it's Q4 now (first try), IBM Granite 4.0 H Tiny (7B, 1B active),
+  Qwen3-4B-Instruct (slower). A real step up (LFM2.5-24B-A2B, gpt-oss-20b at Low reasoning, Qwen3-30B-A3B-Instruct) is
+  over 8 GB, so 2-3x slower; judge any model by `npm.cmd run models:test` against 91% at ~4.5 s. 2B-class dense models
+  (LFM3-1.7B etc.) would likely be a step down in knowledge, not up.
