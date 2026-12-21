@@ -165,3 +165,7 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   Qwen3-4B-Instruct (slower). A real step up (LFM2.5-24B-A2B, gpt-oss-20b at Low reasoning, Qwen3-30B-A3B-Instruct) is
   over 8 GB, so 2-3x slower; judge any model by `npm.cmd run models:test` against 91% at ~4.5 s. 2B-class dense models
   (LFM3-1.7B etc.) would likely be a step down in knowledge, not up.
+- 21 Dec: Azure free trial, about £150 credit left, ends 4 Jan 2027; not upgraded to pay-as-you-go (keep it so unless the
+  user chooses; budget alert first). Plan for 22 Dec after 7pm (Claude limit resets): first the online brain test through
+  Azure AI Foundry (privacy rule in CLAUDE.md before any conversation goes there), then maybe Azure Speech as the backup
+  voice, or a small VM for Hermes. The user hasn't picked between the first two yet; recommended the online brain.
