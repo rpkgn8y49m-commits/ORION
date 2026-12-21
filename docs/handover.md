@@ -151,3 +151,12 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   and without --spec-type for auto-detect); 24B: `-hf LiquidAI/LFM2.5-24B-A2B-GGUF:Q4_K_M -ngl 99 --n-cpu-moe 10 -fa on -c 8192
   -ctk q8_0 -ctv q8_0 --jinja` (BIOS UMA is 8 GB: don't raise it back to 16). Each bench with --max 1024 --out
   test-output\bench.csv. Hugging Face repo names unverified. Liquid's own figure for DSpark on this 8B: only ~1.18x.
+
+## 21 Dec: agreed to plan (after the weekly limit resets, 22 Dec 7pm)
+- The user said yes to planning two improvements (from a pasted LocalAI plan; LocalAI itself turned down: Docker on Windows
+  can't use the Radeon, so CPU only and slower; WSL capped at 2 GB; most of the rest already exists):
+  1. Silero VAD for private listening and the wake word (now loudness only, which lets TV and noise through: phantom words,
+     the timer nobody asked for). A new dependency: ask before adding.
+  2. Speak sooner: the first spoken piece cut at the first comma (core/live-text.js readyPiece first), since Pocket TTS
+     takes ~1.5 s a sentence.
+  Plan first, show the user, nothing changed without their OK. Also still paused: the DSpark / 24B tests (20 Dec).
