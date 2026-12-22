@@ -77,8 +77,12 @@ function uiSound(kind){const P=get();if(!P.uiSounds||P.sound==="off"||reduceMoti
   else if(kind==="listening"){thock(t0+.1,130,.08)}
   else if(kind==="card"){const g=bus(t0,.06,.035,.001,0,.1);osc("sine",2600,t0,.06,g)}}
 function sfx(ev,set){const P=get(),k=set||P.sound,Z=SOUNDS[k];if(!Z||k==="off"||!EV[ev])return;const a=ac();if(!a||a.state!=="running")return;HALL=!!Z.hall;
-  if(PHONE&&k!=="sinister"){const t=a.currentTime+.02,notes=EV[ev].slice(0,3),soft=ev==="error"||ev==="sleep";
-    notes.forEach((s,i)=>VO.soft(440*2**(s/12),t+i*.085,{dur:.3,v:(soft?.07:.09)}));return}
+  /* iPhone (22 Dec, the user: every style sounded the same there): each style keeps its own instrument, but phone-safe:
+     an octave lower if it sits high, no room or reverb, short tails, at most three notes, a touch quieter (the long
+     tails, reverbs and high partials were what sounded harsh and stuttered on the phone's speaker) */
+  if(PHONE&&k!=="sinister"){const t=a.currentTime+.02,notes=(Z.ev?.[ev]||EV[ev]).slice(0,3),soft=ev==="error"||ev==="sleep",alt=Z.alt?.[ev]||{};
+    let base=alt.base||Z.base;while(base>600)base/=2;HALL=false;
+    notes.forEach((s,i)=>VO[alt.v||Z.v](base*2**(s/12),t+i*Math.min(Z.gap,.12),{dur:Math.min(alt.dur||Z.dur,.7),v:(alt.vol||Z.vol)*(soft?.65:.8),rev:0,pan:0,wave:Z.wave}));return}
   const t=a.currentTime+.03,notes=(Z.ev?.[ev]||EV[ev]).slice(0,Z.max||9),soft=ev==="error"||ev==="sleep";
   const alt=Z.alt?.[ev]||{};
   notes.forEach((s,i)=>{const f=(alt.base||Z.base)*2**(s/12),pan=Z.spread?(i/Math.max(1,notes.length-1)-.5)*2*Z.spread:0,o={dur:alt.dur||Z.dur,v:(alt.vol||Z.vol)*(soft?.8:1),rev:alt.rev??Z.rev,pan,wave:Z.wave};

@@ -43,7 +43,7 @@ body.lay-minimal.typing #mic{width:44px;height:44px;box-shadow:none}
 body.lay-minimal.typing .att{width:44px;height:44px;border:0;background:none}
 /* the paperclip and the keyboard sit either side of the mic; the conversation button beyond the paperclip */
 body.lay-minimal.has-convo .hbtn{display:flex}
-body.lay-minimal .hbtn{position:absolute;z-index:3;left:calc(50% - 150px);bottom:calc(50px + env(safe-area-inset-bottom,0px));width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%;
+body.lay-minimal .hbtn{position:absolute;z-index:3;left:max(6px,calc(50% - 172px));bottom:calc(50px + env(safe-area-inset-bottom,0px));width:44px;height:44px;align-items:center;justify-content:center;border-radius:50%;
   border:1px solid var(--line);background:var(--s1);color:var(--mute);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 body.lay-minimal .hbtn span{display:none}
 body.lay-minimal .hbtn .i{width:18px;height:18px}
@@ -176,3 +176,5 @@ body.asleep .sugg{opacity:0;pointer-events:none;transition:opacity 2.5s ease}
 /* while it shows, the caption and the suggestions step back: the window holds the words */
 body.quiet :is(.cap,.sugg,#lastbox){display:none!important}
 @media (max-width:520px){.quietwin{bottom:calc(96px + env(safe-area-inset-bottom,0px));max-height:50vh}}
+/* phone, typing: the bar keeps inside the screen, its buttons closer together */
+@media (max-width:520px){body.lay-minimal.typing .comp{gap:6px;max-width:100%;box-sizing:border-box}body.lay-minimal.typing .comp .mode{padding:0 8px;font-size:12px}}

@@ -74,9 +74,14 @@ export async function micCapture({ onAudio }) {
   }
   const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
   sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
-  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  // 22 Dec (the user: cleaner pickup on the TV): only the voice's own range goes on, both to the recording and to the
+  // "is someone talking?" check: below 120 Hz (the TV's bass, hum, footsteps, the Compromised drone) and above 7 kHz (hiss)
+  // are cut, so they neither count as talk nor reach Whisper as noise to put words to
+  const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+  hp.type = "highpass"; hp.frequency.value = 120; hp.Q.value = 0.7; lp.type = "lowpass"; lp.frequency.value = 7000; lp.Q.value = 0.7;
+  src.connect(hp); hp.connect(lp); lp.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
   let stopped = false;
-  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } try { sink.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); if (!shared) ctx.close().catch(() => {}); micClosed(); } };
+  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); hp.disconnect(); lp.disconnect(); } catch { /* gone */ } try { sink.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); if (!shared) ctx.close().catch(() => {}); micClosed(); } };
 }
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };

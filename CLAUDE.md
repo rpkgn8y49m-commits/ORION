@@ -387,7 +387,10 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Inside the O (Settings → Look): the backdrop is shaded within the ring by default, lined up with it
   (renderer INSIDE: shadow, clear, glow, lens, react).
   While Orion speaks
-  the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js).
+  the caption follows the voice (ui/caption.js); steps are drawn on the O (ui/progress-ring.js). The caption is one steady
+  piece at a time (22 Dec, the user: jumbled on the phone; caption.js captionPiece): the sentence being said, cut at words to
+  84 characters on a phone (140 wider), shown whole at once, the words said so far bright and the rest dim (.cap .rest),
+  never two sentences mixed; afterwards the last sentence stays, or its end from a word boundary ("… or deletes.").
   Tap the mic to start and again to send, or hold it (or the space bar) while talking.
   Quiet (20 Dec, the user's wish; #hush, a small faint speaker beside the message box, app-legacy quietMode): a tap stops
   Orion's voice at once (the answer stops), closes the mic and opens the message box; answers then come as text only
@@ -469,8 +472,9 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   trailing "please") still match (site-intent tidy, spaces ignored); a local reply that only says it opened a site with no
   tool really calls open_website (local-repair OPENED, 20 Dec: "open BBC iPlayer" was answered "it's on the screen").
   iPhone (20 Dec): the mic chime plays before the mic opens (420 ms; opening it mid-chime switched the sound to call mode,
-  scratchy and quiet), and every chime there is a soft short pure tone an octave lower with no reverb (sounds.js PHONE,
-  VO.soft: the bells' high partials, long tails and reverbs sounded harsh and stuttered; Sinister keeps its own), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
+  scratchy and quiet), and every style keeps its own instrument but phone-safe (22 Dec, the user: all styles sounded the same there): an
+  octave lower if it sits high, no room or reverb, tails at most 0.7 s, three notes, a touch quieter (sounds.js PHONE; the
+  long tails, reverbs and high partials sounded harsh and stuttered; Sinister keeps its own), and your voice comes louder: the page asks (speak.js LOUD) and voice-proxy louder() raises a 16-bit WAV
   to full scale and about 1.6 times more through a soft limiter (a page can't set its own volume there).
 - Sound out (audio/safe-out.js, 18 Dec: scratchy at times on the mini PC's speakers): everything played through Web Audio
   (the chimes' compressor, the voice's gain and limiter) ends in one soft clipper per context: untouched below about -3 dB,
@@ -584,7 +588,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   must be 4 times the room's level (was 3.2) and at least 0.35 s long (was 0.15); Whisper is asked for verbose_json with no
   temperature fallback and pieces it rates as probably not speech (listen.noSpeech 0.6) or a wild guess (listen.minLogprob -1)
   are dropped (listen-proxy keptText); its usual inventions (sign-offs, music marks, a lone "um", a phrase stuck repeating)
-  count as nothing (listen-private cleanText). Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
+  count as nothing (listen-private cleanText). Only the voice's range is listened to (22 Dec): below 120 Hz and above 7 kHz
+  are cut before both the talk check and the recording (listen-private hp, lp). Next step, agreed to plan: Silero VAD. Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
   words are never stored or logged; Whisper's phantom words in silence ("Thank you.", [BLANK_AUDIO]) count as nothing.
   No words appear while you talk (they come when you stop); at the early pause what you said so far is turned into words for
   Natural conversation, and if you stay quiet that same text is sent, with no second wait. The Windows shortcut starts

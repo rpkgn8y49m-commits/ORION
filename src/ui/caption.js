@@ -22,3 +22,30 @@ export function captionAt(text, upto = String(text).length) {
   if (i > 0 && text.slice(from, upto).trim().length < MIN_START) from = spans[i - 1][0];
   return text.slice(from, upto).trim();
 }
+
+/* 22 Dec (the user: on the phone the words under Orion were jumbled, a growing sentence reflowing and the start of the next
+ * one dragging the last with it): the caption is now one steady piece at a time, cut at word boundaries to at most `max`
+ * characters within the sentence being said. The whole piece shows at once, the words already said bright and the rest
+ * dim, so nothing reflows word by word; the next piece replaces it when the voice gets there.
+ * captionPiece(text, upto, max) → { said, rest } (said ends with the word being spoken). */
+export function captionPiece(text, upto = String(text).length, max = 110) {
+  text = String(text);
+  upto = Math.max(0, Math.min(text.length, upto));
+  if (!text.trim()) return { said: "", rest: "" };
+  const spans = sentenceSpans(text);
+  let i = spans.findIndex(([, end]) => upto < end);
+  if (i < 0) i = spans.length - 1;
+  const [s0, s1] = spans[i];
+  // the sentence's pieces: words gathered until the next would pass max
+  const pieces = [];
+  let start = s0, last = s0;
+  for (const m of text.slice(s0, s1).matchAll(/\S+\s*/g)) {
+    const a = s0 + m.index, b = a + m[0].length;
+    if (b - start > max && a > start) { pieces.push([start, a]); start = a; }
+    last = b;
+  }
+  pieces.push([start, Math.max(last, start)]);
+  const p = pieces.find(([, b]) => upto < b) || pieces[pieces.length - 1];
+  const at = Math.max(p[0], Math.min(p[1], upto));
+  return { said: text.slice(p[0], at).replace(/^\s+/, ""), rest: text.slice(at, p[1]).replace(/\s+$/, "") };
+}

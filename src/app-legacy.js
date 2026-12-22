@@ -31,7 +31,7 @@ import { createQuietWindow } from "./ui/quiet-window.js";
 import { createCloudVoice, VOICE_MESSAGES } from "./voice/speak.js";
 import { createDeviceVoice, shortName } from "./voice/device-voice.js";
 import { mentionCards } from "./ui/mention-cards.js";
-import { captionAt } from "./ui/caption.js";
+import { captionAt, captionPiece } from "./ui/caption.js";
 import { createLastMessage } from "./ui/last-message.js";
 import { asLive } from "./core/live-text.js";
 import { createTimings, timingLine } from "./core/timings.js";
@@ -461,6 +461,11 @@ function setCards(list){if(panelsOpen||setOpen)list=[]; // never over the briefi
   $("pcards").innerHTML=list.map(c=>`<div class="pcard ${c.kind}"><svg class="i" viewBox="0 0 24 24">${CARD_ICONS[c.icon]||""}</svg><div><b>${esc(c.label)}</b>${c.detail?`<small>${esc(c.detail)}</small>`:""}</div></div>`).join("")}
 /* The caption with the word being spoken glowing. */
 const capHTML=c=>{const i=c.lastIndexOf(" ");return i<0?`<b class="w">${esc(c)}</b>`:esc(c.slice(0,i+1))+`<b class="w">${esc(c.slice(i+1))}</b>`};
+/* the caption: one steady piece of the sentence being said (ui/caption.js captionPiece), said words bright, the rest dim */
+const capMax=()=>innerWidth<600?84:140;
+/* what stays after Orion has spoken: its last sentence, or the end of it from a word boundary if long ("… or deletes.") */
+const capTail=t=>{const m=Math.round(capMax()*1.4);if(t.length<=m)return t;const cut=t.slice(-m),i=cut.indexOf(" ");return "…"+cut.slice(i+1)};
+const pieceHTML=({said,rest})=>(said?capHTML(said.replace(/\s+$/,"")):"")+(rest?`<span class="rest">${said&&!/\s$/.test(said)&&!/^\s/.test(rest)?"":" "}${esc(rest.trim())}</span>`:"");
 /* A photo or file as a small chip: its thumbnail (or its kind) and its name. */
 const FILE_LABEL={pdf:"PDF",text:"TXT",image:"IMG"};
 function fileChip(f,i){const pic=f.th&&/^data:image\/jpeg;base64,/.test(f.th)?`<img src="${f.th}" alt="">`:`<i class="fi">${FILE_LABEL[f.k]||"FILE"}</i>`;
@@ -483,8 +488,8 @@ const ui={
     const off=()=>signal&&signal.aborted;
     const showTo=n=>{cut();n=Math.min(words.length,n);if(n<=shown)return;shown=n;const m={w:"or",t:words.slice(0,n).join(" "),done:false};msgs[msgs.length-1]=m;
       const lm=lastOr(),el=lm?.querySelector("p");if(el)el.textContent=m.t;$("bubtx").textContent=m.t;$("convo").scrollTop=1e6;
-      const cap=lm?.querySelector(".cap");const said=captionAt(full(),m.t.length);if(cap)cap.innerHTML=capHTML(said);setCards(mentionCards(said))};
-    const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);lastCap=captionAt(full(),full().length);msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
+      const cap=lm?.querySelector(".cap");const pc=captionPiece(full(),m.t.length,capMax());if(cap)cap.innerHTML=pieceHTML(pc);setCards(mentionCards(captionAt(full(),m.t.length)))};
+    const end=()=>{if(ended)return;ended=true;if(!off()){cut();showTo(words.length);lastCap=capTail(captionAt(full(),full().length));msgs[msgs.length-1].done=true;render();if(convo&&farewellReply(full())){convo=false;ending=true}endChime();save()}resolve()};
     if(signal)signal.addEventListener("abort",end,{once:true});
     const voiced=say(live,ch=>{if(off())return;cut();let n=0;while(n<idx.length&&idx[n]<=ch)n++;showTo(n)},end,false,()=>ui.mark("sound"));
     if(!again){PL.speak=voiced?lastSay:{by:"none"};if(V==="pipeline")PV?.render()}

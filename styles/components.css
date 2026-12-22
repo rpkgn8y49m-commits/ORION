@@ -141,6 +141,7 @@ body:not([data-st=speaking]) .pcards{opacity:0;transition:opacity 2.5s ease 4s}
 @media (max-width:700px){body[data-st=idle]:not(.noface) .pcards{opacity:0;transition:opacity .3s ease}}
 @media (max-width:700px){.pcards{left:50%;top:var(--orb-cy,50%);transform:translate(-50%,-50%);flex-direction:row;gap:8px}.pcard:nth-child(n+3){display:none}.pcard{min-width:0;padding:7px 12px 7px 9px;gap:8px}.pcard .i{width:22px;height:22px}.pcard b{font-size:15px}}
 /* the word being spoken, a little brighter */
+.cap .rest{opacity:.42}
 .cap .w{font-weight:inherit;color:#fff;text-shadow:0 0 14px rgba(var(--st),.85),0 0 2px rgba(255,255,255,.6)}
 body.light .cap .w{color:var(--ink);text-shadow:0 0 12px rgba(var(--st),.55)}
 /* play again and speed, under the latest answer */
@@ -176,7 +177,7 @@ body.light .cap .w{color:var(--ink);text-shadow:0 0 12px rgba(var(--st),.55)}
 .sugg button:hover{color:var(--ink);border-color:#3a4052}
 .comp{display:flex;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:6px}
 .comp:focus-within{border-color:#4a5060}
-.comp input{flex:1;background:none;border:0;outline:0;padding:8px;font-size:16px}
+.comp input{flex:1;min-width:0;width:0;background:none;border:0;outline:0;padding:8px;font-size:16px} /* 22 Dec: min-width 0, or Safari keeps the box its own width and pushes the bar past the screen */
 .ib{width:44px;height:44px;flex:none;border-radius:12px;border:0;background:var(--s3);display:grid;place-items:center;color:var(--ink)}
 .ib.go{background:var(--acc);color:#16120a}
 .ib.go.stop{background:#fff;color:#111}
@@ -235,7 +236,7 @@ body.light .cap .w{color:var(--ink);text-shadow:0 0 12px rgba(var(--st),.55)}
 .sw[aria-checked=true]{background:var(--acc)}
 .sw[aria-checked=true]::after{transform:translateX(20px)}
 .seg{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;margin:12px 16px 0}
-.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 6px;min-height:40px;color:var(--mute);font-size:15px}
+.seg button{flex:1 1 0;min-width:0;overflow-wrap:anywhere;border:0;background:none;border-radius:8px;padding:8px 6px;min-height:40px;color:var(--mute);font-size:15px}
 .seg button.on{background:var(--s3);color:var(--ink)}
 .bd{color:var(--mute);font-size:14px;margin:10px 16px 14px}
 .txt{width:150px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:16px}

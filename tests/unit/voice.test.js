@@ -237,3 +237,16 @@ test("quiet: spoken commands to stop speaking and type, and to speak again (20 D
   for (const t of ["talk to me again", "voice on", "you can speak again"]) assert.equal(screenIntent(t)?.do, "voice", t);
   assert.equal(screenIntent("what's quiet about the weather"), null);
 });
+
+test("the caption: one steady piece of the sentence being said, never two sentences mixed (22 Dec)", async () => {
+  const { captionPiece } = await import("../../src/ui/caption.js");
+  const t = "The weather today is cloudy with light rain later in the afternoon and a gentle breeze from the west. Tomorrow looks brighter.";
+  const a = captionPiece(t, 4, 60);
+  assert.equal(a.said, "The ");
+  assert.ok((a.said + a.rest).length <= 61 && a.rest.startsWith("weather"));
+  const b = captionPiece(t, t.indexOf("breeze"), 60);
+  assert.ok(!/^The weather/.test(b.said) && /breeze/.test(b.rest + b.said));
+  const c = captionPiece(t, t.indexOf("Tomorrow") + 3, 60);
+  assert.equal(c.said + c.rest, "Tomorrow looks brighter.");
+  assert.deepEqual(captionPiece("", 0), { said: "", rest: "" });
+});
