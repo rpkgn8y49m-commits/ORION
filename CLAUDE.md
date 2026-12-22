@@ -590,7 +590,8 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   are dropped (listen-proxy keptText); its usual inventions (sign-offs, music marks, a lone "um", a phrase stuck repeating)
   count as nothing (listen-private cleanText). Only the voice's range is listened to (22 Dec): below 120 Hz and above 7 kHz
   are cut before both the talk check and the recording (listen-private hp, lp). The first 0.2 s after the mic opens (Orion's own chime
-  ringing out) neither counts as talk nor is recorded (settleMs), and sound words alone ("Beep.", "ding dong") are nothing. Next step, agreed to plan: Silero VAD. Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
+  ringing out) neither counts as talk nor is recorded (settleMs; the room's level isn't learnt from it), "beep"/"bleep" are taken out
+  of whatever was heard, and sound words alone ("ding dong") are nothing. Next step, agreed to plan: Silero VAD. Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
   words are never stored or logged; Whisper's phantom words in silence ("Thank you.", [BLANK_AUDIO]) count as nothing.
   No words appear while you talk (they come when you stop); at the early pause what you said so far is turned into words for
   Natural conversation, and if you stay quiet that same text is sent, with no second wait. The Windows shortcut starts

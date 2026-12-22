@@ -43,7 +43,9 @@ export function encodeWav(chunks, rate) {
 const PHANTOM = /^(((beep|bleep|boop|ding|dong|ping|bing|click|buzz|chime|tone)s?[\s,.!-]*)+|\[.*\]|\(.*\)|thank you( (so|very) much)?( for watching)?\.?|thanks for watching!?|you|\.+|bye\.?|so\.?|(um+|uh+|hmm+|mm+|ah+|oh)[.!?]?|please subscribe.*|subtitles? by.*|captions? by.*|transcribed by.*|(i'?ll )?see you (in the )?next (time|video)\.?|[♪♫\s.*-]+)$/i;
 const STUCK = /\b(\w+(?: \w+){0,3})(?:[,.]? \1\b){3,}/i; // "the the the the", "I don't know. I don't know. I don't know. I don't know."
 export const cleanText = (t) => {
-  let s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]/g, " ").replace(/\s+/g, " ").trim();
+  let s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]/g, " ")
+    .replace(/\b(beep|bleep|boop)(ing|s)?\b[,.!]?/gi, " ") // Orion's own chimes written down, wherever they come in what was heard
+    .replace(/\s+/g, " ").trim();
   if (STUCK.test(s)) s = s.replace(new RegExp(STUCK.source, "gi"), "$1").trim(); // a loop is kept once, never four times
   return PHANTOM.test(s) || !/[a-z0-9]/i.test(s) ? "" : s;
 };
@@ -100,7 +102,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
     if (floor == null) floor = minLoud < 0.012 ? 0.0008 : 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
     // 22 Dec (the user: it heard "beep" and answered about a beep sequence): the first moment after the mic opens is Orion's
     // own chime ringing out of the speakers, so it neither counts as talk nor goes into the recording
-    if (t - startedAt < settleMs) { floor = Math.max(floor, Math.min(rms, 0.02)); return; }
+    if (t - startedAt < settleMs) return; // (the room's level is not learnt from it either: a loud chime would deafen it)
     const loud = rms > Math.max(minLoud, floor * 4); // 20 Dec: clearly above the room (it was 3.2: hum and clicks counted as talk)
     if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
     if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started

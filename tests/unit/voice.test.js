@@ -264,5 +264,10 @@ test("Pocket TTS always speaks in its default voice (yours), whatever Voicebox p
 test("Orion's own chime heard back is never a question (22 Dec)", async () => {
   const { cleanText } = await import("../../src/voice/listen-private.js");
   for (const s of ["Beep.", "beep beep beep", "Ding, dong.", "Beep! Beep!", "(beeping)"]) assert.equal(cleanText(s), "", s);
-  assert.equal(cleanText("what does the beep mean"), "what does the beep mean");
+});
+
+test("beeps are taken out of what was heard, the words kept (22 Dec)", async () => {
+  const { cleanText } = await import("../../src/voice/listen-private.js");
+  assert.equal(cleanText("Beep. Beep. What's the time?"), "What's the time?");
+  assert.equal(cleanText("beep beep beep beep"), "");
 });
