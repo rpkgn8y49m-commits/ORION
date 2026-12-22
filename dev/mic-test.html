@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orion · mic test</title>
+<style>
+  body{margin:0;background:#0b0d12;color:#e8e6e1;font:17px/1.5 system-ui,sans-serif;padding:28px;max-width:720px}
+  h1{font-weight:300;letter-spacing:.2em;font-size:22px}
+  select,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #3a3f4a;background:#161a22;color:inherit}
+  button{cursor:pointer;margin:6px 8px 6px 0}button:disabled{opacity:.4}
+  .meter{height:14px;background:#161a22;border-radius:7px;overflow:hidden;margin:14px 0}
+  .meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4caf7a,#e0c060,#e05a4a)}
+  pre{white-space:pre-wrap;background:#161a22;padding:14px;border-radius:10px;font-size:14px}
+  .big{font-size:22px;margin:12px 0}
+</style>
+</head>
+<body>
+<h1>MIC TEST</h1>
+<p>Pick the microphone, press <b>Record 5 seconds</b> and say "What time is it?" clearly. Then press <b>Play it back</b>
+  to hear what the mic caught, and read what Whisper wrote. Nothing is kept.</p>
+<p><select id="dev"></select></p>
+<div class="meter"><i id="lvl"></i></div>
+<button id="rec">Record 5 seconds</button><button id="play" disabled>Play it back</button>
+<div class="big" id="heard"></div>
+<pre id="log">Press Record to start.</pre>
+<script type="module">
+import { encodeWav } from "/src/voice/listen-private.js";
+const $ = (id) => document.getElementById(id), log = (t) => { $("log").textContent = t; };
+let last = null;
+async function listDevices() {
+  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); } catch (e) { log("The browser refused the mic: " + e.message); return; }
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+  $("dev").innerHTML = devs.map((d) => `<option value="${d.deviceId}">${d.label || "Microphone"}${d.deviceId === "default" ? " (Windows' default)" : ""}</option>`).join("");
+}
+$("rec").onclick = async () => {
+  $("rec").disabled = true; $("play").disabled = true; $("heard").textContent = "";
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: $("dev").value ? { exact: $("dev").value } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain(); sink.gain.value = 0;
+  const chunks = []; let peak = 0, sum = 0, n = 0;
+  proc.onaudioprocess = (e) => { const x = new Float32Array(e.inputBuffer.getChannelData(0)); chunks.push(x); let s = 0; for (const v of x) { s += v * v; peak = Math.max(peak, Math.abs(v)); } const rms = Math.sqrt(s / x.length); sum += rms; n++; $("lvl").style.width = Math.min(100, rms * 400) + "%"; };
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  log("Recording… speak now.");
+  await new Promise((r) => setTimeout(r, 5000));
+  proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); $("lvl").style.width = "0";
+  const rate = ctx.sampleRate; ctx.close();
+  const wav = encodeWav(chunks, rate); last = wav;
+  const label = $("dev").selectedOptions[0]?.textContent || "?";
+  let report = `Mic: ${label}\nLoudest moment: ${peak.toFixed(3)} (speech is usually 0.1 or more; under 0.02 is very quiet)\nAverage level: ${(sum / Math.max(1, n)).toFixed(4)}\nRecording: ${(wav.length / 32000).toFixed(1)} s\n\nWhisper says: `;
+  log(report + "…asking");
+  try {
+    const t0 = performance.now();
+    const res = await fetch("/api/listen", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav });
+    const body = await res.text();
+    report += `(${res.status}, ${Math.round(performance.now() - t0)} ms) ${body}`;
+    try { $("heard").textContent = "“" + (JSON.parse(body).text || "(nothing)") + "”"; } catch { /* not json */ }
+  } catch (e) { report += "couldn't reach the Orion server: " + e.message; }
+  log(report); $("rec").disabled = false; $("play").disabled = false;
+};
+$("play").onclick = () => { if (!last) return; const a = new Audio(URL.createObjectURL(new Blob([last], { type: "audio/wav" }))); a.play(); };
+listDevices();
+</script>
+</body>
+</html>
