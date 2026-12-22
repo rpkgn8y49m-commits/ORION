@@ -119,8 +119,6 @@ export const SCHEMA = [
   { path: "listen.localEngine", env: "ORION_LISTEN_LOCAL_ENGINE", type: "string", default: "whispercpp", server: true, doc: "whispercpp (its /inference route) or openai (an OpenAI-style /audio/transcriptions; ORION_LISTEN_LOCAL_URL then ends in /v1)" },
   { path: "listen.localModel", env: "ORION_LISTEN_LOCAL_MODEL", type: "string", default: "", server: true, doc: "openai engine only: the model name to ask for" },
   { path: "listen.language", env: "ORION_LISTEN_LANGUAGE", type: "string", default: "en", server: true, doc: "The language you speak, for Whisper (empty: it works it out each time, a little slower)" },
-  { path: "listen.noSpeech", env: "ORION_LISTEN_NO_SPEECH", type: "number", min: 0, max: 1, default: 0.6, server: true, doc: "Drop what Whisper hears when it is this likely not to be speech (lower hears less)" },
-  { path: "listen.minLogprob", env: "ORION_LISTEN_MIN_LOGPROB", type: "number", min: -5, max: 0, default: -1, server: true, doc: "Drop what Whisper hears when it is this unsure of the words (nearer 0 hears less)" },
   { path: "listen.timeoutMs", env: "ORION_LISTEN_TIMEOUT_MS", type: "int", min: 1000, default: 15000, server: true, doc: "Give up on turning one recording into words after this long" },
   { path: "listen.maxBytes", env: "ORION_LISTEN_MAX_BYTES", type: "int", min: 100000, default: 4000000, server: true, doc: "Largest recording the listening route accepts (16 kHz WAV is 32 KB a second)" },
   { path: "listen.server", env: "ORION_LISTEN_SERVER", type: "string", default: "", server: true, doc: "Windows: full path of whisper-server.exe; with ORION_LISTEN_MODEL the Orion shortcut starts it" },

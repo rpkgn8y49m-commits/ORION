@@ -584,14 +584,11 @@ On-screen labels: Idle, Listening, Thinking, Working, Working harder, Speaking.
   not used at all: the page records the mic only while listening, notices on this device when you start and stop talking
   (loudness only), and sends that recording to the Orion server, which passes it to Whisper on this machine and returns the
   words. Nothing leaves the machine, so the mic works on Local too and no consent question is needed.
-  Hearing less but more precisely (20 Dec, the user: Whisper "heard" words nobody said, most of all while compromised): talk
-  must be 4 times the room's level (was 3.2) and at least 0.35 s long (was 0.15); Whisper is asked for verbose_json with no
-  temperature fallback and pieces it rates as probably not speech (listen.noSpeech 0.6) or a wild guess (listen.minLogprob -1)
-  are dropped (listen-proxy keptText); its usual inventions (sign-offs, music marks, a lone "um", a phrase stuck repeating)
-  count as nothing (listen-private cleanText). Only the voice's range is listened to (22 Dec): below 120 Hz and above 7 kHz
-  are cut before both the talk check and the recording (listen-private hp, lp). The first 0.2 s after the mic opens (Orion's own chime
-  ringing out) neither counts as talk nor is recorded (settleMs; the room's level isn't learnt from it), "beep"/"bleep" are taken out
-  of whatever was heard, and sound words alone ("ding dong") are nothing. Next step, agreed to plan: Silero VAD. Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
+  22 Dec: the stricter listening of 20 and 22 Dec (higher talk threshold, a minimum length, Whisper's unsure pieces dropped,
+  a band filter, the first 0.2 s ignored) left the mic deaf on the hub and was rolled back to the 19 Dec listening; only the
+  text clean-up stays (listen-private cleanText: sign-offs, music marks, a lone "um", a phrase stuck repeating, "beep"
+  taken out, sound words alone). Don't tighten loudness rules blind again: the agreed way forward is Silero VAD (a real
+  speech detector), tested on the TV with the user. Compromised makes no clunks or hum while a mic or the wake word listens. The recording and the
   words are never stored or logged; Whisper's phantom words in silence ("Thank you.", [BLANK_AUDIO]) count as nothing.
   No words appear while you talk (they come when you stop); at the early pause what you said so far is turned into words for
   Natural conversation, and if you stay quiet that same text is sent, with no second wait. The Windows shortcut starts

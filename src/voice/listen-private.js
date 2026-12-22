@@ -76,19 +76,14 @@ export async function micCapture({ onAudio }) {
   }
   const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(2048, 1, 1), sink = ctx.createGain();
   sink.gain.value = 0; proc.onaudioprocess = (e) => onAudio(new Float32Array(e.inputBuffer.getChannelData(0)), ctx.sampleRate);
-  // 22 Dec (the user: cleaner pickup on the TV): only the voice's own range goes on, both to the recording and to the
-  // "is someone talking?" check: below 120 Hz (the TV's bass, hum, footsteps, the Compromised drone) and above 7 kHz (hiss)
-  // are cut, so they neither count as talk nor reach Whisper as noise to put words to
-  const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
-  hp.type = "highpass"; hp.frequency.value = 120; hp.Q.value = 0.7; lp.type = "lowpass"; lp.frequency.value = 7000; lp.Q.value = 0.7;
-  src.connect(hp); hp.connect(lp); lp.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
   let stopped = false;
-  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); hp.disconnect(); lp.disconnect(); } catch { /* gone */ } try { sink.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); if (!shared) ctx.close().catch(() => {}); micClosed(); } };
+  return { stop() { if (stopped) return; stopped = true; try { proc.disconnect(); src.disconnect(); } catch { /* gone */ } try { sink.disconnect(); } catch { /* gone */ } stream.getTracks().forEach((t) => t.stop()); if (!shared) ctx.close().catch(() => {}); micClosed(); } };
 }
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };
 
-export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.015, minSpeechMs = 350, settleMs = 200, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
+export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.012, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
   onInterim = () => {}, onPause = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis, now = () => performance.now() } = {}) {
   let run = 0, active = false, mic = null, chunks = [], rate = 48000, floor = null, talking = false, spoke = false, speechMs = 0,
     lastLoud = 0, startedAt = 0, pre = [], early = null, earlyGen = 0, gen = 0, lastInterim = 0, tick = 0;
@@ -100,10 +95,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
     if (me !== run || !active) return;
     rate = r; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length), t = now(), ms = (x.length / r) * 1000;
     if (floor == null) floor = minLoud < 0.012 ? 0.0008 : 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
-    // 22 Dec (the user: it heard "beep" and answered about a beep sequence): the first moment after the mic opens is Orion's
-    // own chime ringing out of the speakers, so it neither counts as talk nor goes into the recording
-    if (t - startedAt < settleMs) return; // (the room's level is not learnt from it either: a loud chime would deafen it)
-    const loud = rms > Math.max(minLoud, floor * 4); // 20 Dec: clearly above the room (it was 3.2: hum and clicks counted as talk)
+    const loud = rms > Math.max(minLoud, floor * 3.2);
     if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
     if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started
     if (loud) {
@@ -137,7 +129,7 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
   async function finishNow(me) {
     if (me !== run || !active) return;
     stopMic();
-    if (!spoke || speechMs < minSpeechMs) return done(me, () => onEnd("nothing")); // a click, a cough or the hum is not a question
+    if (!spoke || speechMs < 150) return done(me, () => onEnd("nothing"));
     let txt = null;
     if (early && early.gen === gen) txt = await early.text; // nothing new since: the text made at the early pause
     if (me !== run) return;

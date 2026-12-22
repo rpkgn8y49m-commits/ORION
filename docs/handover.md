@@ -180,3 +180,6 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   plainly and offer the choices.
 - Fixed today: Orion spoke in the computer's voice although Your voice was on: since 20 Dec the server passed .env's old
   Voicebox profile (ORION_VOICE_LOCAL_VOICE) to Pocket TTS, which refused it. Also "beep": the chime heard back.
+- 22 Dec 11am: the mic stopped answering at all after the day's listening changes; all loudness/Whisper tightening since
+  20 Dec rolled back to the 19 Dec listening (text clean-up kept). The user wants this aspect rethought because it isn't
+  reliable: tonight's Silero VAD is that rethink. Test each change on the TV with the user before stacking another.
