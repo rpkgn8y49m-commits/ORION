@@ -169,3 +169,14 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
   user chooses; budget alert first). Plan for 22 Dec after 7pm (Claude limit resets): first the online brain test through
   Azure AI Foundry (privacy rule in CLAUDE.md before any conversation goes there), then maybe Azure Speech as the backup
   voice, or a small VM for Hermes. The user hasn't picked between the first two yet; recommended the online brain.
+
+## 22 Dec: agreed next (the user, 11am)
+- Silero VAD: the user said yes ("let's try this next option"), to do tonight after the limit resets. It is the new
+  dependency the 21 Dec note asked about, now agreed: a speech detector for private listening and the wake word, so TV
+  sound and noise stop counting as talk. Plan it small, show the user, test on the TV.
+- Calendar and messages working over 23 and 24 Dec. Calendar: Outlook's, through the Microsoft sign-in already built
+  (add Calendars.Read, then the briefing's calendar card and "what's on today"); the privacy rule in CLAUDE.md first.
+  Messages: iMessage reads only on the Mac; on the Windows hub there is no official way (WhatsApp none either): say so
+  plainly and offer the choices.
+- Fixed today: Orion spoke in the computer's voice although Your voice was on: since 20 Dec the server passed .env's old
+  Voicebox profile (ORION_VOICE_LOCAL_VOICE) to Pocket TTS, which refused it. Also "beep": the chime heard back.

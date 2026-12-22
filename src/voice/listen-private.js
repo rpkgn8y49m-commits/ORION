@@ -40,7 +40,7 @@ export function encodeWav(chunks, rate) {
 /* What Whisper sometimes "hears" in silence or noise: treated as nothing said. */
 /* 20 Dec (the user: it "hears" words that weren't said, most of all while compromised): Whisper's usual inventions in noise
  * count as nothing: subtitle and video sign-offs, music marks, a lone filler, and a word or phrase stuck repeating. */
-const PHANTOM = /^(\[.*\]|\(.*\)|thank you( (so|very) much)?( for watching)?\.?|thanks for watching!?|you|\.+|bye\.?|so\.?|(um+|uh+|hmm+|mm+|ah+|oh)[.!?]?|please subscribe.*|subtitles? by.*|captions? by.*|transcribed by.*|(i'?ll )?see you (in the )?next (time|video)\.?|[♪♫\s.*-]+)$/i;
+const PHANTOM = /^(((beep|bleep|boop|ding|dong|ping|bing|click|buzz|chime|tone)s?[\s,.!-]*)+|\[.*\]|\(.*\)|thank you( (so|very) much)?( for watching)?\.?|thanks for watching!?|you|\.+|bye\.?|so\.?|(um+|uh+|hmm+|mm+|ah+|oh)[.!?]?|please subscribe.*|subtitles? by.*|captions? by.*|transcribed by.*|(i'?ll )?see you (in the )?next (time|video)\.?|[♪♫\s.*-]+)$/i;
 const STUCK = /\b(\w+(?: \w+){0,3})(?:[,.]? \1\b){3,}/i; // "the the the the", "I don't know. I don't know. I don't know. I don't know."
 export const cleanText = (t) => {
   let s = String(t || "").replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]/g, " ").replace(/\s+/g, " ").trim();
@@ -86,7 +86,7 @@ export async function micCapture({ onAudio }) {
 
 const MIC_REASONS = { NotAllowedError: "blocked", SecurityError: "blocked", NotFoundError: "no-mic", OverconstrainedError: "no-mic", NotReadableError: "no-mic" };
 
-export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.015, minSpeechMs = 350, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
+export function createPrivateListener({ transcribe, capture = micCapture, minLoud = IOS ? 0.0035 : 0.015, minSpeechMs = 350, settleMs = 200, pauseMs = 2000, earlyMs = 0, maxMs = 30000, noSpeechMs = 8000,
   onInterim = () => {}, onPause = () => {}, onFinal = () => {}, onEnd = () => {}, onError = () => {}, timers = globalThis, now = () => performance.now() } = {}) {
   let run = 0, active = false, mic = null, chunks = [], rate = 48000, floor = null, talking = false, spoke = false, speechMs = 0,
     lastLoud = 0, startedAt = 0, pre = [], early = null, earlyGen = 0, gen = 0, lastInterim = 0, tick = 0;
@@ -98,6 +98,9 @@ export function createPrivateListener({ transcribe, capture = micCapture, minLou
     if (me !== run || !active) return;
     rate = r; let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; const rms = Math.sqrt(s / x.length), t = now(), ms = (x.length / r) * 1000;
     if (floor == null) floor = minLoud < 0.012 ? 0.0008 : 0.002; // the room's own level, learnt from the quiet moments (you may start talking at once)
+    // 22 Dec (the user: it heard "beep" and answered about a beep sequence): the first moment after the mic opens is Orion's
+    // own chime ringing out of the speakers, so it neither counts as talk nor goes into the recording
+    if (t - startedAt < settleMs) { floor = Math.max(floor, Math.min(rms, 0.02)); return; }
     const loud = rms > Math.max(minLoud, floor * 4); // 20 Dec: clearly above the room (it was 3.2: hum and clicks counted as talk)
     if (!loud) floor = Math.max(0.0005, floor * 0.95 + rms * 0.05);
     if (!spoke) { pre.push(x); if (pre.length > 8) pre.shift(); } // a little from just before you started

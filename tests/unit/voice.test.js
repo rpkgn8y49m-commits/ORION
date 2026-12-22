@@ -250,3 +250,19 @@ test("the caption: one steady piece of the sentence being said, never two senten
   assert.equal(c.said + c.rest, "Tomorrow looks brighter.");
   assert.deepEqual(captionPiece("", 0), { said: "", rest: "" });
 });
+
+test("Pocket TTS always speaks in its default voice (yours), whatever Voicebox profile .env still names (22 Dec)", async () => {
+  const { synthesizeLocal } = await import("../../scripts/voice-proxy.mjs");
+  let form = null;
+  const fetchImpl = async (url, init) => { form = init.body; return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "audio/wav" } }); };
+  await synthesizeLocal({ config: { voice: { localUrl: "http://127.0.0.1:8000", localEngine: "pocket", localVoice: "Greg" } }, text: "Hello", fetchImpl });
+  assert.equal(form.get("voice_url"), null);
+  await synthesizeLocal({ config: { voice: { localUrl: "http://127.0.0.1:8000", localEngine: "pocket", localVoice: "Greg" } }, text: "Hello", preset: "alba", fetchImpl });
+  assert.equal(form.get("voice_url"), "alba");
+});
+
+test("Orion's own chime heard back is never a question (22 Dec)", async () => {
+  const { cleanText } = await import("../../src/voice/listen-private.js");
+  for (const s of ["Beep.", "beep beep beep", "Ding, dong.", "Beep! Beep!", "(beeping)"]) assert.equal(cleanText(s), "", s);
+  assert.equal(cleanText("what does the beep mean"), "what does the beep mean");
+});

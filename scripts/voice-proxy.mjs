@@ -78,8 +78,10 @@ export async function synthesizeLocal({ config, text, loud = false, preset = "",
   let url, init;
   if (pocket) {
     const form = new FormData(); form.append("text", text);
+    // only a stock voice for the announcer lab; otherwise nothing, so Pocket TTS speaks in its default voice: yours, from
+    // --default-voice (22 Dec: ORION_VOICE_LOCAL_VOICE, Voicebox's profile name, was passed here too and Pocket refused it,
+    // so Orion fell back to the computer's voice)
     if (STOCK_VOICES.includes(preset)) form.append("voice_url", preset);
-    else if (config.voice.localVoice) form.append("voice_url", config.voice.localVoice);
     url = base + "/tts"; init = { method: "POST", body: form, signal };
   } else {
     const body = { input: text, voice: config.voice.localVoice, response_format: "wav" };
