@@ -183,3 +183,8 @@ checks per step, Part 4 the whole thing). The pipeline page (Settings → How Or
 - 22 Dec 11am: the mic stopped answering at all after the day's listening changes; all loudness/Whisper tightening since
   20 Dec rolled back to the 19 Dec listening (text clean-up kept). The user wants this aspect rethought because it isn't
   reliable: tonight's Silero VAD is that rethink. Test each change on the TV with the user before stacking another.
+- 22 Dec noon, the real cause of the deaf mic: the EMEET OfficeCore M0 Plus speakerphone (the hub's mic) recorded only a
+  screeching tone (peak 1.0, Whisper wrote "[beeping]"), in Sound Recorder too. Fixed by its firmware update in EMEET's
+  EMEETLINK app (emeet.com/pages/software-service-downloads; it showed "Device need to be updated"), then Restore
+  defaults, gain 0. dev/mic-test.html (pick a mic, record 5 s, play back, see Whisper's raw answer) found it: use it first
+  next time the mic misbehaves. The day's listening rollback stays; Silero VAD still planned, tested on the TV.
