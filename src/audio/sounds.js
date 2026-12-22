@@ -92,6 +92,9 @@ return {ac,sfx,uiSound,get ctx(){return AC},get out(){return OUT}};
 export const EV={wake:[0,4,7,11,14],listen:[12,19],done:[7,12,16],confirm:[0,5,9],error:[6,1],sleep:[14,11,7,4,0]};
 export const SOUNDS={
   chimes:{n:"Soft chimes",d:"Bell tones with a long soft tail",v:"bell",base:784,gap:.12,dur:1.8,vol:.11,rev:.35},
+  /* 22 Dec (the user: the chimes sounded scratchy at the end on the TV): low, round, pure tones with a short clean fade, no
+     bright partials and no room, so a small speaker has nothing harsh to struggle with */
+  deep:{n:"Deep and soft",d:"Low, round tones with no bright edge or echo",v:"soft",base:262,gap:.13,dur:.9,vol:.13,rev:0},
   /* studio styles (16 Dec): fuller instruments in a better room (hall) */
   bowl:{n:"Singing bowl",d:"Warm metal bowls that shimmer as they fade",v:"bowl",base:330,gap:.16,dur:3,vol:.09,rev:.3,hall:1,spread:.3},
   celesta:{n:"Celesta",d:"Clear little struck bells, bright and sweet",v:"celesta",base:1046,gap:.085,dur:1.3,vol:.1,rev:.32,hall:1,spread:.35},

@@ -100,7 +100,8 @@ Keep the app looking and behaving the same until the restructure is reviewed.
   Studio engine (audio/launch-studio.js, 16 Dec, for the user to compare: an ensemble of voice-like waves, five
   resonances, a real room, master EQ and glue; studioGain matches the classic loudness): scheduleLaunch(..., { engine:
   "studio" }). DEFAULT_LAUNCH_ENGINE is "studio" (the user liked the samples, 16 Dec); "classic" stays available. Chimes gained four studio styles played
-  through a better room (sounds.js hall: Singing bowl, Celesta, Felt piano, Glass harmonica); the default stays Soft chimes.
+  through a better room (sounds.js hall: Singing bowl, Celesta, Felt piano, Glass harmonica); the default stays Soft chimes. "Deep and soft" (22 Dec, the
+  user: the chimes' end sounded scratchy on the TV): low pure tones (base 262 Hz) with a short clean fade, no partials, no room.
   Start-up (Settings → Sounds → Start-up screen, on by default; launch D6, agreed from mock-ups; ui/cine-launch.js): every
   start, full screen over everything, near black with stars and a very fine faint grain, while the start-up music plays
   (audio/boot-music.js, the "Cinematic" cue: a low hum, heartbeats, a rising tone, a big hit; Start-up music turns it off).
