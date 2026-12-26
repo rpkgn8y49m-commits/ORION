@@ -16,6 +16,25 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
   bottom left sits over Orion's words; on the briefing and email screens the right-hand card runs off the edge and looks
   cut off rather than scrollable. Mock-ups first.
 
+## Up next (agreed 26 December 2026; the user back from his parents' around the New Year)
+Double usage runs until midnight going into 4 January, so build, don't fix, while it lasts. One thing at a time, each
+tested on the TV with the user before the next.
+1. Smoother voice, measured first (the user's pick with Clarke Brokwell's suggestion, 26 Dec): the pipeline page shows, for
+   each piece of an answer spoken in your voice, how long Pocket TTS took to make it, how long it plays, and any wait for the
+   brain's next sentence. One long answer on the TV says which cause the mid-sentence pauses have; then the small fix: shorter
+   pieces so each is ready in time, or a slightly later start so there is a buffer. speak.js already fetches the next piece
+   while one plays.
+2. Shared memory between the phone and the TV: both already reach the same mini PC; notes, tasks, reminders and history
+   live in each browser. Moving them to the mini PC changes the agreed privacy rule ("never synced"): the user decides first.
+   Alarms and timers still ring only on the device they were set on.
+3. Calendar: iCloud, through CalDAV with an Apple app-specific password the user makes and puts in .env himself; read only
+   at first ("what's on today", the briefing's calendar card); the privacy rule written in CLAUDE.md first.
+4. Messages: iMessage only on the Mac; on the Windows hub there is no official way (WhatsApp none either): set out the choices.
+5. Silero VAD, only if listening still needs it now the EMEET's firmware is fixed (new dependency: agreed in principle).
+6. TV to HDMI 1 by voice (TCL Fire TV, over ADB on the home network; the user enables ADB debugging; Google's ADB tool is a new
+   install: ask first).
+Later, the user's wishes: games and other apps, the media centre, Orion growing into its own OS on the TV.
+
 ## Plan: order of work (agreed 6 December 2026, updated 7 December)
 The numbered lists further down hold the details; this is the order to do them in.
 
