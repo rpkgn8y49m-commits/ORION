@@ -34,6 +34,11 @@ tested on the TV with the user before the next.
 6. TV to HDMI 1 by voice (TCL Fire TV, over ADB on the home network; the user enables ADB debugging; Google's ADB tool is a new
    install: ask first).
 Later, the user's wishes: games and other apps, the media centre, Orion growing into its own OS on the TV.
+Ideas to make it a daily tool (26 Dec; the user liked them, nothing picked yet; first three suggested): the morning briefing
+spoken by itself when the alarm stops; a shopping list that follows you to the phone (with shared memory); TV and Fire TV by
+voice (inputs, volume, "open Netflix"); bin day and other repeating jobs; the best dry window to walk the dog; "what should I
+watch?"; ambient mode with photos when idle; hands-free cooking (step by step with timers); smart home and routines (what
+devices first: Home Assistant or Alexa); send to my phone; train and traffic times; parcel tracking from emails.
 
 ## Plan: order of work (agreed 6 December 2026, updated 7 December)
 The numbered lists further down hold the details; this is the order to do them in.
