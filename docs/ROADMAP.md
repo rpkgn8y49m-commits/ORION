@@ -19,6 +19,9 @@ Nothing here is built yet unless it says so. Keys and personal details never go 
 ## Up next (agreed 26 December 2026; the user back from his parents' around the New Year)
 Double usage runs until midnight going into 4 January, so build, don't fix, while it lasts. One thing at a time, each
 tested on the TV with the user before the next.
+0. First, the user's priority (26 Dec): Claude working directly on the mini PC. Install the Claude desktop app there, open
+   the chat, + → Add folder → C:\Users\Greg\ORION. Then Claude edits, tests, restarts Orion and reads the logs itself
+   (no git pull steps for the user; deletes still need his OK). Set it up together when he is back.
 1. Smoother voice, measured first (the user's pick with Clarke Brokwell's suggestion, 26 Dec): the pipeline page shows, for
    each piece of an answer spoken in your voice, how long Pocket TTS took to make it, how long it plays, and any wait for the
    brain's next sentence. One long answer on the TV says which cause the mid-sentence pauses have; then the small fix: shorter
